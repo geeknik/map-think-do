@@ -106,6 +106,7 @@ export class PromptManager {
     .strict();
 
   private readonly PromptArgsSchema = z.record(
+    z.string(),
     z.string().max(MAX_CODE_LENGTH, `Input exceeds maximum length of ${MAX_CODE_LENGTH} characters`)
   );
 

@@ -161,6 +161,11 @@ npm run demo
 ## Security Notes
 
 - Tool input is schema-validated and unknown fields are rejected.
+- Dependency security checks: run `npm ci`, `npm audit`, and `npm audit --omit=dev`.
+  The server uses the patched MCP SDK, mathjs 15.2+, and Zod 4 with native JSON Schema generation.
+- A scoped npm override pins the TypeScript ESLint parser's `minimatch` dependency to
+  the patched 11.x line (GHSA-g3hv-75wg-m249); remove it when the parser adopts a patched range.
+  Regression tests cover mathjs array-method writes and forged matrix indices, alongside normal calculations.
 - The filesystem-backed memory store now rejects unsafe IDs and fails closed if encryption is enabled without `MEMORY_STORE_KEY`.
 - Debug logging can expose sensitive input data and should be used only in controlled environments.
 - Prompt and config file access is restricted to the configured base directory and guarded against traversal through symlink escapes.

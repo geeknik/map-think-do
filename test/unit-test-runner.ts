@@ -20,6 +20,7 @@ import { runReasoningPluginTests } from './reasoning-plugins.test.js';
 import { runInsightDetectorTests } from './insight-detector.test.js';
 import { runPromptManagerTests } from './prompt-manager.test.js';
 import { runServerPromptTests } from './server-prompts.test.js';
+import { runMathematicalSolverTests } from './mathematical-solver.test.js';
 
 interface TestSuite {
   name: string;
@@ -35,6 +36,7 @@ const testSuites: TestSuite[] = [
   { name: 'PathValidator', runner: runPathValidatorTests },
   { name: 'FileSystemStore', runner: runFileSystemStoreTests },
   { name: 'ServerTool', runner: runServerToolTests },
+  { name: 'MathematicalSolver', runner: runMathematicalSolverTests },
   { name: 'ReasoningPlugins', runner: runReasoningPluginTests },
   { name: 'InsightDetector', runner: runInsightDetectorTests },
   { name: 'PromptManager', runner: runPromptManagerTests },

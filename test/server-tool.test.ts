@@ -97,6 +97,17 @@ function testToolSchemaMatchesRuntimeValidation(): void {
     'runtime validation should reject unknown input fields'
   );
 
+  const schema = MAP_THINK_DO_TOOL.inputSchema;
+  assert.deepEqual(schema.required, [
+    'thought',
+    'thought_number',
+    'total_thoughts',
+    'next_thought_needed',
+  ]);
+  assert.equal((schema.properties?.thought as Record<string, unknown>).type, 'string');
+  assert.equal((schema.properties?.thought_number as Record<string, unknown>).type, 'integer');
+  assert.equal((schema.properties?.next_thought_needed as Record<string, unknown>).type, 'boolean');
+
   assert.equal(
     (MAP_THINK_DO_TOOL.inputSchema as Record<string, unknown>).additionalProperties,
     false,
@@ -125,6 +136,20 @@ function testFeedbackToolSchemaAndValidation(): void {
     false,
     'feedback tool schema should advertise closed input objects'
   );
+
+  assert.deepEqual(MAP_THINK_DO_FEEDBACK_TOOL.inputSchema.required, [
+    'session_id',
+    'outcome',
+    'score',
+  ]);
+  const feedbackProperties = MAP_THINK_DO_FEEDBACK_TOOL.inputSchema.properties;
+  assert.deepEqual((feedbackProperties?.outcome as Record<string, unknown>).enum, [
+    'success',
+    'failure',
+    'partial',
+  ]);
+  assert.equal((feedbackProperties?.score as Record<string, unknown>).minimum, 0);
+  assert.equal((feedbackProperties?.score as Record<string, unknown>).maximum, 1);
 
   // Accepts a well-formed outcome report.
   const valid = validateFeedbackData({

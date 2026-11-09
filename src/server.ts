@@ -64,7 +64,6 @@ import {
 } from '@modelcontextprotocol/sdk/types.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z, ZodError } from 'zod';
-import { zodToJsonSchema } from 'zod-to-json-schema';
 import { PromptManager } from './prompts/manager.js';
 import { configManager, type MapThinkDoConfig } from './utils/config-manager.js';
 import {
@@ -168,7 +167,7 @@ export function validateThoughtData(input: unknown): ValidatedThoughtData {
  * Cached JSON schema: avoids rebuilding on every ListTools call.
  */
 const THOUGHT_DATA_JSON_SCHEMA = Object.freeze(
-  zodToJsonSchema(ThoughtDataSchema, { target: 'jsonSchema7' }) as Record<string, unknown>
+  z.toJSONSchema(ThoughtDataSchema, { target: 'draft-07', io: 'input' }) as Record<string, unknown>
 );
 
 /**
@@ -192,7 +191,7 @@ export function validateFeedbackData(input: unknown): ValidatedFeedbackData {
 }
 
 const FEEDBACK_DATA_JSON_SCHEMA = Object.freeze(
-  zodToJsonSchema(FeedbackDataSchema, { target: 'jsonSchema7' }) as Record<string, unknown>
+  z.toJSONSchema(FeedbackDataSchema, { target: 'draft-07', io: 'input' }) as Record<string, unknown>
 );
 
 /* -------------------------------------------------------------------------- */
@@ -913,9 +912,9 @@ class CodeReasoningServer {
 
       // Handle validation errors with contextual guidance
       if (err instanceof ZodError) {
-        if (this.cfg.debug) console.error(err.errors);
+        if (this.cfg.debug) console.error(err.issues);
 
-        const validationGuidance = this.buildValidationGuidance(err.errors);
+        const validationGuidance = this.buildValidationGuidance(err.issues);
         return this.buildToolError(validationGuidance);
       }
 
@@ -962,7 +961,7 @@ class CodeReasoningServer {
       };
     } catch (err) {
       if (err instanceof ZodError) {
-        return this.buildToolError(this.buildValidationGuidance(err.errors));
+        return this.buildToolError(this.buildValidationGuidance(err.issues));
       }
       if (err instanceof McpError) {
         throw err;
@@ -1225,10 +1224,7 @@ export async function runServer(debugFlag = false): Promise<void> {
 
   // Only add prompts capability if enabled
   if (config.promptsEnabled) {
-    capabilities.prompts = {
-      list: true,
-      get: true,
-    };
+    capabilities.prompts = {};
   }
 
   const srv = new Server(serverMeta, { capabilities });
