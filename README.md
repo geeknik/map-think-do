@@ -139,6 +139,14 @@ npm test
 
 Additional useful commands:
 
+State-management regression tests cover timestamp preservation during initialization,
+updates, loading, and reset, plus notifications for changed (but not equal) timestamps:
+
+```bash
+npm run build
+node dist/test/state-manager.test.js
+```
+
 ```bash
 npm run test:basic
 npm run test:branch

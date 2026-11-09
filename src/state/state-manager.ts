@@ -415,14 +415,25 @@ export class StateManager extends EventEmitter {
     };
   }
 
-  private deepMerge(target: any, source: any): any {
-    const result = { ...target };
+  private isPlainObject(value: any): boolean {
+    if (value === null || typeof value !== 'object') {
+      return false;
+    }
+    const prototype = Object.getPrototypeOf(value);
+    return prototype === Object.prototype || prototype === null;
+  }
 
-    for (const key in source) {
-      if (source[key] && typeof source[key] === 'object' && !Array.isArray(source[key])) {
-        result[key] = this.deepMerge(target[key] || {}, source[key]);
+  private deepMerge(target: any, source: any): any {
+    const result = this.isPlainObject(target) ? { ...target } : {};
+
+    for (const key of Object.keys(source)) {
+      const value = source[key];
+      if (value instanceof Date) {
+        result[key] = new Date(value.getTime());
+      } else if (this.isPlainObject(value)) {
+        result[key] = this.deepMerge(result[key], value);
       } else {
-        result[key] = source[key];
+        result[key] = value;
       }
     }
 
@@ -525,14 +536,16 @@ export class StateManager extends EventEmitter {
       const oldValue = oldState?.[key];
       const newValue = newState[key];
 
+      if (
+        oldValue instanceof Date &&
+        newValue instanceof Date &&
+        Object.is(oldValue.getTime(), newValue.getTime())
+      ) {
+        continue;
+      }
+
       if (oldValue !== newValue) {
-        if (
-          typeof newValue === 'object' &&
-          typeof oldValue === 'object' &&
-          newValue !== null &&
-          oldValue !== null &&
-          !Array.isArray(newValue)
-        ) {
+        if (this.isPlainObject(newValue) && this.isPlainObject(oldValue)) {
           // Recursively check nested objects
           changes.push(...this.findStateChanges(oldValue, newValue, currentPath));
         } else {

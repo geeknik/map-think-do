@@ -160,6 +160,8 @@ async function testStateService(): Promise<void> {
   // Test basic state access
   const state = stateService.getState();
   assert.ok(state.lifecycle.status === 'ready', 'Service should be ready after initialization');
+  assert.ok(state.lifecycle.startupTime instanceof Date, 'Startup time must remain a Date');
+  assert.ok(state.session.sessionStartTime instanceof Date, 'Session start must remain a Date');
 
   // Test state updates
   stateService.updateState(
@@ -291,12 +293,92 @@ async function testStateReset(): Promise<void> {
 }
 
 /**
+ * Dates must survive every entry point that merges state.
+ */
+async function testStateDatePreservation(): Promise<void> {
+  const expected = new Date('2025-01-02T03:04:05.000Z');
+  const stateManager = new StateManager(undefined, { autoSave: false });
+
+  const assertDate = (value: Date): void => {
+    assert.ok(value instanceof Date, 'Merged timestamps must remain Dates');
+    assert.strictEqual(value.getTime(), expected.getTime());
+    assert.notStrictEqual(value, expected, 'Incoming Dates must be cloned');
+  };
+
+  try {
+    stateManager.updateStateByPath('session.sessionStartTime', expected, 'test');
+    assertDate(stateManager.getState().session.sessionStartTime);
+    assert.strictEqual(
+      JSON.parse(JSON.stringify(stateManager.getState())).session.sessionStartTime,
+      expected.toISOString()
+    );
+
+    const initialState = stateManager.getState();
+    initialState.lifecycle = { ...initialState.lifecycle, startupTime: expected };
+    const initializedManager = new StateManager(initialState, { autoSave: false });
+    try {
+      assertDate(initializedManager.getState().lifecycle.startupTime);
+    } finally {
+      initializedManager.dispose();
+    }
+
+    await stateManager.loadState(initialState);
+    assertDate(stateManager.getState().lifecycle.startupTime);
+
+    expected.setUTCFullYear(2030);
+    assert.notStrictEqual(
+      stateManager.getState().lifecycle.startupTime.getTime(),
+      expected.getTime(),
+      'Mutating an incoming Date must not change stored state'
+    );
+
+    stateManager.resetState();
+    const resetState = stateManager.getState();
+    assert.ok(resetState.session.sessionStartTime instanceof Date);
+    assert.ok(resetState.lifecycle.startupTime instanceof Date);
+    assert.ok(resetState.memory.lastCleanup instanceof Date);
+    assert.ok(resetState.performance.lastUpdated instanceof Date);
+  } finally {
+    stateManager.dispose();
+  }
+}
+
+/**
+ * Date subscriptions compare timestamps rather than object identity.
+ */
+async function testStateDateSubscriptions(): Promise<void> {
+  const stateManager = new StateManager(undefined, { autoSave: false });
+  const before = new Date('2025-01-02T03:04:05.000Z');
+  const after = new Date('2025-01-03T03:04:05.000Z');
+  const notifications: Array<{ value: Date; oldValue: Date }> = [];
+
+  try {
+    stateManager.updateStateByPath('session.sessionStartTime', before, 'test');
+    stateManager.subscribe('session.sessionStartTime', (value, oldValue) => {
+      notifications.push({ value, oldValue });
+    });
+
+    stateManager.updateStateByPath('session.sessionStartTime', after, 'test');
+    assert.strictEqual(notifications.length, 1, 'A changed timestamp must notify subscribers');
+    assert.strictEqual(notifications[0].oldValue.getTime(), before.getTime());
+    assert.strictEqual(notifications[0].value.getTime(), after.getTime());
+
+    stateManager.updateStateByPath('session.sessionStartTime', new Date(after.getTime()), 'test');
+    assert.strictEqual(notifications.length, 1, 'An equal timestamp must not notify subscribers');
+  } finally {
+    stateManager.dispose();
+  }
+}
+
+/**
  * Run all state management tests
  */
 export async function runStateManagerTests(): Promise<void> {
   console.log('🧪 Running State Management tests...');
 
   await testStateManagerBasics();
+  await testStateDatePreservation();
+  await testStateDateSubscriptions();
   await testStateValidation();
   await testStateSubscriptions();
   await testStateHistory();
