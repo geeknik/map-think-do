@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { stripVTControlCharacters } from 'node:util';
 import { hash, lms, parse, withServer } from '../repair/run.js';
 import { tickets } from './cases.js';
@@ -23,18 +24,33 @@ const revise = policy + ' You may also reply KEEP to retain all current expressi
 const entries = (t, get) => Object.fromEntries(t.files.map(f => [f.name, get(f)]));
 
 // Interpret only edits to known exports. A malformed line rejects the entire patch.
-function edit(t, current, text) {
-  if (typeof text !== 'string' || !text || text.length > 1500) return null;
+function inspectEdit(t, current, text) {
+  const reject = reason => ({ patch: null, reason });
+  if (typeof text !== 'string' || !text) return reject('empty');
+  if (text.length > 1500) return reject('patch_limit');
   const seen = new Set();
   const next = { ...current };
   for (const line of text.split(/\r?\n/)) {
     const match = /^([a-zA-Z]+):\s*(.+)$/.exec(line.trim());
-    const f = match && t.files.find(x => x.name === match[1]);
-    if (!f || seen.has(f.name) || !parse(match[2], f.args)) return null;
+    if (!match) {
+      if (!line.trim()) return reject('blank_line');
+      if (line.trim().startsWith('```')) return reject('code_fence');
+      return reject('line_format');
+    }
+    const f = t.files.find(x => x.name === match[1]);
+    if (!f) return reject('unknown_export');
+    if (seen.has(f.name)) return reject('duplicate_export');
+    if (match[2].length > 384) return reject('expression_limit');
+    if (match[2].endsWith(';')) return reject('semicolon');
+    if (!parse(match[2], f.args)) return reject('unsupported_expression');
     next[f.name] = match[2];
     seen.add(f.name);
   }
-  return next;
+  return { patch: next, reason: null };
+}
+
+function edit(t, current, text) {
+  return inspectEdit(t, current, text).patch;
 }
 
 function compile(t, patch) {
@@ -152,7 +168,7 @@ function score(rows) {
 
 // On replay use the recorded, sanitized answers and reissue the real MCP call.
 // Invalid answers are stored as null. Never execute raw model output.
-async function trial(item, chat, saved) {
+async function trial(item, chat, saved, diagnostics) {
   const { t, initial, context, grade, round, order } = item;
   const row = { id: t.id, round, order };
   const timings = {};
@@ -163,7 +179,8 @@ async function trial(item, chat, saved) {
     return text;
   }
   const draft = ask('first', policy, context(initial));
-  const submitted = edit(t, initial, draft);
+  const { patch: submitted, reason } = inspectEdit(t, initial, draft);
+  if (diagnostics) row.rejections = { draft: reason };
   const base = submitted ?? initial;
   row.first = submitted ? draft : null;
   row.draft = { ...grade(base), invalid: !submitted };
@@ -182,7 +199,9 @@ async function trial(item, chat, saved) {
       prompt += '\nAdvisory notes:\n' + advice;
     }
     const answer = ask(arm + 'Edit', revise, prompt);
-    const patch = answer === 'KEEP' ? base : edit(t, base, answer);
+    const { patch, reason } =
+      answer === 'KEEP' ? { patch: base, reason: null } : inspectEdit(t, base, answer);
+    if (diagnostics) row.rejections[arm] = reason;
     const discarded = !!patch && row.draft.pass && !grade(patch).pass;
     row[arm + 'Edit'] = patch ? answer : null;
     row[arm] = { ...grade(discarded || !patch ? base : patch), invalid: !patch, discarded };
@@ -217,7 +236,17 @@ async function smoke() {
   await trial(item, null, row);
   await assert.rejects(trial(item, null, { ...row, id: 'tampered' }));
   const skip = [correct, 'SKIP', 'tax: 9999', 'KEEP'];
-  const pass = await trial(item, () => skip.shift());
+  const pass = await trial(item, () => skip.shift(), undefined, true);
+  assert.deepEqual(pass.rejections, { draft: null, plain: null, advised: null });
+  const rejected = ['unknown: 1', 'ASK', 'tax: 0;', 'tax: 1\ntax: 2'];
+  const failed = await trial(item, () => rejected.shift(), undefined, true);
+  assert.deepEqual(failed.rejections, {
+    draft: 'unknown_export',
+    plain: 'semicolon',
+    advised: 'duplicate_export',
+  });
+  assert.equal(failed.first, null);
+  assert.equal(failed.advisedEdit, null);
   assert.ok(pass.plain.discarded && pass.plain.solved && pass.advised.solved);
   assert.throws(() => score([row]));
   const mixed = schedule.map(() => ({ ...row, choice: 'SKIP' }));
@@ -243,10 +272,16 @@ async function main(args) {
   if (args.length === 1 && args[0] === '--smoke') return smoke();
   const manifest = read('./manifest.json'),
     pinned = JSON.parse(manifest);
-  for (const name of ['run.js', 'cases.js', '../repair/run.js', '../repair/cases.js']) {
+  // The original debug-v1 runner is at eb55597. The format study pins
+  // the current shared evaluator and the original observations separately.
+  const replay = JSON.parse(read('./format-manifest.json'));
+  assert.equal(hash(read('./run.js')), replay.sources['run.js']);
+  assert.equal(hash(manifest), replay.sources['manifest.json']);
+  for (const name of ['cases.js', '../repair/run.js', '../repair/cases.js']) {
     assert.equal(hash(read(name)), pinned.sources[name]);
   }
   if (args.length === 1 && args[0] === '--verify') {
+    assert.equal(hash(read('./results.json')), replay.sources['results.json']);
     const report = JSON.parse(read('./results.json'));
     assert.equal(report.status, 'COMPLETE');
     assert.equal(report.manifest, hash(manifest));
@@ -277,13 +312,14 @@ async function main(args) {
     cpu = process.cpuUsage();
   const rows = [];
   for (const item of schedule) {
-    rows.push(await trial(item, chat));
+    rows.push(await trial(item, chat, undefined, true));
     console.error('Pairs completed', rows.length);
   }
   console.log(
     JSON.stringify(
       {
         status: 'COMPLETE',
+        evaluator: hash(read('./run.js')),
         manifest: hash(manifest),
         studyModel,
         node: process.version,
@@ -299,7 +335,11 @@ async function main(args) {
     )
   );
 }
-main(process.argv.slice(2)).catch(error => {
-  console.error('Multi-file benchmark failed', error.code ?? 'Check arguments, build and model');
-  process.exitCode = 1;
-});
+export { inspectEdit, read, revise, schedule, score };
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  main(process.argv.slice(2)).catch(error => {
+    console.error('Multi-file benchmark failed', error.code ?? 'Check arguments, build and model');
+    process.exitCode = 1;
+  });
+}
