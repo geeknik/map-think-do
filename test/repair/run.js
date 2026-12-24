@@ -95,13 +95,14 @@ function parse(text, args) {
   return build(statement.expression);
 }
 
-const system = [
-  'Fix the JavaScript function for its full specification, including edge cases.',
+const syntax = [
   'Submit only a replacement return expression on one line (max 384 characters).',
   'No return keyword, semicolon, comments, markdown, or explanation.',
   'Use only the given parameters, decimal numbers, booleans, parentheses, ternary, unary minus, !,',
   Object.keys(binary).join(' ') + ' and these Math methods: ' + math.join(', ') + '.',
 ].join(' ');
+const system =
+  'Fix the JavaScript function for its full specification, including edge cases. ' + syntax;
 
 function publicTests(task, text) {
   const fn = parse(text, task.args);
@@ -312,7 +313,11 @@ async function main(args) {
     assert.equal(report.digest, hash(JSON.stringify(report.rows)));
     assert.equal(report.manifest, hash(read('./manifest.json')));
     const pinned = JSON.parse(read('./manifest.json'));
-    assert.equal(pinned.sources['run.js'], hash(read('./run.js')));
+    // The review study imports this runner. Its manifest pins the current
+    // scorer and the archived inputs. The original runner is at db15bdd.
+    const replay = JSON.parse(read('./review-manifest.json'));
+    assert.equal(replay.sources['run.js'], hash(read('./run.js')));
+    assert.equal(replay.sources['results.json'], hash(read('./results.json')));
     assert.equal(pinned.sources['cases.js'], hash(read('./cases.js')));
     assert.equal(report.node, pinned.node);
     assert.ok(report.studyModel);
@@ -381,8 +386,12 @@ async function main(args) {
   );
 }
 
-main(process.argv.slice(2)).catch(error => {
-  // Errors from child processes can include complete prompts.
-  console.error('Repair benchmark failed', error.code ?? 'Check build and local model');
-  process.exitCode = 1;
-});
+export { grade, hash, lms, parse, publicTests, read, score, syntax, withServer };
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  main(process.argv.slice(2)).catch(error => {
+    // Errors from child processes can include complete prompts.
+    console.error('Repair benchmark failed', error.code ?? 'Check build and local model');
+    process.exitCode = 1;
+  });
+}
