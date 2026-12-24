@@ -40,6 +40,7 @@ import { InsightDetector, CognitiveInsight } from './insight-detector.js';
 import { LearningManager } from './learning-manager.js';
 import { DependencyContainer, ServiceTokens, Disposable } from './dependency-container.js';
 import { StateService } from '../state/state-service.js';
+import { mismatchHint, parseTestCheck, type TestCheck } from './test-result-hints.js';
 
 /**
  * Orchestrator configuration
@@ -1181,57 +1182,32 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
     more: boolean
   ): RankedAction | undefined {
     const lines = thought.trimEnd().split(/\r?\n/);
-    const row =
-      /^(?:[^()\n]{0,64}\([^()\n]{0,256}\)\s+)?expected:?\s+([^\s,]{1,32}),?\s+(?:got|received|actual):?\s+(\S{1,32})$/i;
-    const scalar = (value: string) => {
-      if (value === 'true' || value === 'false') return value === 'true';
-      if (/^(?:NaN|-?Infinity|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)$/.test(value)) return Number(value);
-      return undefined;
-    };
     let count = 0;
+    const checks: TestCheck[] = [];
     const examples: number[][] = [];
-    let failure: { offset: number; hint: string } | undefined;
+    let failure: { offset: number; check: TestCheck } | undefined;
     for (let i = lines.length - 1; i >= 0; i--) {
       let line = lines[i].trim();
       if (i > 0 && /^(received|actual):/i.test(line)) {
         line = lines[--i].trim() + ' ' + line;
       }
-      const match = row.exec(line);
-      if (!match) break;
-      const expected = scalar(match[1]);
-      const actual = scalar(match[2]);
-      if (expected === undefined || actual === undefined) break;
-      if (more && count < 32 && expected === actual && Number.isFinite(Number(actual))) {
-        const tuple = /^\(([^()]{1,160})\)/.exec(line);
-        const args = tuple?.[1].split(',').map(x => x.trim());
-        if (args && args.length <= 8 && args.every(x => /^-?\d{1,16}$/.test(x))) {
-          const inputs = args.map(Number);
-          if (inputs.every(Number.isSafeInteger)) examples.push(inputs);
-        }
-      }
-      if (expected !== actual && match[1] !== match[2]) {
-        let hint =
-          'Trace the calculation from the inputs to the first incorrect intermediate value.';
-        if (typeof expected !== typeof actual) {
-          hint = 'Check the return type as well as the value.';
-        } else if (typeof expected === 'boolean') {
-          hint = 'Check which condition flips the result, including equality at the boundary.';
-        } else if (!Number.isFinite(actual) || !Number.isFinite(expected)) {
-          hint =
-            'Trace the first non-finite value and check for invalid inputs or division by zero.';
-        } else if (typeof actual === 'number' && Math.abs(expected - actual) === 1) {
-          hint = 'Check inclusive and exclusive boundaries and where rounding occurs.';
-        }
-        failure = { offset: count, hint };
-      }
+      const check = parseTestCheck(line);
+      if (!check) break;
+      if (count < 32) checks.push(check);
+      if (check.failed) failure = { offset: count, check };
       count++;
     }
     if (!failure) {
-      if (count < 2 || examples.length !== count) return undefined;
+      if (!more || count < 2 || checks.length !== count) return undefined;
+      for (const check of checks) {
+        if (!check.call?.integerTuple || !Number.isFinite(Number(check.actual))) return undefined;
+        examples.push(check.call.integerTuple);
+      }
       return this.rankTestCoverage(examples, signals);
     }
+    const hint = mismatchHint(failure.check, checks.length === count ? checks.reverse() : []);
     return {
-      action: `Start with failing check ${count - failure.offset} of ${count}. ${failure.hint} Derive the simplest rule from the specification and verify it against every example and one extra edge case.`,
+      action: `Start with failing check ${count - failure.offset} of ${count}. ${hint} Derive the simplest rule from the specification and verify it against every example and one extra edge case.`,
       rationale: 'A concrete mismatch gives a reproducible starting point for the fix.',
       signals: ['test_mismatch', ...signals.slice(0, 3)],
     };

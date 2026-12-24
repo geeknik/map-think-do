@@ -325,7 +325,22 @@ The reasoning response includes the step number, total estimate, branch names, a
 
 These values are heuristics. Verify suggestions independently before acting on them. The project makes no claim of consciousness, sentience, or general intelligence.
 
-For debugging, end the step with a block of numeric or boolean test results, one per line. For example, `(2) expected 10, got 9` or a pair of lines reading `Expected: true` and `Received: false`. The server prioritizes the first mismatch in that final block and marks `action_ranking.primary.signals` with `test_mismatch`. A later passing block or a trailing summary clears that priority. Full stack traces and arbitrary string comparisons are outside this format.
+### Debugging with a passing example
+
+End a thought with the failing check and a nearby passing check. Use non-sensitive inputs because the server saves thoughts locally.
+
+```text
+above(8, 8) expected false, got true
+above(8, 7) expected true, got true
+```
+
+Here only argument 2 changes. The output stays the same even though the expected result flips. The server suggests checking equality with argument 1 and trying values on either side. For this example, that means checking whether the comparison should use `>` instead of `>=`.
+
+The server prioritizes the first mismatch in the final block and marks `action_ranking.primary.signals` with `test_mismatch`. A later passing block or trailing summary clears that priority. For comparisons, use up to 32 rows with the same function name (or omit it throughout) and up to eight numeric or boolean arguments in matching positions. Advice refers to checks and arguments by position. If several inputs change, the server may suggest varying them one at a time or fall back to the individual failure.
+
+Single results such as `(2) expected 10, got 9` and two-line `Expected: true` / `Received: false` reports also work. The actual result can be a number, a boolean, or the bare name `TypeError`, `RangeError` or `ReferenceError`. Leave out exception messages and stack traces.
+
+### Checking passing examples
 
 To ask for another check after the examples pass, keep `next_thought_needed` true and end the thought with two to 32 passing rows. Use the same number of integer arguments in each row, up to eight.
 

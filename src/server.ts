@@ -205,6 +205,11 @@ export const MAP_THINK_DO_TOOL: Tool = {
 This tool helps you MAP problems, THINK through solutions, and DO what needs to be done through
 structured reasoning with multiple cognitive perspectives, persisted state, and heuristic cognitive metadata.
 
+For debugging, end the thought with one test per line. Include a nearby passing case.
+Use non-sensitive examples like these.
+(8, 8) expected false, got true
+(8, 7) expected true, got true
+
 📍 MAP - Understand the Problem:
 - Break down complex problems into manageable parts
 - Identify constraints, dependencies, and unknowns

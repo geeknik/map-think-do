@@ -1065,6 +1065,78 @@ async function testAdviceUsesLatestTestResults(): Promise<void> {
   }
 }
 
+async function testMismatchContext(): Promise<void> {
+  const orchestrator = await createTestCognitiveOrchestrator();
+  let step = 0;
+  async function advise(thought: string): Promise<string> {
+    const result = await orchestrator.processThought(
+      createMockThought({ thought, thought_number: ++step, total_thoughts: 25 })
+    );
+    const primary = result.actionRanking.primary;
+    assert.strictEqual(primary.signals[0], 'test_mismatch');
+    assert.strictEqual(result.recommendations[0], primary.action);
+    assert.doesNotMatch(primary.action, /privateRate|78213|98765|hidden/);
+    return primary.action;
+  }
+
+  try {
+    const pair = await advise(
+      'privateRate(78213, true) expected true, got true\r\n' +
+        'privateRate(78213, false) expected false, got true'
+    );
+    assert.match(pair, /failing check 2 of 2.*passing check 1.*argument 2.*unchanged/i);
+    assert.match(pair, /both branches/);
+    assert.match(
+      await advise('(8,8) expected false, got true\n(8,7) expected true, got true'),
+      /argument 2.*equality with argument 1/
+    );
+    assert.match(
+      await advise('(3) expected true, got false\n(5) expected false, got false'),
+      /integer between/
+    );
+    assert.match(
+      await advise('(6,-2) expected 4, got 3\n(6,2) expected 2, got 2'),
+      /argument 2.*opposite signs/
+    );
+    assert.match(
+      await advise('(1) expected 4, got 3\n(1) expected 4, got 4'),
+      /same inputs.*shared state/
+    );
+    const two = await advise('(0,1,1) expected false, got true\n(1,1,2) expected true, got true');
+    assert.match(two, /arguments 1 and 3.*one at a time/i);
+    const swapped = await advise('(2,9) expected 4, got 5\n(9,2) expected 4, got 4');
+    assert.match(swapped, /swap.*arguments 1 and 2.*same result/i);
+    const conflict = await advise('(1,2) expected 3, got 2\n(1,2) expected 2, got 2');
+    assert.match(conflict, /same inputs.*different expected/i);
+    const error = await advise(
+      '(false,0) expected false, got TypeError\n(true,0) expected true, got true'
+    );
+    assert.match(error, /check 1 of 2.*TypeError.*argument 1/i);
+    assert.match(await advise('expected 0\nReceived: RangeError'), /RangeError/);
+    assert.match(await advise('expected 1, got ReferenceError'), /initialization order/);
+    const fractional = await advise('(-98765) expected 7, got 7.25');
+    assert.match(fractional, /fractional.*round.*negative/i);
+    const overflow = await advise('(-1e308,1e308) expected 1, got Infinity');
+    assert.match(overflow, /subtract.*arguments 1 and 2.*overflow/i);
+    assert.doesNotMatch(await advise('(1,0) expected 1, got Infinity'), /overflow/i);
+
+    for (const thought of [
+      'first(0) expected false, got true\nsecond(1) expected true, got true',
+      '(hidden,0) expected false, got true\n(hidden,1) expected true, got true',
+      '(0,1) expected false, got true\n(1) expected true, got true',
+      '(0) expected false, got true\n(true) expected true, got true',
+      '(9007199254740993) expected false, got true\n(9007199254740992) expected true, got true',
+      '(0,1,2) expected false, got true\n(1,2,3) expected true, got true',
+      '(0,1,2,3,4,5,6,7,8) expected false, got true\n(1,1,2,3,4,5,6,7,8) expected true, got true',
+      '(0) expected false, got true\n' + '(1) expected true, got true\n'.repeat(32),
+    ]) {
+      assert.doesNotMatch(await advise(thought), /passing check|argument|same inputs/i);
+    }
+  } finally {
+    await orchestrator.dispose();
+  }
+}
+
 async function testPassingChecksSuggestBoundaries(): Promise<void> {
   const orchestrator = await createTestCognitiveOrchestrator();
   let step = 0;
@@ -1457,6 +1529,10 @@ const tests = [
   {
     name: 'Advice prioritizes the latest failing test results',
     fn: testAdviceUsesLatestTestResults,
+  },
+  {
+    name: 'Mismatch advice uses comparable checks and keeps inputs private',
+    fn: testMismatchContext,
   },
   {
     name: 'Passing integer examples suggest uncovered boundaries',
