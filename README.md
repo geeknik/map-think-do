@@ -15,9 +15,43 @@ The server still accepts `code-reasoning` as an alias for `map-think-do` from ol
 
 ## Historical bug benchmark
 
-**On eight other projects, Ternary Bonsai 27B solved 7 of 16 trials both with and without MCP advice.** The two extra assisted fixes we saw [in this repository](#bugs-in-this-repository) did not carry over to the external sample.
+### Did more specific debugging advice help?
+
+**Ternary Bonsai 27B solved 8/18 with the current server, 7/18 with the previous server and 7/18 unaided.** The one extra repair overall does not establish that the [new hints](#debugging-with-a-passing-example) helped.
+
+- **Different advice** on 15 trials. The current version solved 6 and the previous version solved 7. Two fixes were unique to the current version and three to the previous one.
+- **Identical advice** on the three Underscore trials. Despite identical prompts, the model solved two with the current version and none with the previous version. Those two successes account for the entire lead.
+
+We ran six new cases three times each. The table counts replies that passed every check for that case.
+
+| Project                                                                                                      | Decision             |  Unaided | Previous |  Current |
+| ------------------------------------------------------------------------------------------------------------ | -------------------- | -------: | -------: | -------: |
+| [date-fns](https://github.com/date-fns/date-fns/commit/838c09a8228a565e338820fd089578fa9843e0da)             | Weekend endpoint     |      0/3 |      0/3 |      0/3 |
+| [Underscore](https://github.com/jashkenas/underscore/commit/07c4a21a2a1dcbe19d9ab4949937882db5c6bce7)        | Large array midpoint |      2/3 |      0/3 |      2/3 |
+| [D3 scale](https://github.com/d3/d3-scale/commit/fb5f0b3d9e55dbfd6472524c85215cee6498ed37)                   | Band padding         |      0/3 |      1/3 |      1/3 |
+| [pretty-bytes](https://github.com/sindresorhus/pretty-bytes/commit/059c979e92cd24fa5836ef8eb8a07006700ab53a) | Unit rollover        |      1/3 |      2/3 |      2/3 |
+| [Fabric.js](https://github.com/fabricjs/fabric.js/commit/f722778ffdf67c44c37927a43de4815e90c53cb1)           | Drag direction       |      2/3 |      2/3 |      1/3 |
+| [Chart.js](https://github.com/chartjs/Chart.js/commit/1a1e677699f7b466c970529bbb988dde81f0ad9c)              | Canvas width         |      2/3 |      2/3 |      2/3 |
+| **Total**                                                                                                    |                      | **7/18** | **7/18** | **8/18** |
+
+Median time per reply was 5.42 s unaided, 6.00 s with the previous server and 6.13 s with the current server. Each assisted trial started a fresh MCP process. The current server call itself took a median of 0.39 s.
+
+<details>
+<summary>Method, saved replies and replay instructions</summary>
+
+We [froze the comparison](./test/comparison/manifest.json) before sampling. We predicted more full passes with [3ed9b6f](https://github.com/geeknik/map-think-do/commit/3ed9b6fcceca59dac979b9cd2663ca3ccc82a54a) than with [7451ed7](https://github.com/geeknik/map-think-do/commit/7451ed7e2557f957b3fcb3ae60f2a328a5247d27). The primary tally includes unchanged advice. Each condition went first, second and third once per case. These are repeated, unseeded samples from one model on six handpicked decisions. The public fixes may have appeared in training.
+
+Each fresh chat saw an old excerpt, a requirement, one failing example and one passing example. Only assisted chats received MCP recommendations. We scored one expression against all inputs for its case. The [six cases](./test/comparison/cases.js) cover 6,541 inputs, including 12 visible examples. Passing just the examples would give 12/18 unaided, 10/18 previous and 12/18 current. We counted rejected replies as failures and discarded their text. We did not run the upstream projects' test suites.
+
+After `npm ci`, run `node test/comparison/run.js --smoke` to test the scorer and schedule. Run `node test/comparison/run.js --verify` to verify prompt hashes and rescore the [saved replies](./test/comparison/results.json) offline. Replay uses recorded advice and cannot reclassify discarded replies.
+
+For fresh sampling, prepare separate trusted checkouts at the two revisions above and run `npm ci` in each. Load the model with the settings in the manifest. From the benchmark checkout, run `node test/comparison/run.js --model MODEL_ID PREVIOUS_DIR CURRENT_DIR`. The [runner](./test/comparison/run.js) checks both builds and prints a new report to stdout.
+
+</details>
 
 ### Bugs from eight other projects
+
+**On eight other projects, Ternary Bonsai 27B solved 7 of 16 trials both with and without MCP advice.** The two extra assisted fixes we saw [in this repository](#bugs-in-this-repository) did not carry over to the external sample.
 
 We picked one historical fix per project and ran each case twice. The table counts attempts that passed every check. Each project links to its upstream fix and regression test.
 
