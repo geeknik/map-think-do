@@ -4,6 +4,7 @@
  * Runs all unit tests for core components
  */
 
+import { pathToFileURL } from 'node:url';
 import { runCircularBufferTests } from './circular-buffer.test.js';
 import { runErrorBoundaryTests } from './error-boundary.test.js';
 import { runErrorHandlerTests } from './error-handler.test.js';
@@ -103,7 +104,7 @@ async function runAllUnitTests() {
 export { runAllUnitTests };
 
 // Run tests if called directly
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   runAllUnitTests()
     .then(success => {
       process.exit(success ? 0 : 1);

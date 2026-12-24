@@ -37,6 +37,8 @@ Check the process exit status and the scenario summaries. The runner writes logs
 
 ## Additional checks
 
+Run `node dist/test/server-prompts.test.js` after building to check saved prompt values, argument completion, and a request split across reads in the middle of a UTF-8 character.
+
 Run `node dist/test/state-manager.test.js` after building to exercise timestamp preservation during initialization, updates, loading, and reset. This suite also checks notifications for changed and unchanged timestamps.
 
 After building, you can run these standalone JavaScript scripts directly.

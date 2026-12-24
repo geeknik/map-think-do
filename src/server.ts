@@ -43,6 +43,7 @@
  */
 
 import process from 'node:process';
+import { isUtf8 } from 'node:buffer';
 import { randomUUID } from 'node:crypto';
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import {
@@ -323,7 +324,9 @@ class FilteredStdioServerTransport extends StdioServerTransport {
   private isTransportClosed: boolean = false;
   private transportError: Error | null = null;
   private started = false;
-  private inputBuffer = '';
+  private readonly inputBuffer = Buffer.alloc(FilteredStdioServerTransport.MAX_INPUT_BUFFER_BYTES);
+  private inputLength = 0;
+  private discardingLine = false;
   private readonly handleStdoutError = (err: Error): void => {
     console.error('📡 Stdout error:', err.message);
     this.transportError = err;
@@ -339,18 +342,27 @@ class FilteredStdioServerTransport extends StdioServerTransport {
     this.onerror?.(err);
   };
   private readonly handleStdinData = (chunk: Buffer): void => {
-    this.inputBuffer += chunk.toString('utf8');
-
-    if (
-      Buffer.byteLength(this.inputBuffer, 'utf8') >
-      FilteredStdioServerTransport.MAX_INPUT_BUFFER_BYTES
-    ) {
-      this.inputBuffer = '';
-      void this.sendProtocolError(ErrorCode.ParseError, 'Parse error');
-      return;
+    // A read may split a UTF-8 character or contain several JSON-RPC lines.
+    let start = 0;
+    while (start < chunk.length) {
+      const newline = chunk.indexOf(0x0a, start);
+      const end = newline === -1 ? chunk.length : newline;
+      if (!this.discardingLine) {
+        if (this.inputLength + (end - start) > this.inputBuffer.length) {
+          // Never interpret the tail of a rejected message as a new request.
+          this.discardingLine = true;
+          void this.sendProtocolError(ErrorCode.ParseError, 'Parse error');
+        } else {
+          this.inputLength += chunk.copy(this.inputBuffer, this.inputLength, start, end);
+        }
+      }
+      if (newline === -1) return;
+      if (!this.discardingLine) this.processInputBuffer();
+      this.inputBuffer.fill(0, 0, this.inputLength);
+      this.inputLength = 0;
+      this.discardingLine = false;
+      start = newline + 1;
     }
-
-    this.processInputBuffer();
   };
 
   constructor() {
@@ -418,21 +430,13 @@ class FilteredStdioServerTransport extends StdioServerTransport {
   }
 
   private processInputBuffer(): void {
-    while (true) {
-      const newlineIndex = this.inputBuffer.indexOf('\n');
-      if (newlineIndex === -1) {
-        return;
-      }
-
-      const line = this.inputBuffer.slice(0, newlineIndex).replace(/\r$/, '');
-      this.inputBuffer = this.inputBuffer.slice(newlineIndex + 1);
-
-      if (line.trim().length === 0) {
-        continue;
-      }
-
-      this.processInputLine(line);
+    const bytes = this.inputBuffer.subarray(0, this.inputLength);
+    if (!isUtf8(bytes)) {
+      void this.sendProtocolError(ErrorCode.ParseError, 'Parse error');
+      return;
     }
+    const line = bytes.toString('utf8');
+    if (line.trim()) this.processInputLine(line);
   }
 
   private processInputLine(line: string): void {
@@ -491,7 +495,9 @@ class FilteredStdioServerTransport extends StdioServerTransport {
     console.error('🔌 Closing FilteredStdioServerTransport');
     this.isTransportClosed = true;
     this.started = false;
-    this.inputBuffer = '';
+    this.inputBuffer.fill(0, 0, this.inputLength);
+    this.inputLength = 0;
+    this.discardingLine = false;
 
     // Restore the original stdout.write before closing
     if (this.originalStdoutWrite) {

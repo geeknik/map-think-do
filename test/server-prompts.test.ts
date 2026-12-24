@@ -3,7 +3,7 @@ import fs from 'fs/promises';
 import path from 'path';
 import os from 'os';
 import { ChildProcess, spawn } from 'child_process';
-import { fileURLToPath } from 'url';
+import { fileURLToPath, pathToFileURL } from 'url';
 
 interface JsonRpcRequest {
   jsonrpc: '2.0';
@@ -44,7 +44,7 @@ class JsonRpcServerHarness {
       throw new Error('Child process stdio is not available');
     }
 
-    child.stdout.on('data', this.handleStdoutData);
+    child.stdout.setEncoding('utf8').on('data', this.handleStdoutData);
     child.stderr.on('data', this.handleStderrData);
     child.on('exit', this.handleExit);
     child.on('error', this.handleExit);
@@ -70,8 +70,22 @@ class JsonRpcServerHarness {
   async request(
     id: number,
     method: string,
-    params: Record<string, unknown>
+    params: Record<string, unknown>,
+    splitCharacter?: string
   ): Promise<JsonRpcResponse> {
+    const message: JsonRpcRequest = { jsonrpc: '2.0', id, method, params };
+    const bytes = Buffer.from(`${JSON.stringify(message)}\n`);
+    if (!splitCharacter) return this.sendAndWait(id, bytes);
+
+    // A ping reply proves the first chunk reached the server before we send the rest.
+    const offset = bytes.indexOf(splitCharacter) + 1;
+    assert.ok(offset > 0 && Buffer.byteLength(splitCharacter) > 1);
+    const ping = Buffer.from('{"jsonrpc":"2.0","method":"ping","id":0}\n');
+    await this.sendAndWait(0, Buffer.concat([ping, bytes.subarray(0, offset)]));
+    return this.sendAndWait(id, bytes.subarray(offset));
+  }
+
+  private sendAndWait(id: number, bytes: Buffer): Promise<JsonRpcResponse> {
     const childStdin = this.child.stdin;
     if (!childStdin) {
       throw new Error('Child process stdin is not available');
@@ -80,21 +94,12 @@ class JsonRpcServerHarness {
     return new Promise<JsonRpcResponse>((resolve, reject) => {
       const timeout = setTimeout(() => {
         this.pendingResponses.delete(id);
-        reject(
-          new Error(`Timed out waiting for response to ${method}. stderr=${this.stderrBuffer}`)
-        );
+        reject(new Error(`Timed out waiting for response to request ${id}`));
       }, 10000);
 
       this.pendingResponses.set(id, { resolve, reject, timeout });
 
-      const message: JsonRpcRequest = {
-        jsonrpc: '2.0',
-        id,
-        method,
-        params,
-      };
-
-      childStdin.write(`${JSON.stringify(message)}\n`);
+      childStdin.write(bytes);
     });
   }
 
@@ -128,8 +133,8 @@ class JsonRpcServerHarness {
     });
   }
 
-  private readonly handleStdoutData = (chunk: Buffer): void => {
-    this.stdoutBuffer += chunk.toString('utf8');
+  private readonly handleStdoutData = (chunk: string): void => {
+    this.stdoutBuffer += chunk;
 
     while (true) {
       const newlineIndex = this.stdoutBuffer.indexOf('\n');
@@ -222,12 +227,12 @@ function createServerHarness(tempHome: string): JsonRpcServerHarness {
   const __filename = fileURLToPath(import.meta.url);
   const __dirname = path.dirname(__filename);
   const serverEntryPoint = path.join(__dirname, '../index.js');
-  const child = spawn('node', [serverEntryPoint], {
+  const child = spawn(process.execPath, [serverEntryPoint], {
     cwd: path.join(__dirname, '..'),
     stdio: ['pipe', 'pipe', 'pipe'],
     env: {
-      ...process.env,
       HOME: tempHome,
+      USERPROFILE: tempHome,
     },
   });
 
@@ -273,14 +278,19 @@ async function testCompletionFiltersUndeclaredArguments(
 async function testPromptApplicationIgnoresStaleStoredValues(
   harness: JsonRpcServerHarness
 ): Promise<void> {
-  const promptResponse = await harness.request(4, 'prompts/get', {
-    name: 'bug-analysis',
-    arguments: {
-      bug_behavior: 'The request fails under load.',
-      expected_behavior: 'The request should complete successfully.',
-      affected_components: 'src/server.ts',
+  const promptResponse = await harness.request(
+    4,
+    'prompts/get',
+    {
+      name: 'bug-analysis',
+      arguments: {
+        bug_behavior: 'The request fails under load. 🔧',
+        expected_behavior: 'The request should complete successfully.',
+        affected_components: 'src/server.ts',
+      },
     },
-  });
+    '🔧'
+  );
 
   assert.deepEqual(promptResponse.error, undefined);
 
@@ -294,7 +304,7 @@ async function testPromptApplicationIgnoresStaleStoredValues(
   };
 
   const text = firstMessage.content?.text ?? '';
-  assert.match(text, /The request fails under load\./);
+  assert.match(text, /The request fails under load\. 🔧/);
   assert.match(
     text,
     /Working Directory: \/tmp\/project/,
@@ -302,7 +312,7 @@ async function testPromptApplicationIgnoresStaleStoredValues(
   );
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   runServerPromptTests().catch(error => {
     console.error('💥 server-prompt tests failed', error);
     process.exit(1);
