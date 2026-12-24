@@ -13,26 +13,26 @@ The server still accepts `code-reasoning` as an alias for `map-think-do` from ol
 
 ## Bug repair benchmark
 
-**One extra successful repair, with more work.** Ternary Bonsai 27B attempted 12 synthetic JavaScript bugs twice, with and without map-think-do. A repair had to pass every test, including cases the model never saw.
+**Automatic advice showed no consistent improvement.** We ran two comparisons with Ternary Bonsai 27B. Each comparison used 12 synthetic JavaScript bugs twice per condition. A repair had to pass every test, including cases the model never saw.
 
-| Outcome                         |   Model alone | With MCP advice |
-| ------------------------------- | ------------: | --------------: |
-| Fully repaired trials           | 17/24 (70.8%) |   18/24 (75.0%) |
-| Fully repaired on the first try |            15 |              13 |
-| Passed the visible tests        |            20 |              19 |
-| Patch submissions               |            34 |              42 |
-| Patch test runs                 |            33 |              41 |
-| Duplicate test runs             |             3 |               2 |
-| MCP tool calls                  |             0 |              42 |
+| Outcome                         | Original run alone | Original advice | New run alone | Test failure advice |
+| ------------------------------- | -----------------: | --------------: | ------------: | ------------------: |
+| Fully repaired trials           |              17/24 |           18/24 |         16/24 |               15/24 |
+| Fully repaired on the first try |                 15 |              13 |            14 |                  10 |
+| Passed the visible tests        |                 20 |              19 |            19 |                  20 |
+| Patch submissions               |                 34 |              42 |            37 |                  40 |
+| Patch test runs                 |                 33 |              41 |            36 |                  38 |
+| Duplicate test runs             |                  3 |               2 |             3 |                   2 |
+| MCP tool calls                  |                  0 |              42 |             0 |                  40 |
 
-Both conditions solved 15 pairs and both failed 4. Only the assisted model solved the two pagination trials and one grid tile trial. Only the unassisted model solved the two median trials. In both pagination trials the unassisted patch passed the visible examples but returned zero pages for an empty list. The specification required one.
+In the new run, the server identified a failing check and suggested what to examine. The assisted model passed more visible tests, but five of those patches failed withheld cases. For example, a booking check passed both examples and still counted some empty bookings as overlaps.
 
-The one-trial difference is too small to establish a general benefit. The assisted model repeated one fewer test but needed eight more test runs overall. This measures automatic advice on small functions. It leaves open whether an agent choosing when to call the server can fix more bugs in a real project.
+In 13 pairs both patches worked, and in 6 neither worked. The model succeeded only with advice in 2 pairs and only without it in 3. Compare each run with its own control. The tasks informed development, and the model used unseeded sampling. These small differences cannot establish whether an agent choosing when to call the server will fix more bugs in a real project.
 
 <details>
 <summary>Inspect the patches, replay the scores or run your own comparison</summary>
 
-See the [12 tasks and reference functions](./test/repair/cases.js), [runner](./test/repair/run.js), [frozen settings](./test/repair/manifest.json) and [all 48 trials](./test/repair/results.json). From a source checkout, replay the saved patches without a model or API key.
+See the [tasks and reference functions](./test/repair/cases.js), [runner](./test/repair/run.js), [new settings](./test/repair/manifest.json) and [new results](./test/repair/results.json). The [original settings](./test/repair/baseline/manifest.json) and [original results](./test/repair/baseline/results.json) use the same tasks and scoring code. Run these commands from the current checkout to replay the new patches without a model or API key. Use commit `289d255` for the original replay.
 
 ```bash
 npm ci
@@ -48,7 +48,7 @@ node test/repair/run.js --model MODEL_ID
 
 - Each trial starts with a broken function, its specification and visible test results. Both conditions get up to three attempts. The first patch to pass the visible tests becomes final. Otherwise the last attempt counts. Across the 12 tasks, 27 inputs were visible and 8,376 were withheld.
 - Each attempt uses a fresh chat with the public history. In assisted trials the runner also sends that history to a fresh per-trial MCP session over stdio and appends the latest `ai_recommendations` to the prompt. The order reverses in round two.
-- The model writes a replacement return expression. The runner parses a restricted JavaScript subset and checks each result against a reference function using strict equality. It never executes arbitrary model code. One rejected submission per condition consumed an attempt without running tests.
+- The model writes a replacement return expression. The runner parses a restricted JavaScript subset and checks each result against a reference function using strict equality. It never executes arbitrary model code. Rejected submissions consume an attempt without running tests.
 - A duplicate test reruns an expression previously tested in that trial, including the original, ignoring spaces. Test counts exclude the initial diagnosis and offline grading. A failed test of a new patch can give useful feedback.
 
 </details>
@@ -180,6 +180,8 @@ The reasoning response includes the step number, total estimate, branch names, a
 - `metacognitive_awareness`, `creative_pressure`, `breakthrough_likelihood`, `cognitive_flexibility`, and `insight_potential`.
 
 These values are heuristics. Verify suggestions independently before acting on them. The project makes no claim of consciousness, sentience, or general intelligence.
+
+For debugging, end the step with a block of numeric or boolean test results, one per line. For example, `(2) expected 10, got 9` or a pair of lines reading `Expected: true` and `Received: false`. The server prioritizes the first mismatch in that final block and marks `action_ranking.primary.signals` with `test_mismatch`. A later passing block or a trailing summary clears that priority. Full stack traces and arbitrary string comparisons are outside this format.
 
 ## Running and storage
 
