@@ -42,9 +42,9 @@ import('./src/server.js')
       console.error('Starting server in debug mode');
     }
 
-    module.runServer(values.debug);
+    return module.runServer(values.debug);
   })
-  .catch(error => {
-    console.error('Error starting server:', error);
+  .catch(() => {
+    console.error('Failed to start the map-think-do server.');
     process.exit(1);
   });

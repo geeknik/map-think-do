@@ -31,9 +31,7 @@ interface Thought {
 interface TestScenario {
   name: string;
   description: string;
-  thoughts: Thought[];
-  expectedSuccessCount?: number;
-  expectedErrorCount?: number;
+  thoughts: (Thought | { invalid: Record<string, unknown>; expectedError: string })[];
 }
 
 // Types for JSON-RPC params
@@ -74,7 +72,7 @@ interface JsonRpcNotification {
 interface JsonRpcError {
   code: number;
   message: string;
-  data?: Record<string, unknown>;
+  data?: unknown;
 }
 
 interface JsonRpcResponse {
@@ -84,16 +82,9 @@ interface JsonRpcResponse {
   error?: JsonRpcError;
 }
 
-// Tool interface
-interface Tool {
-  name: string;
-  description: string;
-  inputSchema: Record<string, unknown>;
-}
-
 // Test result structures
 interface ThoughtResult {
-  thought: Thought;
+  thought: Thought | Record<string, unknown>;
   response?: JsonRpcResponse;
   success: boolean;
   error?: string;
@@ -123,10 +114,14 @@ interface TestOptions {
   verbose: boolean;
 }
 
+import { ReadBuffer } from '@modelcontextprotocol/sdk/shared/stdio.js';
+import { CallToolResultSchema, ListToolsResultSchema } from '@modelcontextprotocol/sdk/types.js';
 import * as fs from 'fs';
 import * as path from 'path';
 import { fileURLToPath } from 'url';
 import { ChildProcess, spawn } from 'child_process';
+import { once } from 'node:events';
+import { tmpdir } from 'node:os';
 
 // Find project root by looking for package.json
 function findProjectRoot(startDir: string): string {
@@ -230,8 +225,6 @@ const testScenarios: Record<string, TestScenario> = {
         next_thought_needed: false,
       },
     ],
-    expectedSuccessCount: 4,
-    expectedErrorCount: 0,
   },
 
   branch: {
@@ -287,8 +280,6 @@ const testScenarios: Record<string, TestScenario> = {
         next_thought_needed: false,
       },
     ],
-    expectedSuccessCount: 7,
-    expectedErrorCount: 0,
   },
 
   revision: {
@@ -331,52 +322,66 @@ const testScenarios: Record<string, TestScenario> = {
         next_thought_needed: false,
       },
     ],
-    expectedSuccessCount: 5,
-    expectedErrorCount: 0,
   },
 
   error: {
     name: 'Error handling tests',
     description: 'Tests various error conditions and edge cases',
     thoughts: [
-      // Missing required field (thought)
       {
-        thought_number: 1,
-        total_thoughts: 3,
-        next_thought_needed: true,
-      } as unknown as Thought,
-
-      // Missing required field (next_thought_needed)
-      {
-        thought: 'This is missing next_thought_needed field',
-        thought_number: 1,
-        total_thoughts: 3,
-      } as unknown as Thought,
-
-      // Invalid type (thought_number as string)
-      {
-        thought: 'Invalid thought_number type',
-        thought_number: '1' as unknown as number,
-        total_thoughts: 3,
-        next_thought_needed: true,
-      } as unknown as Thought,
-
-      // Exceeding max thought number (>20)
-      {
-        thought: 'This exceeds the maximum thought number',
-        thought_number: 21,
-        total_thoughts: 25,
-        next_thought_needed: true,
+        expectedError: 'thought:',
+        invalid: {
+          thought_number: 1,
+          total_thoughts: 3,
+          next_thought_needed: true,
+        },
       },
-
-      // Invalid branch reference (non-existent thought)
       {
-        thought: 'This references a non-existent branch point',
-        thought_number: 1,
-        total_thoughts: 3,
-        branch_from_thought: 100,
-        branch_id: 'INVALID',
-        next_thought_needed: true,
+        expectedError: 'next_thought_needed:',
+        invalid: {
+          thought: 'This is missing next_thought_needed field',
+          thought_number: 1,
+          total_thoughts: 3,
+        },
+      },
+      {
+        expectedError: 'thought_number:',
+        invalid: {
+          thought: 'Invalid thought_number type',
+          thought_number: '1',
+          total_thoughts: 3,
+          next_thought_needed: true,
+        },
+      },
+      {
+        expectedError: 'Thought limit reached',
+        invalid: {
+          thought: 'This exceeds the maximum thought number',
+          thought_number: 21,
+          total_thoughts: 25,
+          next_thought_needed: true,
+        },
+      },
+      {
+        expectedError: 'Invalid branch reference',
+        invalid: {
+          thought: 'This references a non-existent branch point',
+          thought_number: 1,
+          total_thoughts: 3,
+          branch_from_thought: 100,
+          branch_id: 'INVALID',
+          next_thought_needed: true,
+        },
+      },
+      {
+        expectedError: 'Remove unknown fields',
+        invalid: {
+          thought: 'Unexpected argument',
+          thought_number: 1,
+          total_thoughts: 1,
+          next_thought_needed: false,
+          unexpected: true,
+        },
       },
 
       // Valid thought (to ensure the server is still functional)
@@ -387,8 +392,6 @@ const testScenarios: Record<string, TestScenario> = {
         next_thought_needed: false,
       },
     ],
-    expectedSuccessCount: 1,
-    expectedErrorCount: 5,
   },
 
   perf: {
@@ -400,13 +403,10 @@ const testScenarios: Record<string, TestScenario> = {
       total_thoughts: 20,
       next_thought_needed: i < 19, // Only the last one has next_thought_needed: false
     })),
-    expectedSuccessCount: 20,
-    expectedErrorCount: 0,
   },
 };
 
-// Create a custom socket for communication
-async function createSocketConnection(): Promise<ChildProcess> {
+async function startServer(home: string): Promise<ChildProcess> {
   return new Promise<ChildProcess>((resolve, reject) => {
     // Start the server
     log('Starting server process...');
@@ -418,7 +418,8 @@ async function createSocketConnection(): Promise<ChildProcess> {
     }
 
     log(`Using server entry point: ${indexJsPath}`);
-    const serverProcess = spawn('node', [indexJsPath, '--debug'], {
+    const serverProcess = spawn(process.execPath, [indexJsPath, '--debug'], {
+      env: { ...process.env, HOME: home, USERPROFILE: home },
       stdio: 'pipe',
       shell: false,
     });
@@ -429,17 +430,9 @@ async function createSocketConnection(): Promise<ChildProcess> {
       log(`[SERVER] ${message.trim()}`);
     });
 
-    // Wait for server to initialize
-    setTimeout(() => {
-      log('Server initialization period complete');
-      resolve(serverProcess);
-    }, 5000);
-
-    // Handle server exit
-    serverProcess.on('exit', code => {
-      log(`Server process exited with code ${code}`);
-      reject(new Error(`Server exited unexpectedly with code ${code}`));
-    });
+    // The initialize request doubles as the readiness check.
+    serverProcess.once('error', reject);
+    serverProcess.once('spawn', () => resolve(serverProcess));
   });
 }
 
@@ -477,7 +470,9 @@ async function runTestScenario(
     },
   });
 
-  log(`Initialize response: ${JSON.stringify(initResponse)}`);
+  if (initResponse.error || typeof initResponse.result?.protocolVersion !== 'string') {
+    throw new Error('Invalid initialize response');
+  }
 
   // Send initialize notification - notifications don't need a response
   log('Sending initialized notification...');
@@ -495,14 +490,15 @@ async function runTestScenario(
     params: {},
   });
 
-  log(`Tools response: ${JSON.stringify(toolsResponse)}`);
-
-  // Check for map-think-do tool
-  const tools = Array.isArray(toolsResponse?.result?.tools) ? toolsResponse.result.tools : [];
-  const mapThinkDoTool = tools.find((tool: Tool) => tool.name === 'map-think-do');
-
-  if (!mapThinkDoTool) {
-    log('Error: map-think-do tool not found!');
+  const list = ListToolsResultSchema.safeParse(toolsResponse.result);
+  const tool = list.data?.tools.find(item => item.name === 'map-think-do');
+  const feedback = list.data?.tools.find(item => item.name === 'map-think-do-feedback');
+  if (
+    !tool?.inputSchema.properties?.thought ||
+    tool.inputSchema.additionalProperties !== false ||
+    !feedback?.inputSchema.properties?.session_id
+  ) {
+    log('Error: missing or invalid map-think-do tool schema');
     results.successful = false;
     return results;
   }
@@ -511,10 +507,10 @@ async function runTestScenario(
 
   // Run each thought
   for (let index = 0; index < scenario.thoughts.length; index++) {
-    const thought = scenario.thoughts[index];
-    log(
-      `Sending thought #${index + 1}/${scenario.thoughts.length}: ${thought.thought?.substring?.(0, 50) || 'undefined'}...`
-    );
+    const testCase = scenario.thoughts[index];
+    const thought = 'invalid' in testCase ? testCase.invalid : testCase;
+    const expectedError = 'invalid' in testCase ? testCase.expectedError : undefined;
+    log(`Sending thought #${index + 1}/${scenario.thoughts.length}`);
 
     try {
       const response = await sendJsonRpcMessage(serverProcess, {
@@ -527,14 +523,26 @@ async function runTestScenario(
         },
       });
 
-      const success = !response.error;
+      const result = CallToolResultSchema.safeParse(response.result).data;
+      const block = result?.content[0];
+      const text = block?.type === 'text' ? block.text : '';
+      const payload = result?.isError === false ? JSON.parse(text) : undefined;
+      const success =
+        !response.error &&
+        payload?.status === 'processed' &&
+        payload.thought_number === thought.thought_number &&
+        payload.thought_history_length === results.successfulThoughts + 1;
+      const expectedFailure =
+        !response.error &&
+        result?.isError === true &&
+        expectedError !== undefined &&
+        text.includes(expectedError);
 
-      // Log the result
-      if (success) {
-        log(`✓ Thought #${index + 1} succeeded`);
-        results.successfulThoughts++;
+      if (success) results.successfulThoughts++;
+      if (expectedError === undefined ? success : expectedFailure) {
+        log(`✓ Thought #${index + 1} ${success ? 'succeeded' : 'returned the expected error'}`);
       } else {
-        log(`✗ Thought #${index + 1} failed: ${response.error?.message || 'Unknown error'}`);
+        log(`✗ Thought #${index + 1} expected ${expectedError ?? 'a successful result'}`);
         results.successful = false;
       }
 
@@ -558,6 +566,7 @@ async function runTestScenario(
         error: error instanceof Error ? error.message : String(error),
         success: false,
       });
+      break;
     }
   }
 
@@ -593,77 +602,89 @@ async function sendJsonRpcMessage(
   message: JsonRpcRequest
 ): Promise<JsonRpcResponse> {
   return new Promise<JsonRpcResponse>((resolve, reject) => {
-    // Handle response timeout
-    const timeout = setTimeout(() => {
-      reject(new Error('Timeout waiting for server response'));
-    }, 10000);
-
-    // Create one-time handler for response
-    const responseHandler = (data: Buffer): boolean => {
-      try {
-        const responseStr = data.toString();
-        const lines = responseStr.split('\n');
-
-        for (const line of lines) {
-          if (!line.trim()) continue;
-
-          try {
-            const response = JSON.parse(line) as JsonRpcResponse;
-
-            // Check if this is a response to our message
-            if (message.id !== undefined && response.id === message.id) {
-              clearTimeout(timeout);
-              resolve(response);
-              return true; // Signal that we handled this message
-            }
-          } catch {
-            // Not JSON or not a response to our message
-          }
-        }
-
-        return false; // Signal that we didn't handle this message
-      } catch (error) {
-        reject(error);
-        return false;
-      }
-    };
-
-    if (!serverProcess.stdout || !serverProcess.stdin) {
-      reject(new Error('Server process stdout or stdin is not available'));
+    const { stdout, stdin } = serverProcess;
+    if (!stdout?.readable || !stdin?.writable) {
+      reject(new Error('Server streams are unavailable'));
       return;
     }
 
-    // Set up one-time listener for this message
-    const onData = (data: Buffer) => {
-      const handled = responseHandler(data);
-      if (handled) {
-        serverProcess.stdout?.removeListener('data', onData);
+    const buffer = new ReadBuffer();
+    const timeout = setTimeout(() => fail('Timeout waiting for server response'), 10000);
+    function cleanup() {
+      clearTimeout(timeout);
+      stdout?.off('data', onData);
+      stdout?.off('end', onEnd);
+      stdin?.off('error', onEnd);
+    }
+    function fail(reason: string) {
+      cleanup();
+      reject(new Error(reason));
+    }
+    function onEnd() {
+      fail('Server disconnected before responding');
+    }
+    function onData(data: Buffer) {
+      try {
+        buffer.append(data);
+        for (let response = buffer.readMessage(); response; response = buffer.readMessage()) {
+          if ('method' in response || response.id !== message.id) continue;
+          cleanup();
+          resolve({ ...response, id: message.id });
+          return;
+        }
+      } catch {
+        fail('Invalid JSON-RPC output from server');
       }
-    };
+    }
 
-    serverProcess.stdout.on('data', onData);
-
-    // Send the message
-    const messageStr = JSON.stringify(message) + '\n';
-    serverProcess.stdin.write(messageStr);
+    stdout.on('data', onData);
+    stdout.once('end', onEnd);
+    stdin.once('error', onEnd);
+    stdin.write(JSON.stringify(message) + '\n');
   });
 }
 
-// Main function
+// A fresh home keeps the server's SQLite history and prompts isolated per scenario.
+async function runIsolatedScenario(scenario: TestScenario): Promise<TestResult> {
+  const home = await fs.promises.mkdtemp(path.join(tmpdir(), 'map-think-do-e2e-'));
+  try {
+    const child = await startServer(home);
+    const closed = once(child, 'close');
+    try {
+      const results = await runTestScenario(child, scenario);
+      child.stdin?.end();
+      const deadline = setTimeout(() => child.kill('SIGKILL'), 5000);
+      try {
+        const [code] = await closed;
+        if (code !== 0) {
+          log('Server failed to shut down cleanly after stdin closed');
+          results.successful = false;
+        }
+      } finally {
+        clearTimeout(deadline);
+      }
+      return results;
+    } finally {
+      if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL');
+      await closed;
+    }
+  } finally {
+    await fs.promises.rm(home, { recursive: true, force: true });
+  }
+}
+
 async function main() {
   try {
-    // Start server
-    const serverProcess = await createSocketConnection();
-
     // Determine which scenarios to run
     const scenariosToRun =
       options.scenario === 'all' ? Object.keys(testScenarios) : [options.scenario];
 
     // Validate scenarios
-    if (!scenariosToRun.every(scenario => testScenarios[scenario])) {
+    if (!scenariosToRun.every(scenario => Object.hasOwn(testScenarios, scenario))) {
       log(`Error: Unknown scenario '${options.scenario}'`);
       log(`Available scenarios: ${Object.keys(testScenarios).join(', ')}`);
-      process.exit(1);
+      process.exitCode = 1;
+      return;
     }
 
     // Results storage for multiple scenarios
@@ -677,7 +698,7 @@ async function main() {
       log(`\n=== Running test scenario: ${scenario.name} ===`);
       log(scenario.description);
 
-      const results = await runTestScenario(serverProcess, scenario);
+      const results = await runIsolatedScenario(scenario);
       allResults.push(results);
 
       totalSuccessfulThoughts += results.successfulThoughts;
@@ -687,57 +708,6 @@ async function main() {
       log(`\n--- ${scenario.name} Results ---`);
       log(`Successful thoughts: ${results.successfulThoughts}/${results.totalThoughts}`);
       log(`Status: ${results.successful ? 'SUCCESS' : 'FAILURE'}`);
-
-      // Check expected results if defined
-      if (scenario.expectedSuccessCount !== undefined) {
-        // For error handling tests specifically, check if responses have the expected isError flags
-        if (scenario.name === 'Error handling tests') {
-          // Count responses with isError: true and isError: false
-          const errorResponses = results.thoughts.filter(
-            t => t.response?.result?.isError === true
-          ).length;
-          const successResponses = results.thoughts.filter(
-            t => t.response?.result?.isError === false
-          ).length;
-
-          // The last thought should be the only one without an error
-          if (successResponses === scenario.expectedSuccessCount) {
-            log(`✓ Success count matches expected (${scenario.expectedSuccessCount})`);
-          } else {
-            log(
-              `✗ Success count ${successResponses} doesn't match expected ${scenario.expectedSuccessCount}`
-            );
-          }
-
-          if (errorResponses === scenario.expectedErrorCount) {
-            log(`✓ Error count matches expected (${scenario.expectedErrorCount})`);
-          } else {
-            log(
-              `✗ Error count ${errorResponses} doesn't match expected ${scenario.expectedErrorCount}`
-            );
-          }
-        } else {
-          // For other tests, use the normal success/failure count
-          if (results.successfulThoughts === scenario.expectedSuccessCount) {
-            log(`✓ Success count matches expected (${scenario.expectedSuccessCount})`);
-          } else {
-            log(
-              `✗ Success count ${results.successfulThoughts} doesn't match expected ${scenario.expectedSuccessCount}`
-            );
-          }
-
-          if (scenario.expectedErrorCount !== undefined) {
-            const errorCount = results.totalThoughts - results.successfulThoughts;
-            if (errorCount === scenario.expectedErrorCount) {
-              log(`✓ Error count matches expected (${scenario.expectedErrorCount})`);
-            } else {
-              log(
-                `✗ Error count ${errorCount} doesn't match expected ${scenario.expectedErrorCount}`
-              );
-            }
-          }
-        }
-      }
     }
 
     // Save all results to file
@@ -747,7 +717,7 @@ async function main() {
       totalScenarios: scenariosToRun.length,
       totalThoughts: totalThoughts,
       totalSuccessfulThoughts: totalSuccessfulThoughts,
-      overallSuccess: totalSuccessfulThoughts === totalThoughts,
+      overallSuccess: allResults.every(result => result.successful),
     };
 
     fs.writeFileSync(resultFile, JSON.stringify(combinedResults, null, 2));
@@ -758,24 +728,13 @@ async function main() {
     log(`Scenarios run: ${scenariosToRun.length}`);
     log(`Total thoughts: ${totalThoughts}`);
     log(`Successful thoughts: ${totalSuccessfulThoughts}/${totalThoughts}`);
-    log(`Overall status: ${totalSuccessfulThoughts === totalThoughts ? 'SUCCESS' : 'FAILURE'}`);
-
-    // Make sure to remove all data listeners to prevent callbacks after stream is closed
-    serverProcess.stdout?.removeAllListeners('data');
-    serverProcess.stderr?.removeAllListeners('data');
-
-    // Kill server
-    serverProcess.kill();
-
-    // Give a small delay to ensure no more events are processed
-    await new Promise(resolve => setTimeout(resolve, 100));
-
-    // Close log stream
-    logStream.end();
+    log(`Overall status: ${combinedResults.overallSuccess ? 'SUCCESS' : 'FAILURE'}`);
+    if (!combinedResults.overallSuccess) process.exitCode = 1;
   } catch (error) {
     log(`Error: ${error instanceof Error ? error.message : String(error)}`);
+    process.exitCode = 1;
+  } finally {
     logStream.end();
-    process.exit(1);
   }
 }
 

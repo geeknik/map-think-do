@@ -38,7 +38,7 @@
   ],
   "main": "dist/index.js",
   "scripts": {
-    "build": "tsc && chmod +x dist/*.js dist/**/*.js",
+    "build": "tsc && chmod +x dist/index.js",
     "clean": "rm -rf dist",
     "clean:build": "npm run clean && npm run build",
     "dev": "tsc --watch",
@@ -49,7 +49,7 @@
     "lint:fix": "eslint . --ext .ts --fix",
     "format": "prettier --write \"**/*.{ts,js,json,md}\"",
     "format:check": "prettier --check \"**/*.{ts,js,json,md}\"",
-    "validate": "run-s format lint:fix build",
+    "validate": "run-s format:check lint build",
     "prepare": "npm run build",
     "pretest": "tsc",
     "reset:evaluations": "rm -rf test/prompt-evaluation/reports && mkdir -p test/prompt-evaluation/reports",
@@ -61,7 +61,8 @@
     "test:perf": "node dist/test/map-think-do.e2e.js perf",
     "test:validate": "run-s validate test",
     "test:verbose": "node dist/test/map-think-do.e2e.js --verbose",
-    "test:all": "node dist/test/map-think-do.e2e.js all",
+    "pretest:all": "tsc",
+    "test:all": "node dist/test/unit-test-runner.js && node dist/test/map-think-do.e2e.js all && node dist/tests/plugin-manager.test.js",
     "test:unit": "node dist/test/unit-test-runner.js",
     "eval": "node dist/test/prompt-evaluation/evaluator.js",
     "eval:view": "node dist/test/prompt-evaluation/evaluator.js"

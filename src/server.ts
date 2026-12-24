@@ -5,7 +5,7 @@
  *
  * This server provides a tool for reflective problem-solving in software development,
  * allowing decomposition of tasks into sequential, revisable, and branchable thoughts.
- * It adheres to the Model Context Protocol (MCP) using SDK version 1.11.0 and is designed
+ * It adheres to the Model Context Protocol (MCP) and is designed
  * to integrate seamlessly with Claude Desktop or similar MCP-compliant clients.
  *
  * ## Key Features
@@ -40,9 +40,6 @@
  *   "next_thought_needed": true
  * }
  * ```
- *
- * @version 0.7.0
- * @mcp-sdk-version 1.11.0
  */
 
 import process from 'node:process';
@@ -81,7 +78,6 @@ import { Mutex } from './utils/mutex.js';
 import { StoredThought, ReasoningSession } from './memory/memory-store.js';
 import { SQLiteStore } from './memory/sqlite-store.js';
 import { BiasDetector } from './cognitive/bias-detector.js';
-import { secureLogger } from './utils/secure-logger.js';
 import { MCPIntegrationManager } from './cognitive/mcp-manager.js';
 import path from 'path';
 import os from 'os';
@@ -511,12 +507,7 @@ class FilteredStdioServerTransport extends StdioServerTransport {
     // Remove error listeners
     process.stdout.off('error', this.handleStdoutError);
 
-    // Call the parent class's close method only if not already closed
-    try {
-      await super.close();
-    } catch (err) {
-      console.error('⚠️ Error closing parent transport:', err);
-    }
+    await super.close();
   }
 }
 
@@ -561,13 +552,6 @@ class CodeReasoningServer {
     // Generate session ID for this reasoning session
     this.sessionStartedAt = new Date();
     this.currentSessionId = this.generateSessionId();
-
-    console.error('🗺️ Map. Think. Do. - Cognitive reasoning system initialized', {
-      cfg,
-      sessionId: this.currentSessionId,
-      dbPath,
-      capabilities: 'SQLITE_PERSISTENCE + BIAS_DETECTION + OUTCOME_TRACKING + MCP_INTEGRATION',
-    });
   }
 
   /**
@@ -622,11 +606,6 @@ class CodeReasoningServer {
       console.error('⚠️ MCP Integration Manager initialization failed (non-fatal):', err);
     }
 
-    console.error('🧠 Cognitive orchestrator initialized', {
-      sessionId: this.currentSessionId,
-      capabilities: 'MULTI_PERSONA + BIAS_DETECTION + EXTERNAL_TOOLS',
-    });
-
     // Bound durable memory growth across restarts: prune low-signal aged
     // thoughts at startup (aggregates and high-signal thoughts are retained).
     const prunedAtStartup = this.memoryStore.pruneThoughts();
@@ -643,37 +622,6 @@ class CodeReasoningServer {
   }
 
   /* ----------------------------- Helper Methods ---------------------------- */
-
-  private async formatThoughtSecure(t: ValidatedThoughtData): Promise<string> {
-    const {
-      thought_number,
-      total_thoughts,
-      thought,
-      is_revision,
-      revises_thought,
-      branch_id,
-      branch_from_thought,
-    } = t;
-
-    const header = is_revision
-      ? `🔄 Revision ${thought_number}/${total_thoughts} (of ${revises_thought})`
-      : branch_id
-        ? `🌿 Branch ${thought_number}/${total_thoughts} (from ${branch_from_thought}, id:${branch_id})`
-        : `💭 Thought ${thought_number}/${total_thoughts}`;
-
-    // Log the thought content securely
-    await secureLogger.logThought(thought, 'CodeReasoningServer', 'formatThoughtSecure', {
-      thought_number,
-      total_thoughts,
-      is_revision: is_revision || false,
-      revises_thought,
-      branch_id,
-      branch_from_thought,
-    });
-
-    // For console output, use header only (thought content is logged securely above)
-    return `\n${header}\n--- [Content logged securely] ---`;
-  }
 
   private buildSuccess(
     t: ValidatedThoughtData,
@@ -754,7 +702,7 @@ class CodeReasoningServer {
   /**
    * Build contextual validation guidance from Zod errors
    */
-  private buildValidationGuidance(errors: any[]): string {
+  private buildValidationGuidance(errors: ZodError['issues']): string {
     const guidanceMap: Record<string, string> = {
       thought:
         'Your thought content is invalid. Ensure it contains meaningful text between 1-20000 characters. Empty thoughts or extremely long thoughts are not allowed.',
@@ -774,6 +722,9 @@ class CodeReasoningServer {
 
     const guidance = errors
       .map(error => {
+        if (error.code === 'unrecognized_keys') {
+          return 'Remove unknown fields and use only the arguments listed in the tool schema.';
+        }
         const field = error.path.join('.');
         const customGuidance = guidanceMap[field];
         if (customGuidance) {
@@ -884,35 +835,26 @@ class CodeReasoningServer {
       // natively). Best-effort — runs after stats so counts are current.
       await this.persistCurrentSession(data, cognitiveResult);
 
-      // Enhanced logging with cognitive insights (secure)
-      console.error(await this.formatThoughtSecure(data));
-      console.error('🧠 Cognitive Summary:', {
-        metacognitive_awareness: cognitiveResult.cognitiveState.metacognitive_awareness,
-        creative_pressure: cognitiveResult.cognitiveState.creative_pressure,
-        breakthrough_likelihood: cognitiveResult.cognitiveState.breakthrough_likelihood,
-        insights_detected: cognitiveResult.insights.length,
-        interventions_applied: cognitiveResult.interventions.length,
-        recommendations_generated: cognitiveResult.recommendations.length,
-      });
-
-      console.error('✔️ Cognitive processing complete', {
-        num: data.thought_number,
-        cognitive_efficiency: cognitiveResult.cognitiveState.cognitive_efficiency,
-        biases_detected: biasDetections.length,
-        elapsedMs: +(performance.now() - t0).toFixed(1),
-      });
+      if (this.cfg.debug) {
+        console.error('Thought processed', {
+          number: data.thought_number,
+          total: data.total_thoughts,
+          insights: cognitiveResult.insights.length,
+          interventions: cognitiveResult.interventions.length,
+          elapsedMs: Math.round(performance.now() - t0),
+        });
+      }
 
       return this.buildSuccess(data, cognitiveResult, biasDetections);
     } catch (err) {
-      const e = err as Error;
-      console.error('❌ Cognitive processing error', {
-        err: e.message,
-        elapsedMs: +(performance.now() - t0).toFixed(1),
-      });
-
       // Handle validation errors with contextual guidance
       if (err instanceof ZodError) {
-        if (this.cfg.debug) console.error(err.issues);
+        if (this.cfg.debug) {
+          console.error(
+            'Thought validation failed',
+            err.issues.map(issue => issue.code)
+          );
+        }
 
         const validationGuidance = this.buildValidationGuidance(err.issues);
         return this.buildToolError(validationGuidance);
@@ -1005,11 +947,8 @@ class CodeReasoningServer {
         domain: latest.domain,
       });
       return true;
-    } catch (err) {
-      console.error('Failed to persist reasoning outcome', {
-        sessionId: data.session_id,
-        error: (err as Error).message,
-      });
+    } catch {
+      console.error('Failed to persist reasoning outcome');
       return false;
     }
   }
@@ -1057,11 +996,8 @@ class CodeReasoningServer {
         revision_count: this.revisionCount,
         branch_count: this.branches.size,
       });
-    } catch (err) {
-      console.error('Failed to persist session', {
-        sessionId: this.currentSessionId,
-        error: (err as Error).message,
-      });
+    } catch {
+      console.error('Failed to persist session');
     }
   }
 
@@ -1204,14 +1140,10 @@ class CodeReasoningServer {
 /* -------------------------------------------------------------------------- */
 
 export async function runServer(debugFlag = false): Promise<void> {
-  // Initialize config manager and get config
-  await configManager.init();
-  const config = await configManager.getConfig();
-
-  // Apply debug flag if specified
   if (debugFlag) {
     await configManager.setValue('debug', true);
   }
+  const config = await configManager.getConfig();
 
   const serverMeta = { name: 'map-think-do', version: '1.0.0' } as const;
 
@@ -1367,13 +1299,13 @@ export async function runServer(debugFlag = false): Promise<void> {
     if (!transport.isReady()) {
       const error = transport.getError();
       console.error('🚨 Transport health check failed:', error?.message || 'Unknown error');
-      shutdown('transport_failure');
+      void shutdown('transport_failure', 1);
     }
   }, 5000); // Check every 5 seconds
 
   // Idempotent shutdown — safe to call from any exit path.
   let shuttingDown = false;
-  const shutdown = async (sig: string) => {
+  const shutdown = async (sig: string, exitCode = 0) => {
     if (shuttingDown) return;
     shuttingDown = true;
 
@@ -1382,34 +1314,32 @@ export async function runServer(debugFlag = false): Promise<void> {
 
     console.error(`↩︎ shutdown on ${sig}`);
 
-    // Cleanup cognitive components
+    // Server.close owns the transport. Always release the store even if disposal fails.
     try {
-      console.error('🧠 Cleaning up cognitive systems...');
       await logic.getCognitiveOrchestrator().dispose();
-      await logic.destroy();
-      console.error('✅ Cognitive systems cleaned up');
-    } catch (err) {
-      console.error('⚠️ Error cleaning up cognitive systems:', err);
+    } catch {
+      console.error('Failed to dispose cognitive orchestrator');
+      exitCode = 1;
     }
 
-    // Cleanup transport (avoid double-close)
+    try {
+      await logic.destroy();
+    } catch {
+      console.error('Failed to clean up server resources');
+      exitCode = 1;
+    }
+
     try {
       await srv.close();
-      console.error('✅ Server closed');
-    } catch (err) {
-      console.error('⚠️ Error closing server:', err);
+    } catch {
+      console.error('Failed to close server');
+      exitCode = 1;
     }
 
-    try {
-      await transport.close();
-      console.error('✅ Transport closed');
-    } catch (err) {
-      console.error('⚠️ Error closing transport:', err);
-    }
-
-    process.exit(0);
+    process.exit(exitCode);
   };
 
+  process.stdin.once('end', () => void shutdown('stdin ended'));
   await srv.connect(transport);
 
   console.error('🗺️ Map. Think. Do. - Server ready');
@@ -1426,20 +1356,14 @@ export async function runServer(debugFlag = false): Promise<void> {
   console.error('✨ Map the problem. Think it through. Do what matters.');
 
   ['SIGINT', 'SIGTERM'].forEach(s => process.on(s, () => shutdown(s)));
-  process.on('uncaughtException', (err: Error) => {
-    console.error('💥 uncaught', err);
-    shutdown('uncaughtException');
-  });
-  process.on('unhandledRejection', (r: unknown) => {
-    console.error('💥 unhandledRejection', r);
-    shutdown('unhandledRejection');
-  });
+  process.on('uncaughtException', () => void shutdown('uncaughtException', 1));
+  process.on('unhandledRejection', () => void shutdown('unhandledRejection', 1));
 }
 
 // Self-execute when run directly ------------------------------------------------
 if (import.meta.url === `file://${process.argv[1]}`) {
-  runServer(process.argv.includes('--debug')).catch(err => {
-    console.error('FATAL: failed to start', err);
+  runServer(process.argv.includes('--debug')).catch(() => {
+    console.error('Failed to start the map-think-do server.');
     process.exit(1);
   });
 }
