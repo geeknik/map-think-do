@@ -683,7 +683,7 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
     const repeatWarning = repeatedReasoning
       ? `This thought is highly similar to a recent step (${Math.round(repeatedReasoning.similarity * 100)}% overlap) - add new evidence, test a different assumption, or converge on a decision`
       : undefined;
-    if (actionRanking.primary.signals.includes('test_mismatch')) {
+    if (actionRanking.primary.signals.some(s => s === 'test_mismatch' || s === 'test_coverage')) {
       const advice = [actionRanking.primary.action];
       if (repeatWarning) advice.push(repeatWarning);
       return advice;
@@ -1175,7 +1175,11 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
 
   // Only use the final contiguous block of scalar assertions. An old failure
   // in a pasted transcript must not override a later passing run or resolution.
-  private rankTestFailure(thought: string, signals: string[]): RankedAction | undefined {
+  private rankTestResults(
+    thought: string,
+    signals: string[],
+    more: boolean
+  ): RankedAction | undefined {
     const lines = thought.trimEnd().split(/\r?\n/);
     const row =
       /^(?:[^()\n]{0,64}\([^()\n]{0,256}\)\s+)?expected:?\s+([^\s,]{1,32}),?\s+(?:got|received|actual):?\s+(\S{1,32})$/i;
@@ -1185,6 +1189,7 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
       return undefined;
     };
     let count = 0;
+    const examples: number[][] = [];
     let failure: { offset: number; hint: string } | undefined;
     for (let i = lines.length - 1; i >= 0; i--) {
       let line = lines[i].trim();
@@ -1196,6 +1201,14 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
       const expected = scalar(match[1]);
       const actual = scalar(match[2]);
       if (expected === undefined || actual === undefined) break;
+      if (more && count < 32 && expected === actual && Number.isFinite(Number(actual))) {
+        const tuple = /^\(([^()]{1,160})\)/.exec(line);
+        const args = tuple?.[1].split(',').map(x => x.trim());
+        if (args && args.length <= 8 && args.every(x => /^-?\d{1,16}$/.test(x))) {
+          const inputs = args.map(Number);
+          if (inputs.every(Number.isSafeInteger)) examples.push(inputs);
+        }
+      }
       if (expected !== actual && match[1] !== match[2]) {
         let hint =
           'Trace the calculation from the inputs to the first incorrect intermediate value.';
@@ -1213,11 +1226,37 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
       }
       count++;
     }
-    if (!failure) return undefined;
+    if (!failure) {
+      if (count < 2 || examples.length !== count) return undefined;
+      return this.rankTestCoverage(examples, signals);
+    }
     return {
       action: `Start with failing check ${count - failure.offset} of ${count}. ${failure.hint} Derive the simplest rule from the specification and verify it against every example and one extra edge case.`,
       rationale: 'A concrete mismatch gives a reproducible starting point for the fix.',
       signals: ['test_mismatch', ...signals.slice(0, 3)],
+    };
+  }
+
+  private rankTestCoverage(examples: number[][], signals: string[]): RankedAction | undefined {
+    const first = examples[0];
+    if (examples.some(xs => xs.length !== first.length)) return undefined;
+    const probes: string[] = [];
+    const zero = first.findIndex((_, i) => examples.every(xs => xs[i] !== 0));
+    if (zero >= 0) probes.push('zero for argument ' + (zero + 1));
+    if (examples.some(xs => xs.some(x => x < 0))) probes.push('a larger negative magnitude');
+    for (let i = 1; i < first.length && probes.length < 4; i++) {
+      if (examples.every(xs => xs[i - 1] !== xs[i])) {
+        probes.push('equal values for arguments ' + i + ' and ' + (i + 1));
+      }
+    }
+    if (!probes.length) return undefined;
+    return {
+      action:
+        'Before accepting the fix, check which of these cases the specification allows: ' +
+        probes.join(', ') +
+        '. Derive the expected result independently and compare it with the patch.',
+      rationale: 'The reported examples agree but leave these boundaries untested.',
+      signals: ['test_coverage', ...signals.slice(0, 3)],
     };
   }
 
@@ -1237,8 +1276,12 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
     remainingThoughts: number,
     signals: string[]
   ): RankedAction {
-    const failure = this.rankTestFailure(thoughtData.thought, signals);
-    if (failure) return failure;
+    const testAction = this.rankTestResults(
+      thoughtData.thought,
+      signals,
+      thoughtData.next_thought_needed
+    );
+    if (testAction) return testAction;
 
     if (topHypothesis) {
       const personalizedValidationAction = this.personalizeValidationAction(topHypothesis);

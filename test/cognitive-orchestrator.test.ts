@@ -1065,6 +1065,49 @@ async function testAdviceUsesLatestTestResults(): Promise<void> {
   }
 }
 
+async function testPassingChecksSuggestBoundaries(): Promise<void> {
+  const orchestrator = await createTestCognitiveOrchestrator();
+  let step = 0;
+  const review = (thought: string, more = true) =>
+    orchestrator.processThought(
+      createMockThought({
+        thought,
+        thought_number: ++step,
+        total_thoughts: 15,
+        next_thought_needed: more,
+      })
+    );
+  const batch = '(7913, 2) expected true, got true\r\n(0, 4) expected false, got false';
+  try {
+    const result = await review('expected 2, got 3\nAfter fix\n' + batch);
+    assert.ok(result.actionRanking.primary.signals.includes('test_coverage'));
+    assert.strictEqual(result.recommendations[0], result.actionRanking.primary.action);
+    assert.match(result.recommendations[0], /zero.*argument 2/i);
+    assert.match(result.recommendations[0], /equal/i);
+    assert.doesNotMatch(result.recommendations[0], /7913|argument 1\b/);
+    const signed = await review('(-1,2) expected 1, got 1\n(2,2) expected 0, got 0');
+    assert.match(signed.recommendations[0], /negative/i);
+    assert.doesNotMatch(signed.recommendations[0], /equal/i);
+    const mismatch = await review('(1,2) expected true, got false\n' + batch);
+    assert.ok(mismatch.actionRanking.primary.signals.includes('test_mismatch'));
+    for (const thought of [
+      '(2) expected 1, got 1',
+      batch + '\n(1) expected 1, got 1',
+      batch + '\n(1,2) expected NaN, got NaN',
+      batch + '\n(1,redacted) expected true, got true',
+      batch + '\n(1,9007199254740992) expected 0, got 0',
+      batch + '\nResolved',
+    ]) {
+      assert.ok(!(await review(thought)).actionRanking.primary.signals.includes('test_coverage'));
+    }
+    assert.ok(
+      !(await review(batch, false)).actionRanking.primary.signals.includes('test_coverage')
+    );
+  } finally {
+    await orchestrator.dispose();
+  }
+}
+
 async function testReasoningModeShiftsToValidation(): Promise<void> {
   const orchestrator = await createTestCognitiveOrchestrator({
     intervention_cooldown_ms: 0,
@@ -1414,6 +1457,10 @@ const tests = [
   {
     name: 'Advice prioritizes the latest failing test results',
     fn: testAdviceUsesLatestTestResults,
+  },
+  {
+    name: 'Passing integer examples suggest uncovered boundaries',
+    fn: testPassingChecksSuggestBoundaries,
   },
   {
     name: 'Reasoning mode shifts to validation',
