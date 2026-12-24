@@ -1,0 +1,107 @@
+{
+  "schema": 1,
+  "run": "external-v1",
+  "output": "external-v1",
+  "source_commit": "9fa96e27e88aba8dcade9e31eb4a0592ae1ad9c6",
+  "hypothesis": "H7: On decisions from eight outside projects more assisted expressions pass every check than plain expressions. A tie or loss falsifies this directional prediction for this sample.",
+  "scope": "One handpicked historical bug per external project. Check old and new excerpts plus the upstream test at each commit. Score isolated decisions on generated finite inputs. Public commits may be in training data. No upstream test suites or whole-repository edits.",
+  "protocol": "Same history-v1 runner staged beside the external fixture. In pins.sources, run.js is test/history/run.js. wrapperSha256 binds test/external/run.js. Two rounds. Fresh chats in opposite order across rounds per case. Old excerpt, specification and two public examples. Only assisted chats receive recommendations via a fresh MCP stdio server. Same final reminder. No retries or answer selection.",
+  "scoring": "One expression per chat. Invalid replies count as failures. Strict equality across all 14080 case inputs. Each trial has equal weight. Invalid replies are recorded as null. Report paired outcomes and public passes. Rounds are repeated measures.",
+  "model": "prism-ml/Ternary-Bonsai-2.5-27B-mlx-2bit",
+  "engine": "omlx",
+  "runtime": "0.12.0",
+  "contextLength": 16384,
+  "reasoning": "off",
+  "diskPromptCache": "off",
+  "seed": null,
+  "sampling": "LM Studio defaults",
+  "budget": {
+    "workers": 1,
+    "wallSeconds": 900,
+    "cpuSecondsPerProcess": 240,
+    "runnerHeapMiB": 384,
+    "fileKiB": 8192,
+    "chatSeconds": 60,
+    "chatOutputBytes": 65536,
+    "retries": 0
+  },
+  "evidence": "results.json records advice, MCP wall time including fresh server startup, user prompt hashes, valid expressions or null, failure counts and runner wall, CPU and peak RSS. Replay scores archived replies. Discard raw rejected text. No resume. Server hash covers sorted dist JS paths and hex digests, colon separated with LF endings.",
+  "wrapperSha256": "c2f7424c53277ece7f7c0c4bf68c482e942836c5a4621448729298d28ce43c64",
+  "pins": {
+    "sources": {
+      "cases.js": "d2b5bd99da70101848f25314541fec936b5b454b57fa3574c2265621e2c4796a",
+      "run.js": "d4ee39b012d27f597f51a72d55c0160af1412ab104b25163234a314337f36248",
+      "../repair/run.js": "752b103496b63a049dc8b7e7ebaeb742377bb27ca8c5f57d15ec144bd8479cf9",
+      "../repair/cases.js": "522373b300eebae79fc60035f83733cf6c5f68362ab0e062c93464886d3fc8c1",
+      "../../package-lock.json": "ee2adb30f708ee8c6cc6e8ff99f33448cb214f9e8cc1cafdc8a129b9a7f12d79"
+    },
+    "domain": [
+      {
+        "id": "move",
+        "total": 272,
+        "visible": 2,
+        "oldFailures": 120,
+        "evidenceHash": "223e5848e05e1d68e929434c1140e4a1afd966a2b0ce5acce01e4f526ae655d5"
+      },
+      {
+        "id": "year",
+        "total": 214,
+        "visible": 2,
+        "oldFailures": 42,
+        "evidenceHash": "89b8633f3e31c8b74af5b1aff44d8657a8de3ac1e07f53ec3c036ef79b838907"
+      },
+      {
+        "id": "bounds",
+        "total": 10000,
+        "visible": 2,
+        "oldFailures": 480,
+        "evidenceHash": "efb69eec6c859fa02fa7d498f01750baa718f4a9e7dd8d851ecac1e0ca001016"
+      },
+      {
+        "id": "offset",
+        "total": 1681,
+        "visible": 2,
+        "oldFailures": 1652,
+        "evidenceHash": "cd52715f90d56f5e3006aa68086b61838500163c26b13f57235f52371e1ce50e"
+      },
+      {
+        "id": "clamp",
+        "total": 144,
+        "visible": 2,
+        "oldFailures": 66,
+        "evidenceHash": "02004d47b7e997375c9a8ecbc4885c40ca2a5893db04e7587f778dc08309256a"
+      },
+      {
+        "id": "splice",
+        "total": 33,
+        "visible": 2,
+        "oldFailures": 2,
+        "evidenceHash": "aff400ea468c566b85db8c20a85078eb0ea1691a2094218db747032244998141"
+      },
+      {
+        "id": "quantile",
+        "total": 49,
+        "visible": 2,
+        "oldFailures": 4,
+        "evidenceHash": "7d8623bf7690c2508cc4c0b200f3512250da247100780322a6e8eb651c975aa6"
+      },
+      {
+        "id": "duration",
+        "total": 1687,
+        "visible": 2,
+        "oldFailures": 624,
+        "evidenceHash": "91a1e78d4cbf0f1f98247d63ea1b8c4c89e01fa4135fed47ce7195ca325c9551"
+      }
+    ],
+    "rounds": 2,
+    "arms": ["plain", "assisted"],
+    "pairs": 16,
+    "modelCalls": 32,
+    "mcpCalls": 16
+  },
+  "node": "v26.14.0",
+  "typescript": "5.8.3",
+  "cliSha256": "643005612f21a9121e6d649cbf02d84629e2e6b22d78d5a352c03bd62d5302b4",
+  "app": "0.4.32+3",
+  "serverJsSha256": "507845eaa13b9037f6bf244f1510e635e4aa673a832afbff673bdc0e6ca1695e"
+}
