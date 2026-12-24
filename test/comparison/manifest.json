@@ -1,0 +1,96 @@
+{
+  "schema": 1,
+  "run": "comparison-v1",
+  "output": "comparison-v1",
+  "source_commit": "ed5e659359762cfd7cc2829123f0efd385ac3489",
+  "hypothesis": "H8 predicts more full passes with the current recommendations than with the previous version across all 18 matched trials. A tie or loss falsifies this prediction on this sample.",
+  "scope": "Six handpicked decisions from public fixes unused in earlier studies here. Checked parent, fix and regression excerpts. Public code may have appeared in training. Each task has one failing and one passing example. No upstream suites or whole-project repairs.",
+  "protocol": "Three rounds of fresh unseeded chats. All six orders each round. Each arm occupies each position once per task. Only the two assisted arms receive advice, via separate fresh MCP stdio processes built with npm ci at pinned revisions. Same final reminder. No retries or answer selection.",
+  "scoring": "One expression per chat, strict equality on every input for its task. Each trial counts equally. Invalid replies count as failures and are stored as null. Include unchanged advice. Secondary measures are comparison to plain, changed advice subset, visible passes, rejects and latency. Rounds repeat the same six tasks.",
+  "model": "prism-ml/Ternary-Bonsai-2.5-27B-mlx-2bit",
+  "engine": "omlx",
+  "runtime": "0.12.0",
+  "contextLength": 16384,
+  "parallel": 1,
+  "reasoning": "off",
+  "diskPromptCache": "off",
+  "seed": null,
+  "sampling": "LM Studio defaults",
+  "budget": {
+    "workers": 1,
+    "wallSeconds": 1500,
+    "cpuSecondsPerProcess": 240,
+    "runnerHeapMiB": 384,
+    "fileKiB": 8192,
+    "chatSeconds": 60,
+    "chatOutputBytes": 65536,
+    "retries": 0
+  },
+  "evidence": "Archive user prompt hashes, advice, grades and timings. modelMs includes CLI overhead. mcpMs includes startup and shutdown. Runner CPU and peak RSS exclude children. Server SHA-256 covers sorted JS paths relative to dist, each followed by a colon, lowercase SHA-256 and LF. Replay scores saved replies. No resume.",
+  "pins": {
+    "sources": {
+      "cases.js": "26968066796afa592f4cb8b158ec5c5d4d0cfe8329a5cdf338d2bb89668d1719",
+      "run.js": "99809609aac23c3172f285882a13172cc9d67d780e8b8070ff6b3727f5a36967",
+      "../repair/run.js": "752b103496b63a049dc8b7e7ebaeb742377bb27ca8c5f57d15ec144bd8479cf9",
+      "../repair/cases.js": "522373b300eebae79fc60035f83733cf6c5f68362ab0e062c93464886d3fc8c1",
+      "../../package-lock.json": "ee2adb30f708ee8c6cc6e8ff99f33448cb214f9e8cc1cafdc8a129b9a7f12d79"
+    },
+    "domain": [
+      {
+        "id": "weekdays",
+        "total": 438,
+        "oldFailures": 128,
+        "evidenceHash": "cf666f5e8a5903318b60316b1bbc40748afbde5b83f3d28c48453cb1a64df7d9"
+      },
+      {
+        "id": "midpoint",
+        "total": 741,
+        "oldFailures": 177,
+        "evidenceHash": "94d4298b20db00b1dbcc3c271c1371fc1aff12902f6d45fe08e7e0109908d6c7"
+      },
+      {
+        "id": "padding",
+        "total": 194,
+        "oldFailures": 136,
+        "evidenceHash": "df5bf63fac0e52d0009ec822a5b89d5765e60e59a9ab8dc8064e80801725abb7"
+      },
+      {
+        "id": "units",
+        "total": 172,
+        "oldFailures": 16,
+        "evidenceHash": "9ea1fc26608de4fd093aaabdaaa4bc8131098a99125348e07df34fdc17b44f6d"
+      },
+      {
+        "id": "resize",
+        "total": 771,
+        "oldFailures": 258,
+        "evidenceHash": "656244c3294ad418144901d0f784394e6bfc7583193b298251b022f727a4f1c7"
+      },
+      {
+        "id": "layout",
+        "total": 4225,
+        "oldFailures": 2080,
+        "evidenceHash": "8002884875bb4ee8caa8eb980ea06b9470f4e2f622e692848adc3c26a6f10d02"
+      }
+    ],
+    "arms": ["plain", "previous", "current"],
+    "rounds": 3,
+    "triples": 18,
+    "modelCalls": 54,
+    "mcpCalls": 36
+  },
+  "node": "v26.14.0",
+  "typescript": "5.8.3",
+  "cliSha256": "643005612f21a9121e6d649cbf02d84629e2e6b22d78d5a352c03bd62d5302b4",
+  "app": "0.4.32+3",
+  "servers": {
+    "previous": {
+      "commit": "7451ed7e2557f957b3fcb3ae60f2a328a5247d27",
+      "sha256": "75c713c58c7c39216e9bbf9aab060b5c25073cc8a6516b076a4f2c1f213d5e1e"
+    },
+    "current": {
+      "commit": "3ed9b6fcceca59dac979b9cd2663ca3ccc82a54a",
+      "sha256": "7eafe86c6107897c8fb2280559e285b5d79525073f982fc1df15adaa1fc8af25"
+    }
+  }
+}
