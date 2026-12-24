@@ -12,11 +12,9 @@ import assert from 'assert';
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
+import { pathToFileURL } from 'node:url';
 import { BiasDetector, BiasDetectionResult } from '../src/cognitive/bias-detector.js';
 import { SQLiteStore } from '../src/memory/sqlite-store.js';
-
-// Test database path
-const TEST_DB_PATH = path.join(os.tmpdir(), `bias-detector-test-${Date.now()}.db`);
 
 let store: SQLiteStore;
 let detector: BiasDetector;
@@ -327,13 +325,22 @@ async function testVeryLongThoughtHandling(): Promise<void> {
 // ============================================================================
 
 async function runTests(): Promise<void> {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'map-think-do-bias-'));
+  try {
+    await runBiasTests(dir);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+async function runBiasTests(dir: string): Promise<void> {
   console.log('\n🔍 BiasDetector Unit Tests\n');
 
   // Initialize
-  store = new SQLiteStore(TEST_DB_PATH);
-  detector = new BiasDetector(store);
+  store = new SQLiteStore(path.join(dir, 'memory.db'));
 
   try {
+    detector = new BiasDetector(store);
     console.log('Bias Detection:');
     await testConfirmationBiasDetection();
     await testOverconfidenceBiasDetection();
@@ -370,20 +377,15 @@ async function runTests(): Promise<void> {
   } finally {
     // Cleanup
     await store.close();
-    try {
-      fs.unlinkSync(TEST_DB_PATH);
-      fs.unlinkSync(TEST_DB_PATH + '-wal');
-      fs.unlinkSync(TEST_DB_PATH + '-shm');
-    } catch {
-      // Ignore cleanup errors
-    }
   }
 }
 
 // Run if called directly
-runTests().catch(err => {
-  console.error(err);
-  process.exit(1);
-});
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  runTests().catch(err => {
+    console.error(err);
+    process.exitCode = 1;
+  });
+}
 
 export { runTests };

@@ -12,24 +12,12 @@ import assert from 'assert';
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
+import { pathToFileURL } from 'node:url';
 import Database from 'better-sqlite3';
 import { SQLiteStore } from '../src/memory/sqlite-store.js';
 import { StoredThought, ReasoningSession } from '../src/memory/memory-store.js';
 
-// Test database path
-const TEST_DB_PATH = path.join(os.tmpdir(), `map-think-do-test-${Date.now()}.db`);
-
 let store: SQLiteStore;
-
-function cleanupDatabaseFiles(dbPath: string): void {
-  for (const suffix of ['', '-wal', '-shm']) {
-    try {
-      fs.unlinkSync(dbPath + suffix);
-    } catch {
-      // Ignore cleanup errors for temp files.
-    }
-  }
-}
 
 // Helper to create a test thought
 function createTestThought(overrides: Partial<StoredThought> = {}): StoredThought {
@@ -103,14 +91,10 @@ async function testStoreAndRetrieveSession(): Promise<void> {
   console.log('  ✓ Store and retrieve session');
 }
 
-async function testMigratesLegacySchema(): Promise<void> {
-  const legacyDbPath = path.join(
-    os.tmpdir(),
-    `map-think-do-legacy-${Date.now()}-${Math.random().toString(36).slice(2)}.db`
-  );
-
+async function testMigratesLegacySchema(legacyDbPath: string): Promise<void> {
   const legacyDb = new Database(legacyDbPath);
-  legacyDb.exec(`
+  try {
+    legacyDb.exec(`
     CREATE TABLE thoughts (
       id TEXT PRIMARY KEY,
       thought TEXT NOT NULL,
@@ -131,7 +115,9 @@ async function testMigratesLegacySchema(): Promise<void> {
       branch_count INTEGER DEFAULT 0
     );
   `);
-  legacyDb.close();
+  } finally {
+    legacyDb.close();
+  }
 
   const legacyStore = new SQLiteStore(legacyDbPath);
 
@@ -164,7 +150,6 @@ async function testMigratesLegacySchema(): Promise<void> {
     console.log('  ✓ Legacy schema migration works');
   } finally {
     await legacyStore.close();
-    cleanupDatabaseFiles(legacyDbPath);
   }
 }
 
@@ -625,16 +610,25 @@ async function testPruneThoughts(): Promise<void> {
 // ============================================================================
 
 async function runTests(): Promise<void> {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'map-think-do-sqlite-'));
+  try {
+    await runStoreTests(dir);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+async function runStoreTests(dir: string): Promise<void> {
   console.log('\n📦 SQLiteStore Unit Tests\n');
 
   // Initialize store
-  store = new SQLiteStore(TEST_DB_PATH);
+  store = new SQLiteStore(path.join(dir, 'memory.db'));
 
   try {
     console.log('Basic Operations:');
     await testStoreAndRetrieveThought();
     await testStoreAndRetrieveSession();
-    await testMigratesLegacySchema();
+    await testMigratesLegacySchema(path.join(dir, 'legacy.db'));
     await testUpdateThought();
     await testQueryThoughts();
 
@@ -665,14 +659,15 @@ async function runTests(): Promise<void> {
   } finally {
     // Cleanup
     await store.close();
-    cleanupDatabaseFiles(TEST_DB_PATH);
   }
 }
 
 // Run if called directly
-runTests().catch(err => {
-  console.error(err);
-  process.exit(1);
-});
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  runTests().catch(err => {
+    console.error(err);
+    process.exitCode = 1;
+  });
+}
 
 export { runTests };

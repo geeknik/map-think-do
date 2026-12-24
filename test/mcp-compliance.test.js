@@ -12,12 +12,31 @@
  */
 
 import { spawn } from 'child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+function spawnTestServer() {
+  const home = mkdtempSync(path.join(tmpdir(), 'map-think-do-server-'));
+  const cleanup = () => rmSync(home, { recursive: true, force: true });
+  try {
+    const child = spawn(process.execPath, [path.join(__dirname, '../dist/index.js')], {
+      cwd: home,
+      env: { HOME: home, USERPROFILE: home },
+      stdio: 'pipe',
+    });
+    child.once('close', cleanup);
+    return child;
+  } catch (error) {
+    cleanup();
+    throw error;
+  }
+}
 
 async function testMcpCompliance() {
   console.log('🔍 Testing MCP Protocol Compliance...\n');
@@ -34,9 +53,7 @@ async function testMcpCompliance() {
 async function testInitializationHandshake() {
   console.log('🤝 Test: Initialization Handshake');
 
-  const serverProcess = spawn('node', [path.join(__dirname, '../dist/index.js')], {
-    stdio: ['pipe', 'pipe', 'pipe'],
-  });
+  const serverProcess = spawnTestServer();
 
   try {
     // Send initialize request
@@ -120,9 +137,7 @@ async function testInitializationHandshake() {
 async function testErrorCodeCompliance() {
   console.log('⚠️ Test: Error Code Compliance');
 
-  const serverProcess = spawn('node', [path.join(__dirname, '../dist/index.js')], {
-    stdio: ['pipe', 'pipe', 'pipe'],
-  });
+  const serverProcess = spawnTestServer();
 
   try {
     // Initialize first
@@ -193,9 +208,7 @@ async function testErrorCodeCompliance() {
 async function testInvalidMethodHandling() {
   console.log('🚫 Test: Invalid Method Handling');
 
-  const serverProcess = spawn('node', [path.join(__dirname, '../dist/index.js')], {
-    stdio: ['pipe', 'pipe', 'pipe'],
-  });
+  const serverProcess = spawnTestServer();
 
   try {
     // Send malformed JSON
@@ -238,9 +251,7 @@ async function testInvalidMethodHandling() {
 async function testInvalidParamsHandling() {
   console.log('📋 Test: Invalid Parameters Handling');
 
-  const serverProcess = spawn('node', [path.join(__dirname, '../dist/index.js')], {
-    stdio: ['pipe', 'pipe', 'pipe'],
-  });
+  const serverProcess = spawnTestServer();
 
   try {
     // Initialize server
@@ -320,9 +331,7 @@ async function testTransportCompliance() {
   console.log('🚇 Test: Transport Layer Compliance');
 
   // Test that server properly handles stdio transport
-  const serverProcess = spawn('node', [path.join(__dirname, '../dist/index.js')], {
-    stdio: ['pipe', 'pipe', 'pipe'],
-  });
+  const serverProcess = spawnTestServer();
 
   try {
     let stdoutReceived = false;
@@ -374,5 +383,5 @@ async function testTransportCompliance() {
 // Run the compliance tests
 testMcpCompliance().catch(err => {
   console.error('💥 MCP compliance test failed:', err);
-  process.exit(1);
+  process.exitCode = 1;
 });

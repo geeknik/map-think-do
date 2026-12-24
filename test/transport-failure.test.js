@@ -9,12 +9,31 @@
  */
 
 import { spawn } from 'child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+function spawnTestServer() {
+  const home = mkdtempSync(path.join(tmpdir(), 'map-think-do-server-'));
+  const cleanup = () => rmSync(home, { recursive: true, force: true });
+  try {
+    const child = spawn(process.execPath, [path.join(__dirname, '../dist/index.js')], {
+      cwd: home,
+      env: { HOME: home, USERPROFILE: home },
+      stdio: 'pipe',
+    });
+    child.once('close', cleanup);
+    return child;
+  } catch (error) {
+    cleanup();
+    throw error;
+  }
+}
 
 async function testTransportFailure() {
   console.log('🔬 Testing transport failure scenarios...\n');
@@ -32,9 +51,7 @@ async function testTransportFailure() {
 async function testAbruptDisconnect() {
   console.log('📡 Test 1: Abrupt client disconnect');
 
-  const serverProcess = spawn('node', [path.join(__dirname, '../dist/index.js')], {
-    stdio: ['pipe', 'pipe', 'pipe'],
-  });
+  const serverProcess = spawnTestServer();
 
   // Send initialization sequence
   const initMessage =
@@ -102,9 +119,7 @@ async function testAbruptDisconnect() {
 async function testBrokenPipe() {
   console.log('🔧 Test 2: Broken pipe simulation');
 
-  const serverProcess = spawn('node', [path.join(__dirname, '../dist/index.js')], {
-    stdio: ['pipe', 'pipe', 'pipe'],
-  });
+  const serverProcess = spawnTestServer();
 
   try {
     // Send initialization
@@ -166,9 +181,7 @@ async function testRapidConnections() {
   try {
     // Start multiple server processes rapidly
     for (let i = 0; i < 5; i++) {
-      const serverProcess = spawn('node', [path.join(__dirname, '../dist/index.js')], {
-        stdio: ['pipe', 'pipe', 'pipe'],
-      });
+      const serverProcess = spawnTestServer();
 
       processes.push(serverProcess);
 
@@ -227,9 +240,8 @@ async function testRapidConnections() {
 testTransportFailure()
   .then(() => {
     console.log('🎉 Transport failure tests completed');
-    process.exit(0);
   })
   .catch(err => {
     console.error('💥 Test runner failed:', err);
-    process.exit(1);
+    process.exitCode = 1;
   });

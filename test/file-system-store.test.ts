@@ -1,13 +1,23 @@
 import assert from 'assert/strict';
+import { randomBytes } from 'node:crypto';
+import { tmpdir } from 'node:os';
+import { pathToFileURL } from 'node:url';
 import fs from 'fs/promises';
 import path from 'path';
 import { FileSystemStore } from '../src/memory/file-system-store.js';
 import { MemoryUtils, StoredThought } from '../src/memory/memory-store.js';
 
 export async function runFileSystemStoreTests(): Promise<void> {
-  const base = path.join(process.cwd(), 'tmp-memory-test');
-  await fs.rm(base, { recursive: true, force: true });
+  const dir = await fs.mkdtemp(path.join(tmpdir(), 'map-think-do-files-'));
+  try {
+    await testStorage(dir);
+  } finally {
+    await fs.rm(dir, { recursive: true, force: true });
+  }
+}
 
+async function testStorage(dir: string): Promise<void> {
+  const base = path.join(dir, 'plain');
   const store = new FileSystemStore(base, { encryptSensitiveData: false });
 
   const thought: StoredThought = {
@@ -40,10 +50,23 @@ export async function runFileSystemStoreTests(): Promise<void> {
   assert.equal(missing, null);
 
   // Encryption check
-  const baseEnc = path.join(process.cwd(), 'tmp-memory-test-enc');
-  await fs.rm(baseEnc, { recursive: true, force: true });
-  process.env.MEMORY_STORE_KEY = 'testkey';
-  const encStore = new FileSystemStore(baseEnc, { encryptSensitiveData: true });
+  const baseEnc = path.join(dir, 'encrypted');
+  const previousKey = process.env.MEMORY_STORE_KEY;
+  let encStore: FileSystemStore;
+  // The constructor reads the key synchronously. Restore it before yielding.
+  try {
+    delete process.env.MEMORY_STORE_KEY;
+    assert.throws(
+      () => new FileSystemStore(baseEnc, { encryptSensitiveData: true }),
+      /MEMORY_STORE_KEY is required/,
+      'encrypted store should fail closed without a key'
+    );
+    process.env.MEMORY_STORE_KEY = randomBytes(32).toString('hex');
+    encStore = new FileSystemStore(baseEnc, { encryptSensitiveData: true });
+  } finally {
+    if (previousKey === undefined) delete process.env.MEMORY_STORE_KEY;
+    else process.env.MEMORY_STORE_KEY = previousKey;
+  }
   const secretThought = { ...thought, id: MemoryUtils.generateThoughtId(), thought: 'secret' };
   await encStore.storeThought(secretThought);
   const encRaw = await fs.readFile(
@@ -53,16 +76,6 @@ export async function runFileSystemStoreTests(): Promise<void> {
   assert.ok(!encRaw.includes('secret'), 'encrypted file should not contain plaintext');
   const decThought = await encStore.getThought(secretThought.id);
   assert.equal(decThought?.thought, 'secret');
-
-  delete process.env.MEMORY_STORE_KEY;
-  assert.throws(
-    () =>
-      new FileSystemStore(path.join(process.cwd(), 'tmp-memory-test-missing-key'), {
-        encryptSensitiveData: true,
-      }),
-    /MEMORY_STORE_KEY is required/,
-    'encrypted store should fail closed without a key'
-  );
 
   const traversalThought = {
     ...thought,
@@ -86,13 +99,10 @@ export async function runFileSystemStoreTests(): Promise<void> {
     'session IDs should reject traversal characters'
   );
 
-  await fs.rm(baseEnc, { recursive: true, force: true });
-
-  await fs.rm(base, { recursive: true, force: true });
   console.log('✅ file-system-store tests passed');
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   runFileSystemStoreTests().catch(err => {
     console.error('💥 file-system-store tests failed', err);
     process.exit(1);
