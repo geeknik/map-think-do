@@ -11,6 +11,48 @@ The server advertises two tools over stdio.
 
 The server still accepts `code-reasoning` as an alias for `map-think-do` from older clients. Only the two advertised names appear in `tools/list`.
 
+## Bug repair benchmark
+
+**One extra successful repair, with more work.** Ternary Bonsai 27B attempted 12 synthetic JavaScript bugs twice, with and without map-think-do. A repair had to pass every test, including cases the model never saw.
+
+| Outcome                         |   Model alone | With MCP advice |
+| ------------------------------- | ------------: | --------------: |
+| Fully repaired trials           | 17/24 (70.8%) |   18/24 (75.0%) |
+| Fully repaired on the first try |            15 |              13 |
+| Passed the visible tests        |            20 |              19 |
+| Patch submissions               |            34 |              42 |
+| Patch test runs                 |            33 |              41 |
+| Duplicate test runs             |             3 |               2 |
+| MCP tool calls                  |             0 |              42 |
+
+Both conditions solved 15 pairs and both failed 4. Only the assisted model solved the two pagination trials and one grid tile trial. Only the unassisted model solved the two median trials. In both pagination trials the unassisted patch passed the visible examples but returned zero pages for an empty list. The specification required one.
+
+The one-trial difference is too small to establish a general benefit. The assisted model repeated one fewer test but needed eight more test runs overall. This measures automatic advice on small functions. It leaves open whether an agent choosing when to call the server can fix more bugs in a real project.
+
+<details>
+<summary>Inspect the patches, replay the scores or run your own comparison</summary>
+
+See the [12 tasks and reference functions](./test/repair/cases.js), [runner](./test/repair/run.js), [frozen settings](./test/repair/manifest.json) and [all 48 trials](./test/repair/results.json). From a source checkout, replay the saved patches without a model or API key.
+
+```bash
+npm ci
+node test/repair/run.js --smoke
+node test/repair/run.js --verify
+```
+
+For a fresh comparison, load a local model in LM Studio and replace `MODEL_ID` with its identifier from `lms ps`. Results go to stdout. The published run used Node 26.14.0 and Ternary Bonsai 27B (2-bit MLX) with a 16,384-token context, reasoning off and default sampling. New generations can vary.
+
+```bash
+node test/repair/run.js --model MODEL_ID
+```
+
+- Each trial starts with a broken function, its specification and visible test results. Both conditions get up to three attempts. The first patch to pass the visible tests becomes final. Otherwise the last attempt counts. Across the 12 tasks, 27 inputs were visible and 8,376 were withheld.
+- Each attempt uses a fresh chat with the public history. In assisted trials the runner also sends that history to a fresh per-trial MCP session over stdio and appends the latest `ai_recommendations` to the prompt. The order reverses in round two.
+- The model writes a replacement return expression. The runner parses a restricted JavaScript subset and checks each result against a reference function using strict equality. It never executes arbitrary model code. One rejected submission per condition consumed an attempt without running tests.
+- A duplicate test reruns an expression previously tested in that trial, including the original, ignoring spaces. Test counts exclude the initial diagnosis and offline grading. A failed test of a new patch can give useful feedback.
+
+</details>
+
 ## Benchmark for spotting repeated work
 
 In 40 synthetic debugging cases, **map-think-do raised half as many false alarms as simple word overlap** while catching the same number of repeats. It flagged a reworded request to rerun a query with the cache disabled and accepted a separate follow-up specifying ten concurrent readers. It still mistook a change from Escape to Enter for a repeat.
