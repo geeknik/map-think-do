@@ -1,50 +1,30 @@
 # map-think-do
 
-`map-think-do` is an MCP server that exposes a single `map-think-do` tool for structured problem solving. It supports linear reasoning, revisions, branching, prompt templates, persisted memory, and a set of heuristic cognitive signals such as bias detection and recommendation generation.
+Map. Think. Do. is an experimental MCP server for working through a problem one step at a time. You can revise a step, explore a branch, and report how the solution worked out. The server tracks sessions in SQLite and provides prompt templates, bias indicators, and suggested next actions.
 
-This project is experimental software. It uses cognitive and persona-oriented language in parts of the codebase, but it should be understood as a reasoning aid and orchestration layer, not as a claim of sentience or general intelligence.
+The server advertises two tools over stdio.
 
-## What It Actually Does
+| Tool                    | When to call it                                                          |
+| ----------------------- | ------------------------------------------------------------------------ |
+| `map-think-do`          | Add a reasoning step, revise an earlier step, or explore an alternative. |
+| `map-think-do-feedback` | Report the outcome once you have tested the proposed solution.           |
 
-- Registers the `map-think-do` MCP tool over stdio.
-- Validates tool input with a strict schema and rejects extra fields.
-- Tracks ordered thoughts with optional revision and branch metadata.
-- Generates cognitive state metadata such as `metacognitive_awareness` and `breakthrough_likelihood`.
-- Persists reasoning history in SQLite by default, with alternate memory store implementations in the repo.
-- Supports prompt templates and custom prompt files under `~/.map-think-do/prompts`.
-- Includes unit tests, end-to-end MCP tests, and transport/compliance test scripts.
-
-## What It Does Not Do
-
-- It does not provide autonomous execution of external tasks.
-- It does not guarantee correctness of generated recommendations.
-- It does not provide real consciousness, sentience, or AGI.
-- It does not currently expose a public CLI for changing the config directory at runtime.
+The server still accepts `code-reasoning` as an alias for `map-think-do` from older clients. Only the two advertised names appear in `tools/list`.
 
 ## Installation
 
-For local development:
+Use Node.js 22 to match CI. The package requires Node.js 20 or later. From a local checkout, install the locked dependencies and print the CLI help.
 
 ```bash
-npm install
-npm run build
+npm ci
+node dist/index.js --help
 ```
 
-Run the server directly:
-
-```bash
-node dist/index.js
-```
-
-If you install the package globally, the executable name is `map-think-do`.
+The install runs the build through `prepare`. After editing TypeScript, run `npm run build`. If you install `@geeknik/map-think-do` globally, the executable is `map-think-do`.
 
 ## MCP Configuration
 
-The executable is `map-think-do`, and the MCP tool name exposed by the server is also `map-think-do`.
-
-For backward compatibility, the server still accepts incoming `code-reasoning` tool calls from older MCP clients, but it no longer advertises that legacy name.
-
-Example Claude Desktop configuration for a local checkout:
+Replace the path in this example with the absolute path to your compiled entry point. Your MCP client starts the process and communicates with it over stdin and stdout.
 
 ```json
 {
@@ -57,118 +37,93 @@ Example Claude Desktop configuration for a local checkout:
 }
 ```
 
-## Tool Input
+## Record a step
 
-The `map-think-do` tool accepts:
+Pass this object as the `arguments` of a `tools/call` request for `map-think-do`. All four fields are required.
 
 ```json
 {
-  "thought": "Investigate the failing request path",
+  "thought": "The request fails only when the result set is empty. Check how the handler formats an empty list.",
   "thought_number": 1,
-  "total_thoughts": 4,
-  "next_thought_needed": true,
-  "is_revision": false,
-  "revises_thought": null,
-  "branch_from_thought": null,
-  "branch_id": null,
-  "needs_more_thoughts": false
+  "total_thoughts": 2,
+  "next_thought_needed": true
 }
 ```
 
-Required fields:
+Use a nonempty `thought` of up to 20,000 characters, a `thought_number` from 1 to 20, and a positive integer for `total_thoughts`. Set `next_thought_needed` to `false` on the final step.
 
-- `thought`
-- `thought_number`
-- `total_thoughts`
-- `next_thought_needed`
+To revise the first step, send another call in the same session.
 
-Branching requires both `branch_from_thought` and `branch_id`. Revisions require `is_revision: true` and `revises_thought`.
+```json
+{
+  "thought": "The handler returns an empty list correctly. The client assumes the first item exists, so handle the empty state before reading it.",
+  "thought_number": 2,
+  "total_thoughts": 2,
+  "next_thought_needed": false,
+  "is_revision": true,
+  "revises_thought": 1
+}
+```
+
+For a branch, supply both `branch_from_thought` and a nonempty `branch_id`. Reference an existing step and omit the revision fields. You can also supply the boolean `needs_more_thoughts`. Both tools reject unknown fields. Omit unused optional fields entirely, including those shown only in the revision example.
+
+## Report the outcome
+
+Check for a JSON-RPC error and then check `result.isError`. On success, parse the JSON string in `result.content[0].text` and keep its `session_id`. Replace the placeholder below with that value when calling `map-think-do-feedback`.
+
+```json
+{
+  "session_id": "<session_id from the reasoning response>",
+  "outcome": "success",
+  "score": 1,
+  "comment": "The empty-list regression test passes and existing results still render."
+}
+```
+
+The required `outcome` is `success`, `failure`, or `partial`. The required `score` ranges from 0 to 1 inclusive. The optional `comment` accepts up to 2,000 characters.
+
+A response with `status` set to `feedback_recorded` acknowledges the feedback. Check `outcome_persisted` to confirm SQLite saved it. The server can return `false` if it cannot find a stored thought for the session or the database write fails.
 
 ## Output Shape
 
-Responses include the validated thought flow plus cognitive metadata. Common fields include:
+The reasoning response includes the step number, total estimate, branch names, and history length. These fields describe the server's analysis.
 
-- `cognitive_insights`
-- `cognitive_interventions`
-  Each intervention now includes bounded activation context explaining why it fired now.
-- `hypothesis_ledger`
-  Each hypothesis now includes a bounded explanation of its latest confidence change.
-- `reasoning_mode`
-- `recent_mode_shifts`
-- `action_ranking`
-- `detected_biases`
-- `ai_recommendations`
-- `metacognitive_awareness`
-- `creative_pressure`
-- `breakthrough_likelihood`
-- `cognitive_flexibility`
-- `insight_potential`
+- `cognitive_insights` and `cognitive_interventions`, with context explaining why an intervention fired.
+- `hypothesis_ledger`, including the latest confidence change for each hypothesis.
+- `reasoning_mode`, `recent_mode_shifts`, and `action_ranking`.
+- `detected_biases`, `ai_recommendations`, and `recommended_external_tools`.
+- `metacognitive_awareness`, `creative_pressure`, `breakthrough_likelihood`, `cognitive_flexibility`, and `insight_potential`.
 
-These values are heuristics produced by the current implementation. They are useful for downstream prompts and debugging, but they are not formal guarantees or calibrated scientific measurements.
+These values are heuristics. Verify suggestions independently before acting on them. The project makes no claim of consciousness, sentience, or general intelligence.
 
-## Running
-
-Debug mode:
+## Running and storage
 
 ```bash
 node dist/index.js --debug
 ```
 
-CLI help:
+The server waits for JSON-RPC messages on stdin. Diagnostics go to stderr. Debug mode keeps request-content redaction enabled. Use `--help` or `-h` to print usage and exit.
 
-```bash
-node dist/index.js --help
-```
-
-Current runtime behavior:
-
-- JSON-RPC is written to `stdout`.
-- Logs are written to `stderr`.
-- Debug mode reduces redaction in logs and should not be used in production environments.
-- Prompt data is stored under `~/.map-think-do` by default.
-- If `~/.code-reasoning` already exists and `~/.map-think-do` does not, the server keeps using the legacy directory to avoid orphaning existing prompt data.
+**Thoughts and feedback persist across restarts** in `~/.map-think-do/memory.db`. The server also saves prompt values locally. Keep secrets out of these inputs. Review [storage, retention, and legacy prompt migration](./docs/configuration.md) before using an existing `~/.code-reasoning` directory.
 
 ## Testing
 
-Main checks:
+Run `npm test` for the unit suites, basic MCP scenario, and plugin-manager tests. To run all five MCP scenarios alongside the unit and plugin-manager tests, use the full CI checks.
 
 ```bash
+npm run lint
+npm run format:check
 npm run build
-npm test
+npm run test:all
 ```
 
-Additional useful commands:
+See [Testing](./docs/testing.md) for individual scenarios, protocol checks, and test output. For a walkthrough, `npm run demo` starts the compiled server using your usual home directory, so its sample thoughts can enter your local history.
 
-State-management regression tests cover timestamp preservation during initialization,
-updates, loading, and reset, plus notifications for changed (but not equal) timestamps:
+## Security notes
 
-```bash
-npm run build
-node dist/test/state-manager.test.js
-```
+Run `npm audit` for all dependencies or `npm audit --omit=dev` for runtime dependencies. A scoped override keeps the TypeScript ESLint parser's `minimatch` dependency on the 11.x line. Revisit the override when the parser adopts a compatible patched range. The mathjs regression tests cover array-method writes, forged matrix indices, and ordinary calculations.
 
-```bash
-npm run test:basic
-npm run test:branch
-npm run test:revision
-npm run test:error
-npm run test:perf
-node test/mcp-compliance.test.js
-node test/transport-failure.test.js
-npm run demo
-```
-
-## Security Notes
-
-- Tool input is schema-validated and unknown fields are rejected.
-- Dependency security checks: run `npm ci`, `npm audit`, and `npm audit --omit=dev`.
-  The server uses the patched MCP SDK, mathjs 15.2+, and Zod 4 with native JSON Schema generation.
-- A scoped npm override pins the TypeScript ESLint parser's `minimatch` dependency to
-  the patched 11.x line (GHSA-g3hv-75wg-m249); remove it when the parser adopts a patched range.
-  Regression tests cover mathjs array-method writes and forged matrix indices, alongside normal calculations.
-- The filesystem-backed memory store now rejects unsafe IDs and fails closed if encryption is enabled without `MEMORY_STORE_KEY`.
-- Debug logging can expose sensitive input data and should be used only in controlled environments.
-- Prompt and config file access is restricted to the configured base directory and guarded against traversal through symlink escapes.
+The separate filesystem memory store rejects unsafe IDs and requires `MEMORY_STORE_KEY` when encryption is enabled. This setting does not encrypt the default SQLite database. Custom prompts load from JSON files in the configured prompts directory.
 
 ## Documentation
 

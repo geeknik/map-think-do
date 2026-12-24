@@ -1,60 +1,49 @@
 # Testing
 
-This project has a mixed test layout:
+## Choose a suite
 
-- TypeScript unit and e2e tests compiled into `dist/test` and `dist/tests`
-- standalone JavaScript protocol and transport scripts under `test/`
+Run these commands from the repository root with Node.js 22 to match [CI](../.github/workflows/ci.yml). Use `npm ci` for a clean install. Rebuild after TypeScript edits before running individual scenarios.
 
-## Default Checks
+| Command             | Coverage                                                                                                       |
+| ------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `npm test`          | Unit runner, basic MCP scenario, then plugin-manager tests.                                                    |
+| `npm run test:all`  | Unit runner, all five MCP scenarios, then plugin-manager tests.                                                |
+| `npm run test:unit` | Unit runner only, including memory stores, prompt handling, reasoning plugins, and the server's tool contract. |
+
+To reproduce the CI checks after installation, run the following commands.
 
 ```bash
+npm run lint
+npm run format:check
 npm run build
-npm test
-```
-
-`npm test` currently runs:
-
-1. `dist/test/unit-test-runner.js`
-2. `dist/test/map-think-do.e2e.js basic`
-3. `dist/tests/plugin-manager.test.js`
-
-The unit runner covers core utilities, state management, memory stores, and orchestrator behavior.
-
-## Scenario Tests
-
-```bash
-npm run test:basic
-npm run test:branch
-npm run test:revision
-npm run test:error
-npm run test:perf
 npm run test:all
 ```
 
-These scripts exercise the MCP server through stdio and verify thought sequencing, branching, revision handling, error handling, and longer flows.
+## Run one MCP scenario
 
-## Extra Validation Scripts
+| Command                 | Scenario                                   |
+| ----------------------- | ------------------------------------------ |
+| `npm run test:basic`    | Linear sequence of steps                   |
+| `npm run test:branch`   | Alternate paths from prior steps           |
+| `npm run test:revision` | Revisions of earlier steps                 |
+| `npm run test:error`    | Invalid inputs followed by a valid request |
+| `npm run test:perf`     | A longer sequence of steps                 |
 
-These are not part of the default `npm test` command, but they are useful when changing transport or protocol code:
+The [end-to-end runner](../test/map-think-do.e2e.ts) starts a fresh server process with a temporary home directory for each scenario. It cleans up the temporary data after the scenario. This isolates the SQLite database, prompts, and plugin configuration from your usual home directory.
+
+A tool can reject a request with `result.isError` even when JSON-RPC delivers the response successfully. Expected rejections count separately from successful calls. The error scenario can therefore pass with fewer successful calls than total calls. Unexpected errors or missing rejections fail the run.
+
+Check the process exit status and the scenario summaries. The runner writes logs under `logs/` and structured results under `test-results/` in the repository. Keep test inputs synthetic and review artifacts before sharing them. Server debug mode keeps request-content redaction enabled.
+
+## Additional checks
+
+Run `node dist/test/state-manager.test.js` after building to exercise timestamp preservation during initialization, updates, loading, and reset. This suite also checks notifications for changed and unchanged timestamps.
+
+After building, you can run these standalone JavaScript scripts directly.
 
 ```bash
 node test/mcp-compliance.test.js
 node test/transport-failure.test.js
 ```
 
-## Prompt Evaluation
-
-Prompt evaluation lives under `test/prompt-evaluation/`.
-
-```bash
-npm run eval
-```
-
-That workflow is optional and separate from the core unit/e2e suite.
-
-## Debugging Notes
-
-- The server must keep JSON-RPC traffic on `stdout` and logs on `stderr`.
-- `--debug` increases logging detail and may expose raw thought content.
-- Test logs are written under `logs/`.
-- Structured e2e results are written under `test-results/`.
+[Prompt evaluation](../test/prompt-evaluation/README.md) runs separately with `npm run eval`. It requires `ANTHROPIC_API_KEY`, sends prompts to an external API, and can incur charges. The automated suites do not require this step.

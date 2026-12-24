@@ -1,29 +1,19 @@
-# Documentation
+# Map. Think. Do. documentation
 
-This directory documents the current `map-think-do` MCP server as it exists today.
+The npm package `@geeknik/map-think-do` installs the `map-think-do` executable. It advertises two MCP tools over stdio.
 
-Key terminology:
+| Tool                    | Use                                                                                                   |
+| ----------------------- | ----------------------------------------------------------------------------------------------------- |
+| `map-think-do`          | Record a step, revise a prior step, or explore a branch. Keep the returned `session_id` for feedback. |
+| `map-think-do-feedback` | Report the outcome of a session. Check `outcome_persisted` to confirm the database write.             |
 
-- Package / executable: `map-think-do`
-- MCP tool exposed by the server: `map-think-do`
-- Default config directory: `~/.map-think-do`
-- Legacy compatibility alias: `code-reasoning`
+Older clients can still call `code-reasoning` as an alias for `map-think-do`. It does not appear in `tools/list`.
 
-## Index
+## Guides
 
-- [Configuration](./configuration.md): supported runtime flags, MCP setup, config storage, and logging behavior.
-- [Examples](./examples.md): prompt and integration examples for the `map-think-do` tool.
-- [Prompts](./prompts.md): built-in prompt templates and prompt value persistence.
-- [Testing](./testing.md): default test commands and extra validation scripts.
-- [Architecture Notes](./AGI-TRANSFORMATION.md): implementation notes on the cognitive modules and why the repo uses that language.
-
-## Scope
-
-The server implements structured reasoning with persisted state, prompt support, and heuristic cognitive metadata. It does not claim real sentience, consciousness, or AGI. Documentation in this repo should be read as architecture and behavior notes, not capability guarantees.
-
-## Logging and Sensitive Data
-
-- In normal mode, secure logging redacts and hashes content before writing logs.
-- In `--debug` mode, raw content may be logged to `stderr`.
-- Debug mode should only be used in trusted environments with controlled data.
-- Test logs are written under [`logs/`](/home/geeknik/dev/map-think-do/logs) and results under [`test-results/`](/home/geeknik/dev/map-think-do/test-results).
+- [Quick start and tool arguments](../README.md) includes a reasoning example and its follow-up.
+- [Configuration](./configuration.md) covers client setup, CLI flags, local storage, and legacy prompt files.
+- [Examples](./examples.md) shows ways to structure reasoning tasks.
+- [Prompts](./prompts.md) describes prompt templates and saved arguments.
+- [Testing](./testing.md) explains the automated suites and optional tools.
+- [Architecture notes](./AGI-TRANSFORMATION.md) describe the cognitive modules. Their scores and recommendations are heuristics.
