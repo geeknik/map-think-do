@@ -1035,7 +1035,19 @@ async function testAdviceUsesLatestTestResults(): Promise<void> {
     );
     assert.match(mixed.recommendations[0], /check 1 of 2.*return type/i);
 
-    let step = 4;
+    const failing = '(0) expected 1, got NaN\n(1) expected 0, got Infinity';
+    for (const thought_number of [4, 5]) {
+      const result = await orchestrator.processThought(
+        createMockThought({ thought: failing, thought_number, total_thoughts: 10 })
+      );
+      assert.match(result.recommendations[0], /check 1 of 2.*non-finite/i);
+      assert.strictEqual(
+        result.recommendations.some(line => line.includes('highly similar to a recent step')),
+        thought_number === 5
+      );
+    }
+
+    let step = 6;
     for (const thought of [
       batch + '\nRetry\n(2) expected 10, got 10',
       'Expected: 1.0\nReceived: 1',
@@ -1044,7 +1056,7 @@ async function testAdviceUsesLatestTestResults(): Promise<void> {
       'Expected: 42\nReceived: 40\nAll tests passed',
     ]) {
       const result = await orchestrator.processThought(
-        createMockThought({ thought_number: step++, total_thoughts: 9, thought })
+        createMockThought({ thought_number: step++, total_thoughts: 10, thought })
       );
       assert.ok(!result.actionRanking.primary.signals.includes('test_mismatch'));
     }

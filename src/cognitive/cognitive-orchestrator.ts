@@ -679,13 +679,18 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
     insights: CognitiveInsight[],
     actionRanking: ActionRanking
   ): Promise<string[]> {
+    const repeatedReasoning = this.findRepeatedReasoningSignal(context, thoughtData.thought);
+    const repeatWarning = repeatedReasoning
+      ? `This thought is highly similar to a recent step (${Math.round(repeatedReasoning.similarity * 100)}% overlap) - add new evidence, test a different assumption, or converge on a decision`
+      : undefined;
     if (actionRanking.primary.signals.includes('test_mismatch')) {
-      return [actionRanking.primary.action];
+      const advice = [actionRanking.primary.action];
+      if (repeatWarning) advice.push(repeatWarning);
+      return advice;
     }
 
     const recommendations: string[] = [];
     const remainingThoughts = Math.max(0, thoughtData.total_thoughts - thoughtData.thought_number);
-    const repeatedReasoning = this.findRepeatedReasoningSignal(context, thoughtData.thought);
     const deadlineHours = this.getHoursUntilDeadline(context);
     const topHypothesis = this.getTopUnresolvedHypothesis();
     const currentMode = this.cognitiveState.reasoning_mode || 'exploration';
@@ -774,11 +779,7 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
       );
     }
 
-    if (repeatedReasoning) {
-      recommendations.push(
-        `This thought is highly similar to a recent step (${Math.round(repeatedReasoning.similarity * 100)}% overlap) - add new evidence, test a different assumption, or converge on a decision`
-      );
-    }
+    if (repeatWarning) recommendations.push(repeatWarning);
 
     if (remainingThoughts <= 1 && thoughtData.next_thought_needed) {
       recommendations.push(
@@ -1180,7 +1181,7 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
       /^(?:[^()\n]{0,64}\([^()\n]{0,256}\)\s+)?expected:?\s+([^\s,]{1,32}),?\s+(?:got|received|actual):?\s+(\S{1,32})$/i;
     const scalar = (value: string) => {
       if (value === 'true' || value === 'false') return value === 'true';
-      if (/^-?\d+(?:\.\d+)?$/.test(value)) return Number(value);
+      if (/^(?:NaN|-?Infinity|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)$/.test(value)) return Number(value);
       return undefined;
     };
     let count = 0;
@@ -1195,13 +1196,16 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
       const expected = scalar(match[1]);
       const actual = scalar(match[2]);
       if (expected === undefined || actual === undefined) break;
-      if (expected !== actual) {
+      if (expected !== actual && match[1] !== match[2]) {
         let hint =
           'Trace the calculation from the inputs to the first incorrect intermediate value.';
         if (typeof expected !== typeof actual) {
           hint = 'Check the return type as well as the value.';
         } else if (typeof expected === 'boolean') {
           hint = 'Check which condition flips the result, including equality at the boundary.';
+        } else if (!Number.isFinite(actual) || !Number.isFinite(expected)) {
+          hint =
+            'Trace the first non-finite value and check for invalid inputs or division by zero.';
         } else if (typeof actual === 'number' && Math.abs(expected - actual) === 1) {
           hint = 'Check inclusive and exclusive boundaries and where rounding occurs.';
         }
