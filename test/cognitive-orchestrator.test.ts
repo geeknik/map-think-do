@@ -247,16 +247,23 @@ async function testProcessThoughtBuildsHypothesisLedger(): Promise<void> {
     result.cognitiveState.hypothesis_ledger[0].next_validation_step.length > 0,
     'Should include a next validation step'
   );
-  assert.ok(
-    result.cognitiveState.hypothesis_ledger[0].last_confidence_update?.reason,
-    'Should explain the latest confidence update for the hypothesis'
+  const [claim] = result.cognitiveState.hypothesis_ledger;
+  assert.strictEqual(claim.status, 'active');
+  assert.deepStrictEqual(claim.supporting_evidence, []);
+  assert.strictEqual(claim.last_confidence_update, undefined);
+  const repeat = await orchestrator.processThought(
+    createMockThought({ thought: claim.statement, thought_number: 2 })
   );
+  assert.deepStrictEqual(repeat.cognitiveState.hypothesis_ledger[0], {
+    ...claim,
+    last_updated_thought: 2,
+  });
 
   await orchestrator.dispose();
   console.log('  ✓ Process thought builds hypothesis ledger');
 }
 
-async function testSupportingEvidenceExplainsConfidenceIncrease(): Promise<void> {
+async function testReportedEvidenceStaysSeparateFromClaim(): Promise<void> {
   const orchestrator = await createTestCognitiveOrchestrator({
     intervention_cooldown_ms: 0,
     emergence_detection_enabled: true,
@@ -281,20 +288,16 @@ async function testSupportingEvidenceExplainsConfidenceIncrease(): Promise<void>
     /root cause|stale cache invalidation|cache purge/i.test(entry.statement)
   );
 
-  assert.ok(matchingHypothesis, 'Should keep the strengthened hypothesis in the ledger');
-  assert.equal(
-    matchingHypothesis?.last_confidence_update?.direction,
-    'increase',
-    'Supporting evidence should raise confidence'
-  );
-  assert.match(
-    matchingHypothesis?.last_confidence_update?.reason || '',
-    /supporting evidence|confidence increased/i,
-    'Confidence increase should explain the supporting evidence'
-  );
+  assert.ok(matchingHypothesis);
+  assert.strictEqual(matchingHypothesis.status, 'active');
+  assert.doesNotMatch(matchingHypothesis.statement, /cache purge/);
+  assert.deepStrictEqual(matchingHypothesis.supporting_evidence, [
+    'the issue disappears after the cache purge.',
+  ]);
+  assert.strictEqual(matchingHypothesis.last_confidence_update, undefined);
 
   await orchestrator.dispose();
-  console.log('  ✓ Supporting evidence explains confidence increase');
+  console.log('  ✓ Reported evidence stays separate from the claim');
 }
 
 async function testRevisionThoughtUpdatesHypothesisLedger(): Promise<void> {
@@ -310,11 +313,16 @@ async function testRevisionThoughtUpdatesHypothesisLedger(): Promise<void> {
     })
   );
 
+  await orchestrator.processThought(
+    createMockThought({
+      thought: 'We assume the upstream queue exhausted its retry budget.',
+      thought_number: 2,
+    })
+  );
   const revisionResult = await orchestrator.processThought(
     createMockThought({
-      thought:
-        'Revision: the earlier root cause hypothesis was wrong because the issue still occurs after clearing cache.',
-      thought_number: 2,
+      thought: 'Revision: the earlier assumption was wrong because retries still fail.',
+      thought_number: 3,
       is_revision: true,
       revises_thought: 1,
     })
@@ -325,24 +333,14 @@ async function testRevisionThoughtUpdatesHypothesisLedger(): Promise<void> {
   );
 
   assert.ok(matchingHypothesis, 'Should keep the revised hypothesis in the ledger');
-  assert.ok(
-    matchingHypothesis?.status === 'revised' || matchingHypothesis?.status === 'weakening',
-    'Revision should weaken or revise the hypothesis'
+  assert.strictEqual(matchingHypothesis.status, 'revised');
+  assert.deepStrictEqual(matchingHypothesis.contradicting_evidence, ['retries still fail.']);
+  const other = revisionResult.cognitiveState.hypothesis_ledger.find(entry =>
+    entry.statement.includes('queue')
   );
-  assert.ok(
-    (matchingHypothesis?.contradicting_evidence.length || 0) > 0,
-    'Revision should record contradicting evidence'
-  );
-  assert.equal(
-    matchingHypothesis?.last_confidence_update?.direction,
-    'decrease',
-    'Revision evidence should lower confidence'
-  );
-  assert.match(
-    matchingHypothesis?.last_confidence_update?.reason || '',
-    /revision|contradictory evidence|confidence decreased/i,
-    'Revision should explain why confidence fell'
-  );
+  assert.strictEqual(other?.status, 'active');
+  assert.deepStrictEqual(other.contradicting_evidence, []);
+  assert.strictEqual(matchingHypothesis.last_confidence_update, undefined);
 
   await orchestrator.dispose();
   console.log('  ✓ Revision thought updates hypothesis ledger');
@@ -544,22 +542,22 @@ async function testCognitiveStateImmutability(): Promise<void> {
 // Intervention Cooldown Tests
 // ============================================================================
 
+const designChoice =
+  'We need a creative design alternative, but the security risk means we should validate assumptions before committing.';
+
 async function testInterventionCooldown(): Promise<void> {
   const orchestrator = await createTestCognitiveOrchestrator({
     intervention_cooldown_ms: 60000,
     max_concurrent_interventions: 4,
   });
 
-  const thought1 = createMockThought({
-    thought:
-      'This is urgent and complex, so we should challenge our assumptions before choosing an architecture',
-  });
+  const thought1 = createMockThought({ thought: designChoice });
   const result1 = await orchestrator.processThought(thought1);
   assert.ok(result1.interventions.length > 0, 'First thought should trigger an intervention');
 
   // Immediately process second thought - should be in cooldown
   const thought2 = createMockThought({
-    thought: 'Urgent regression\n(0,4) expected 1, got 0\n(1,4) expected 1, got 1',
+    thought: designChoice + '\n(0,4) expected 1, got 0\n(1,4) expected 1, got 1',
     thought_number: 2,
   });
   const result2 = await orchestrator.processThought(thought2);
@@ -597,8 +595,16 @@ async function testSessionAttribution(): Promise<void> {
       call('map-think-do', { thought, thought_number, total_thoughts: 2, next_thought_needed });
     const feedback = (session_id: string) =>
       call('map-think-do-feedback', { session_id, outcome: 'failure', score: 0 });
-    const first = await step('Urgent and complex architecture decision', 1, true);
-    assert.ok(first.cognitive_interventions.length);
+    const first = await step(designChoice, 1, true);
+    const [intervention] = first.cognitive_interventions;
+    assert.strictEqual(intervention.metadata.plugin_id, 'persona');
+    assert.ok(intervention.metadata.activation_context.reason);
+    assert.ok(intervention.metadata.decision_focus.primary_action);
+    assert.deepStrictEqual(first.cognitive_state, { thought_count: 1 });
+    assert.doesNotMatch(
+      JSON.stringify(first),
+      /"[^"]*(confidence|awareness|breakthrough|pressure|flexibility|insight_potential|estimated_impact|priority|score)[^"]*":|a promising idea|phase5-integration/i
+    );
     const second = await step('(0,4) expected 1, got 0\n(1,4) expected 1, got 1', 2, false);
     assert.strictEqual(second.session_id, first.session_id);
     assert.strictEqual(second.thought_history_length, 2);
@@ -610,7 +616,7 @@ async function testSessionAttribution(): Promise<void> {
 
     // Force a timestamp tie as can happen with rapid consecutive calls.
     db.prepare('UPDATE thoughts SET timestamp = ?').run(new Date().toISOString());
-    const fresh = await step('An urgent and complex database migration', 1, true);
+    const fresh = await step(designChoice, 1, true);
     assert.notStrictEqual(fresh.session_id, first.session_id);
     assert.strictEqual(fresh.thought_history_length, 1);
     assert.strictEqual(fresh.cognitive_state.thought_count, 1);
@@ -619,13 +625,15 @@ async function testSessionAttribution(): Promise<void> {
     assert.strictEqual((await feedback(first.session_id)).outcome_persisted, true);
     assert.strictEqual((await feedback('unknown-session')).outcome_persisted, false);
     const [last, outcome] = await Promise.all([
-      step('Migration check complete', 2, false),
+      step('The root cause is definitely stale data because I am sure.', 2, false),
       feedback(fresh.session_id),
     ]);
-    assert.strictEqual(
-      last.cognitive_state.recent_success_rate,
-      fresh.cognitive_state.recent_success_rate
-    );
+    assert.deepStrictEqual(last.cognitive_state, { thought_count: 2 });
+    const [hypothesis] = last.hypothesis_ledger;
+    assert.match(hypothesis.statement, /stale data/);
+    assert.ok(hypothesis.next_validation_step);
+    assert.deepStrictEqual(hypothesis.supporting_evidence, []);
+    assert.doesNotMatch(JSON.stringify(last), /confidence|breakthrough|metacognitive/i);
     assert.strictEqual(outcome.outcome_persisted, true);
     const links = db
       .prepare(
@@ -1056,7 +1064,7 @@ async function testPhase5StaysInactiveForRoutineThoughts(): Promise<void> {
   console.log('  ✓ Phase 5 stays inactive for routine thoughts');
 }
 
-async function testPhase5ActivatesForDemandingThoughts(): Promise<void> {
+async function testDemandingThoughtDoesNotSimulateAnalysis(): Promise<void> {
   const orchestrator = await createTestCognitiveOrchestrator({
     intervention_cooldown_ms: 0,
     max_concurrent_interventions: 4,
@@ -1065,19 +1073,22 @@ async function testPhase5ActivatesForDemandingThoughts(): Promise<void> {
   const result = await orchestrator.processThought(
     createMockThought({
       thought:
-        'We urgently need to integrate multiple complex systems, revisit our assumptions, and coordinate a creative architecture under pressure',
+        'We urgently need to integrate multiple complex systems and coordinate a creative architecture under pressure',
+      total_thoughts: 2,
     })
   );
 
-  assert.ok(
-    result.interventions.some(
-      intervention => intervention.metadata.plugin_id === 'phase5-integration'
-    ),
-    'Demanding reasoning should trigger advanced reasoning integration'
+  assert.ok(!('phase5-integration' in orchestrator.getPluginPerformance()));
+  assert.doesNotMatch(JSON.stringify(result.interventions), /phase5-integration/);
+  assert.doesNotMatch(result.recommendations.join(' '), /awareness|frustration|breakthrough/i);
+  assert.strictEqual(
+    result.cognitiveState.reasoning_mode,
+    'exploration',
+    'Pressure is not certainty'
   );
 
   await orchestrator.dispose();
-  console.log('  ✓ Phase 5 activates for demanding thoughts');
+  console.log('  ✓ Demanding thoughts do not trigger simulated analysis');
 }
 
 async function testRecommendationsReflectRevisionAndDeadlinePressure(): Promise<void> {
@@ -1564,8 +1575,8 @@ const tests = [
     fn: testProcessThoughtBuildsHypothesisLedger,
   },
   {
-    name: 'Supporting evidence explains confidence increase',
-    fn: testSupportingEvidenceExplainsConfidenceIncrease,
+    name: 'Reported evidence stays separate from the claim',
+    fn: testReportedEvidenceStaysSeparateFromClaim,
   },
   {
     name: 'Revision thought updates hypothesis ledger',
@@ -1631,8 +1642,8 @@ const tests = [
   { name: 'Urgency handling', fn: testUrgencyRecommendations },
   { name: 'Phase 5 inactive on routine thoughts', fn: testPhase5StaysInactiveForRoutineThoughts },
   {
-    name: 'Phase 5 active on demanding thoughts',
-    fn: testPhase5ActivatesForDemandingThoughts,
+    name: 'Demanding thoughts do not trigger simulated analysis',
+    fn: testDemandingThoughtDoesNotSimulateAnalysis,
   },
   {
     name: 'Recommendations reflect revision and deadline pressure',

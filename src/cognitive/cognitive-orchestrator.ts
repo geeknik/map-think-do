@@ -25,7 +25,6 @@ import {
   CognitivePlugin,
   PluginMetrics,
 } from './plugin-system.js';
-import { MetacognitivePlugin } from './plugins/metacognitive-plugin.js';
 import { PersonaPlugin } from './plugins/persona-plugin.js';
 import { MemoryStore, StoredThought, ReasoningSession } from '../memory/memory-store.js';
 import { ValidatedThoughtData } from '../server.js';
@@ -115,7 +114,6 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
   private stateService!: StateService;
 
   // Plugin instances - injected
-  private metacognitivePlugin!: MetacognitivePlugin;
   private personaPlugin!: PersonaPlugin;
 
   // State tracking with memory bounds
@@ -165,9 +163,6 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
     this.pluginManager = await this.container.resolve<CognitivePluginManager>(
       ServiceTokens.PLUGIN_MANAGER
     );
-    this.metacognitivePlugin = await this.container.resolve<MetacognitivePlugin>(
-      ServiceTokens.METACOGNITIVE_PLUGIN
-    );
     this.personaPlugin = await this.container.resolve<PersonaPlugin>(ServiceTokens.PERSONA_PLUGIN);
 
     // Initialize utilities
@@ -187,9 +182,6 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
     this.pluginBoundary = errorBoundaryFactory.createPluginBoundary();
     this.memoryBoundary = errorBoundaryFactory.createMemoryBoundary();
     this.generalBoundary = errorBoundaryFactory.createExternalBoundary();
-
-    // Set up plugin relationships
-    this.setupPluginRelationships();
 
     // Set up event listeners
     this.setupEventListeners();
@@ -320,7 +312,7 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
         }
       );
 
-      this.updateHypothesisLedger(thoughtData, context, insights);
+      this.updateHypothesisLedger(thoughtData);
       this.updateReasoningMode(thoughtData, context, insights);
       const actionRanking = this.buildActionRanking(thoughtData, context, interventions, insights);
 
@@ -596,9 +588,6 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
     // Calculate urgency
     const urgency = this.calculateUrgency(thoughtData, sessionContext);
 
-    // Get available tools (this would be expanded based on actual system capabilities)
-    const availableTools = ['map-think-do', 'memory-store', 'pattern-recognition'];
-
     const context: CognitiveContext = {
       current_thought: thoughtData.thought,
       thought_history: thoughtHistory,
@@ -606,8 +595,10 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
       domain,
       complexity: this.cognitiveState.current_complexity,
       urgency,
-      confidence_level: this.cognitiveState.confidence_trajectory.slice(-1)[0] || 0.5,
-      available_tools: availableTools,
+      // The plugin API requires a number. Use its neutral midpoint when
+      // no caller supplied confidence, never a guess based on word fragments.
+      confidence_level: sessionContext?.confidence_level ?? 0.5,
+      available_tools: [],
       time_constraints: this.extractTimeConstraints(thoughtData, sessionContext),
       // Recency alone is not evidence of a match. Keep history session-scoped
       // until past outcomes can be linked to the task at hand.
@@ -704,20 +695,6 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
       );
     }
 
-    // Confidence-based recommendations
-    if (context.confidence_level < 0.35) {
-      recommendations.push(
-        'Low confidence detected - verify one assumption with evidence before adding more scope'
-      );
-    }
-
-    // Intervention-based recommendations
-    if (interventions.length === 0 && context.complexity >= 7) {
-      recommendations.push(
-        'Complex problem with no cognitive interventions - explicitly check for missing constraints or an untested alternative'
-      );
-    }
-
     const primaryIntervention = interventions[0];
     if (primaryIntervention?.metadata.activation_context) {
       recommendations.push(
@@ -735,20 +712,6 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
     if (topHypothesis) {
       recommendations.push(
         `Top hypothesis: "${topHypothesis.statement}" - ${topHypothesis.next_validation_step}`
-      );
-    }
-
-    // Emotional state recommendations
-    if (context.frustration_level && context.frustration_level > 0.7) {
-      recommendations.push(
-        'High frustration detected - consider taking a break or changing approach'
-      );
-    }
-
-    // Metacognitive recommendations
-    if (context.metacognitive_awareness < 0.4) {
-      recommendations.push(
-        'Low metacognitive awareness - name the assumption that would invalidate the current plan'
       );
     }
 
@@ -1262,7 +1225,7 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
       return {
         action: personalizedValidationAction,
         rationale: this.appendDecisionFocusRationale(
-          `This is the most valuable next check because the current top hypothesis is ${topHypothesis.status} and still unresolved.`,
+          `The hypothesis from step ${topHypothesis.last_updated_thought} still needs a check.`,
           decisionFocus
         ),
         signals,
@@ -1309,8 +1272,7 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
     if (repeatedReasoning || context.confidence_level < 0.4) {
       return {
         action: 'Run one targeted check that can falsify the current strongest assumption.',
-        rationale:
-          'The reasoning is either looping or low-confidence, so new evidence is more valuable than more elaboration.',
+        rationale: 'A new observation can distinguish the current explanation from an alternative.',
         signals,
       };
     }
@@ -1436,10 +1398,10 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
       };
     }
 
-    if (thoughtData.branch_from_thought || topHypothesis?.status === 'weakening') {
+    if (thoughtData.branch_from_thought || topHypothesis?.status === 'revised') {
       return {
         action:
-          'Do not treat this branch or weakening hypothesis as the chosen answer without a comparison check.',
+          'Do not treat this branch or revised hypothesis as the chosen answer without a comparison check.',
         rationale: 'Alternative paths need explicit validation before they become commitments.',
         signals,
       };
@@ -1513,9 +1475,6 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
         ...entry,
         supporting_evidence: [...entry.supporting_evidence],
         contradicting_evidence: [...entry.contradicting_evidence],
-        last_confidence_update: entry.last_confidence_update
-          ? { ...entry.last_confidence_update }
-          : undefined,
       })),
       recent_mode_shifts: (this.cognitiveState.recent_mode_shifts || []).map(shift => ({
         ...shift,
@@ -1634,21 +1593,21 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
     return shifts[shifts.length - 1];
   }
 
-  private updateHypothesisLedger(
-    thoughtData: ValidatedThoughtData,
-    context: CognitiveContext,
-    insights: CognitiveInsight[]
-  ): void {
+  private updateHypothesisLedger(thoughtData: ValidatedThoughtData): void {
     const existingLedger = this.cognitiveState.hypothesis_ledger || [];
     const updatedLedger = [...existingLedger];
-    const candidates = this.extractHypothesisCandidates(thoughtData, context, insights);
+    const candidates = this.extractHypothesisCandidates(thoughtData);
 
     for (let index = 0; index < candidates.length; index++) {
       const candidate = candidates[index];
-      let matchingIndex = this.findMatchingHypothesisIndex(updatedLedger, candidate.statement);
-
-      if (matchingIndex < 0 && thoughtData.is_revision) {
-        matchingIndex = this.findRevisionTargetHypothesisIndex(updatedLedger, candidate.statement);
+      let matchingIndex = -1;
+      if (thoughtData.revises_thought !== undefined) {
+        matchingIndex = this.findRevisionTargetHypothesisIndex(
+          updatedLedger,
+          thoughtData.revises_thought
+        );
+      } else if (!thoughtData.branch_from_thought) {
+        matchingIndex = this.findMatchingHypothesisIndex(updatedLedger, candidate);
       }
 
       if (matchingIndex >= 0) {
@@ -1669,40 +1628,14 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
     }
 
     this.cognitiveState.hypothesis_ledger = updatedLedger
-      .map(entry => this.normalizeHypothesisEntry(entry))
-      .sort((a, b) => {
-        const rightStatusPriority = this.getHypothesisStatusPriority(b.status);
-        const leftStatusPriority = this.getHypothesisStatusPriority(a.status);
-        const statusDelta = rightStatusPriority - leftStatusPriority;
-        if (statusDelta !== 0) return statusDelta;
-
-        const thoughtDelta = b.last_updated_thought - a.last_updated_thought;
-        if (thoughtDelta !== 0) return thoughtDelta;
-
-        return b.confidence - a.confidence;
-      })
+      .sort((a, b) => b.last_updated_thought - a.last_updated_thought)
       .slice(0, 6);
   }
 
-  private extractHypothesisCandidates(
-    thoughtData: ValidatedThoughtData,
-    context: CognitiveContext,
-    insights: CognitiveInsight[]
-  ): Array<{
-    statement: string;
-    confidence: number;
-    supportingEvidence: string[];
-    contradictingEvidence: string[];
-    nextValidationStep: string;
-  }> {
-    const candidates: Array<{
-      statement: string;
-      confidence: number;
-      supportingEvidence: string[];
-      contradictingEvidence: string[];
-      nextValidationStep: string;
-    }> = [];
-
+  private extractHypothesisCandidates(thoughtData: ValidatedThoughtData): string[] {
+    if (thoughtData.is_revision || thoughtData.branch_from_thought) {
+      return [thoughtData.thought.trim()];
+    }
     const thoughtSentences = thoughtData.thought
       .split(/[.!?]\s+/)
       .map(sentence => sentence.trim())
@@ -1711,43 +1644,7 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
     const hypothesisCue =
       /\b(root cause|caused by|because|due to|suggests?|indicates?|likely|probably|appears?|seems?|assume|hypothesis|means|implies|points to)\b/i;
 
-    for (const sentence of thoughtSentences) {
-      if (
-        !hypothesisCue.test(sentence) &&
-        !thoughtData.is_revision &&
-        !thoughtData.branch_from_thought
-      ) {
-        continue;
-      }
-
-      candidates.push({
-        statement: sentence,
-        confidence: Math.max(0.2, context.confidence_level - (thoughtData.is_revision ? 0.1 : 0)),
-        supportingEvidence: thoughtData.is_revision ? [] : [sentence],
-        contradictingEvidence: thoughtData.is_revision ? [sentence] : [],
-        nextValidationStep:
-          insights[0]?.suggested_validation ||
-          'Test the weakest assumption in this hypothesis with one concrete piece of evidence.',
-      });
-    }
-
-    for (const insight of insights.slice(0, 3)) {
-      if (insight.confidence < 0.55) {
-        continue;
-      }
-
-      candidates.push({
-        statement: insight.description,
-        confidence: Math.min(1, (insight.confidence + (insight.evidence_strength || 0.5)) / 2),
-        supportingEvidence: insight.evidence.slice(0, 3),
-        contradictingEvidence: [],
-        nextValidationStep:
-          insight.suggested_validation ||
-          'Validate this insight against one concrete counterexample before relying on it.',
-      });
-    }
-
-    return candidates.filter(candidate => candidate.statement.trim().length > 0);
+    return thoughtSentences.filter(sentence => hypothesisCue.test(sentence));
   }
 
   private findMatchingHypothesisIndex(
@@ -1778,19 +1675,14 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
 
   private findRevisionTargetHypothesisIndex(
     ledger: HypothesisLedgerEntry[],
-    candidateStatement: string
+    reference: number
   ): number {
-    if (
-      !/\b(revision|earlier|previous|prior|wrong|no longer|still occurs|contradict)\b/i.test(
-        candidateStatement
-      )
-    ) {
-      return -1;
-    }
-
-    return ledger.findIndex(
-      hypothesis => hypothesis.status !== 'validated' && hypothesis.status !== 'rejected'
+    // A revision names a step, which can contain several competing claims.
+    // Keep ambiguous revisions separate instead of guessing which one changed.
+    const targets = ledger.filter(
+      entry => entry.id.startsWith(`hyp_${reference}_`) || entry.last_updated_thought === reference
     );
+    return targets.length === 1 ? ledger.indexOf(targets[0]) : -1;
   }
 
   private countSharedSignificantTokens(current: string, previous: string): number {
@@ -1801,219 +1693,54 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
   }
 
   private createHypothesisEntry(
-    candidate: {
-      statement: string;
-      confidence: number;
-      supportingEvidence: string[];
-      contradictingEvidence: string[];
-      nextValidationStep: string;
-    },
+    statement: string,
     thoughtData: ValidatedThoughtData,
     id: string
   ): HypothesisLedgerEntry {
-    const entry: HypothesisLedgerEntry = {
+    return {
       id,
-      statement: candidate.statement,
+      statement: statement.replace(/\s+/g, ' '),
       status: 'active',
-      confidence: candidate.confidence,
-      supporting_evidence: candidate.supportingEvidence,
-      contradicting_evidence: candidate.contradictingEvidence,
-      next_validation_step: candidate.nextValidationStep,
+      confidence: 0.5, // Required by the legacy state type. Never rank or validate by this value.
+      supporting_evidence: [],
+      contradicting_evidence: [],
+      next_validation_step:
+        'Test the weakest assumption in this hypothesis with one concrete piece of evidence.',
       last_updated_thought: thoughtData.thought_number,
     };
-
-    return this.withHypothesisConfidenceUpdate(
-      undefined,
-      this.normalizeHypothesisEntry(
-        this.applyHypothesisStatus(entry, thoughtData.is_revision || false)
-      ),
-      candidate,
-      thoughtData.is_revision || false
-    );
   }
 
   private mergeHypothesisEntry(
     existing: HypothesisLedgerEntry,
-    candidate: {
-      statement: string;
-      confidence: number;
-      supportingEvidence: string[];
-      contradictingEvidence: string[];
-      nextValidationStep: string;
-    },
+    statement: string,
     thoughtData: ValidatedThoughtData
   ): HypothesisLedgerEntry {
-    const merged: HypothesisLedgerEntry = {
-      ...existing,
-      statement:
-        candidate.statement.length > existing.statement.length
-          ? candidate.statement
-          : existing.statement,
-      confidence: Math.min(1, existing.confidence * 0.6 + candidate.confidence * 0.4),
-      supporting_evidence: this.mergeEvidence(
-        existing.supporting_evidence,
-        candidate.supportingEvidence
-      ),
-      contradicting_evidence: this.mergeEvidence(
-        existing.contradicting_evidence,
-        candidate.contradictingEvidence
-      ),
-      next_validation_step: candidate.nextValidationStep || existing.next_validation_step,
-      last_updated_thought: thoughtData.thought_number,
-    };
-
-    return this.withHypothesisConfidenceUpdate(
-      existing,
-      this.normalizeHypothesisEntry(
-        this.applyHypothesisStatus(merged, thoughtData.is_revision || false)
-      ),
-      candidate,
-      thoughtData.is_revision || false
-    );
-  }
-
-  private withHypothesisConfidenceUpdate(
-    existing: HypothesisLedgerEntry | undefined,
-    entry: HypothesisLedgerEntry,
-    candidate: {
-      statement: string;
-      confidence: number;
-      supportingEvidence: string[];
-      contradictingEvidence: string[];
-      nextValidationStep: string;
-    },
-    isRevision: boolean
-  ): HypothesisLedgerEntry {
-    return {
-      ...entry,
-      last_confidence_update: this.describeHypothesisConfidenceUpdate(
-        existing,
-        entry,
-        candidate,
-        isRevision
-      ),
-    };
-  }
-
-  private describeHypothesisConfidenceUpdate(
-    existing: HypothesisLedgerEntry | undefined,
-    entry: HypothesisLedgerEntry,
-    candidate: {
-      statement: string;
-      confidence: number;
-      supportingEvidence: string[];
-      contradictingEvidence: string[];
-      nextValidationStep: string;
-    },
-    isRevision: boolean
-  ): HypothesisLedgerEntry['last_confidence_update'] {
-    const previousConfidence = Number((existing?.confidence ?? entry.confidence).toFixed(3));
-    const currentConfidence = Number(entry.confidence.toFixed(3));
-    const delta = Number((currentConfidence - previousConfidence).toFixed(3));
-    const direction = delta > 0.01 ? 'increase' : delta < -0.01 ? 'decrease' : ('stable' as const);
-
-    const latestSupport = candidate.supportingEvidence[0];
-    const latestContradiction = candidate.contradictingEvidence[0];
-
-    let reason: string;
-    if (!existing) {
-      reason = latestContradiction
-        ? `Initialized cautiously because the first evidence is contradictory: "${this.summarizeHypothesis(latestContradiction)}"`
-        : latestSupport
-          ? `Initialized from current supporting evidence: "${this.summarizeHypothesis(latestSupport)}"`
-          : 'Initialized from the current reasoning step without enough evidence to move confidence yet.';
-    } else if (direction === 'increase') {
-      reason =
-        entry.status === 'validated'
-          ? 'Confidence increased because supporting evidence accumulated and the hypothesis reached the validation threshold.'
-          : latestSupport
-            ? `Confidence increased because new supporting evidence was added: "${this.summarizeHypothesis(latestSupport)}"`
-            : 'Confidence increased because the latest update strengthened support without adding new contradictions.';
-    } else if (direction === 'decrease') {
-      reason =
-        isRevision && latestContradiction
-          ? `Confidence decreased because this revision added contradictory evidence: "${this.summarizeHypothesis(latestContradiction)}"`
-          : entry.status === 'rejected'
-            ? 'Confidence decreased because contradictory evidence outweighed support and the hypothesis was rejected.'
-            : latestContradiction
-              ? `Confidence decreased because contradictory evidence was added: "${this.summarizeHypothesis(latestContradiction)}"`
-              : 'Confidence decreased because the evidence balance weakened.';
-    } else {
-      reason =
-        latestSupport || latestContradiction
-          ? 'Confidence stayed roughly stable because the latest evidence balanced against the existing record.'
-          : 'Confidence stayed stable because the latest update did not materially change the evidence balance.';
+    const updated = { ...existing, last_updated_thought: thoughtData.thought_number };
+    if (existing.statement === statement.replace(/\s+/g, ' ')) {
+      return updated;
     }
 
-    return {
-      previous_confidence: previousConfidence,
-      current_confidence: currentConfidence,
-      delta,
-      direction,
-      reason,
-    };
-  }
-
-  private applyHypothesisStatus(
-    entry: HypothesisLedgerEntry,
-    isRevision: boolean
-  ): HypothesisLedgerEntry {
-    const supportCount = entry.supporting_evidence.length;
-    const contradictionCount = entry.contradicting_evidence.length;
-
-    if (contradictionCount >= 2 && entry.confidence < 0.35) {
-      return { ...entry, status: 'rejected' };
+    // Keep the claim separate from the reason the caller gives for it.
+    // Repetition and word overlap alone cannot establish support or refutation.
+    const reason = statement.match(/\bbecause\s+(.+)/i)?.[1].trim();
+    if (thoughtData.is_revision) updated.status = 'revised';
+    if (
+      /\b(was wrong|is wrong|no longer|still occurs|contradicts?|disproved|ruled out)\b/i.test(
+        statement
+      )
+    ) {
+      updated.contradicting_evidence = this.limitEvidence([
+        ...existing.contradicting_evidence,
+        reason || statement,
+      ]);
+    } else if (thoughtData.is_revision) {
+      updated.statement = statement.replace(/\s+/g, ' ');
+      updated.supporting_evidence = [];
+      updated.contradicting_evidence = [];
+    } else if (reason && existing.last_updated_thought !== thoughtData.thought_number) {
+      updated.supporting_evidence = this.limitEvidence([...existing.supporting_evidence, reason]);
     }
-
-    if (isRevision && contradictionCount > 0) {
-      return { ...entry, status: 'revised', confidence: Math.max(0.2, entry.confidence - 0.1) };
-    }
-
-    if (contradictionCount > supportCount) {
-      return { ...entry, status: 'weakening', confidence: Math.max(0.2, entry.confidence - 0.05) };
-    }
-
-    if (supportCount >= 2 && entry.confidence >= 0.75) {
-      return { ...entry, status: 'validated', confidence: Math.min(1, entry.confidence + 0.05) };
-    }
-
-    if (supportCount > 0) {
-      return {
-        ...entry,
-        status: 'strengthening',
-        confidence: Math.min(1, entry.confidence + (supportCount >= 2 ? 0.08 : 0.05)),
-      };
-    }
-
-    return { ...entry, status: 'active' };
-  }
-
-  private normalizeHypothesisEntry(entry: HypothesisLedgerEntry): HypothesisLedgerEntry {
-    return {
-      ...entry,
-      statement: entry.statement.replace(/\s+/g, ' ').trim(),
-      supporting_evidence: this.limitEvidence(entry.supporting_evidence),
-      contradicting_evidence: this.limitEvidence(entry.contradicting_evidence),
-      confidence: Math.min(1, Math.max(0, entry.confidence)),
-      last_confidence_update: entry.last_confidence_update
-        ? {
-            ...entry.last_confidence_update,
-            previous_confidence: Math.min(
-              1,
-              Math.max(0, entry.last_confidence_update.previous_confidence)
-            ),
-            current_confidence: Math.min(
-              1,
-              Math.max(0, entry.last_confidence_update.current_confidence)
-            ),
-            delta: Number(entry.last_confidence_update.delta.toFixed(3)),
-          }
-        : undefined,
-    };
-  }
-
-  private mergeEvidence(existing: string[], incoming: string[]): string[] {
-    return this.limitEvidence([...existing, ...incoming]);
+    return updated;
   }
 
   private limitEvidence(evidence: string[]): string[] {
@@ -2022,25 +1749,6 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
         evidence.map(item => item.replace(/\s+/g, ' ').trim()).filter(item => item.length > 0)
       )
     ).slice(0, 3);
-  }
-
-  private getHypothesisStatusPriority(status: HypothesisLedgerEntry['status']): number {
-    switch (status) {
-      case 'active':
-        return 6;
-      case 'revised':
-        return 5;
-      case 'strengthening':
-        return 4;
-      case 'weakening':
-        return 3;
-      case 'validated':
-        return 2;
-      case 'rejected':
-        return 1;
-      default:
-        return 0;
-    }
   }
 
   private getTopUnresolvedHypothesis(): HypothesisLedgerEntry | undefined {
@@ -2273,15 +1981,6 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
   }
 
   // Setup methods
-  private setupPluginRelationships(): void {
-    // Set up plugin dependencies and conflicts
-    this.pluginManager.setPluginConflicts('metacognitive', []); // No conflicts
-    this.pluginManager.setPluginConflicts('persona', []); // No conflicts
-
-    // Metacognitive and persona plugins can work together
-    // but we might want to limit concurrent persona activations
-  }
-
   private setupEventListeners(): void {
     // Listen to plugin manager events
     this.pluginManager.on('orchestration_complete', data => {
@@ -2293,10 +1992,6 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
     });
 
     // Listen to individual plugin events
-    this.metacognitivePlugin.on('metrics_updated', metrics => {
-      this.emit('metacognitive_metrics_updated', metrics);
-    });
-
     this.personaPlugin.on('metrics_updated', metrics => {
       this.emit('persona_metrics_updated', metrics);
     });
@@ -2348,10 +2043,6 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
     if (this.pluginManager) {
       this.pluginManager.removeAllListeners('orchestration_complete');
       this.pluginManager.removeAllListeners('orchestration_error');
-    }
-
-    if (this.metacognitivePlugin) {
-      this.metacognitivePlugin.removeAllListeners('metrics_updated');
     }
 
     if (this.personaPlugin) {

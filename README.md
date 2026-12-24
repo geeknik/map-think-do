@@ -381,19 +381,20 @@ The required `outcome` is `success`, `failure`, or `partial`. The required `scor
 
 A response with `status` set to `feedback_recorded` acknowledges the feedback. Check `outcome_persisted` to confirm SQLite saved it. The server can return `false` if it cannot find a stored thought for the session or the database write fails.
 
-Feedback applies to the latest saved thought in the specified session. You can report an older session's outcome without changing the current session's live scores. The server processes thought and feedback calls in arrival order and accepts up to 20 outstanding calls per process.
+Feedback applies to the latest saved thought in the specified session. Reporting an older session's outcome leaves the current session alone. The server processes thought and feedback calls in arrival order and accepts up to 20 outstanding calls per process.
 
 ## Output Shape
 
-The reasoning response includes the step number, total estimate, branch names, and history length. These fields describe the server's analysis.
+Start with `action_ranking.primary`. Its `action`, `rationale` and `signals` explain what to check next and why. For example, `test_mismatch` means a reported result differs from its expected value. The server compares the examples you supply. You run the tests.
 
-- `cognitive_insights` and `cognitive_interventions`, with context explaining why an intervention fired.
-- `hypothesis_ledger`, including the latest confidence change for each hypothesis.
-- `reasoning_mode`, `recent_mode_shifts`, and `action_ranking`.
-- `detected_biases`, `ai_recommendations`, and `recommended_external_tools`.
-- `metacognitive_awareness`, `creative_pressure`, `breakthrough_likelihood`, `cognitive_flexibility`, and `insight_potential`.
+- `hypothesis_ledger` keeps up to six candidate explanations. A new claim starts with empty evidence lists. A later matching step can supply a reason after “because” or record a contradiction. Matching uses wording, so verify both the link and the evidence. Repeating a claim cannot validate it.
+- `reasoning_mode` and `recent_mode_shifts` track the sequence alongside the step number, branch names and history length.
+- `cognitive_interventions` contains optional tradeoff prompts. Its metadata identifies the template, activation reason and decision focus. `detected_biases` shows possible patterns, the matching evidence and suggested checks.
+- `ai_recommendations` contains rule-based suggestions. `recommended_external_tools` lists matching names and sources.
 
-These values are heuristics. Verify suggestions independently before acting on them. The project makes no claim of consciousness, sentience, or general intelligence.
+**Client migration.** `cognitive_state` now contains only `thought_count`. Remove dependencies on `cognitive_insights`, intervention prose, confidence updates, priority and impact scores, bias severity, tool scores and the former top-level fields `metacognitive_awareness`, `creative_pressure`, `breakthrough_likelihood`, `cognitive_flexibility` and `insight_potential`. The feedback tool still accepts and returns the score you supply.
+
+The default server no longer runs the Phase 5 simulation, randomized metacognitive prompts or the automatic math and creative plugin, which could substitute placeholder inputs. Legacy internal state still uses numeric defaults. These do not measure correctness. The benchmark results above describe earlier versions.
 
 ### Debugging with a passing example
 

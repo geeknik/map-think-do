@@ -73,12 +73,12 @@ import {
   MAX_PREVIOUS_THOUGHTS_CONTEXT,
   CUSTOM_PROMPTS_DIR,
 } from './utils/config.js';
-import { ActionRanking, CognitiveOrchestrator } from './cognitive/cognitive-orchestrator.js';
+import { CognitiveOrchestrator } from './cognitive/cognitive-orchestrator.js';
 import { createCognitiveOrchestrator } from './cognitive/cognitive-orchestrator-factory.js';
 import { Mutex } from './utils/mutex.js';
 import { StoredThought, ReasoningSession } from './memory/memory-store.js';
 import { SQLiteStore } from './memory/sqlite-store.js';
-import { BiasDetector } from './cognitive/bias-detector.js';
+import { BiasDetector, type BiasDetectionResult } from './cognitive/bias-detector.js';
 import { MCPIntegrationManager } from './cognitive/mcp-manager.js';
 import path from 'path';
 import os from 'os';
@@ -168,9 +168,7 @@ const THOUGHT_DATA_JSON_SCHEMA = Object.freeze(
 );
 
 /**
- * Schema for outcome feedback on a prior reasoning session. Closes the learning
- * loop: clients report how a session actually turned out so the server can
- * calibrate confidence and learn from real outcomes.
+ * Schema for client-reported outcomes linked to a saved session.
  */
 const FeedbackDataSchema = z
   .object({
@@ -200,61 +198,20 @@ export const LEGACY_TOOL_NAME = 'code-reasoning';
 
 export const MAP_THINK_DO_TOOL: Tool = {
   name: MAP_THINK_DO_TOOL_NAME,
-  description: `🗺️ Map. Think. Do. - Structured cognitive reasoning for complex problem-solving.
-
-This tool helps you MAP problems, THINK through solutions, and DO what needs to be done through
-structured reasoning with multiple cognitive perspectives, persisted state, and heuristic cognitive metadata.
+  description: `Record a reasoning step and suggest a next check using persisted state and heuristic cognitive metadata.
+Thoughts are saved locally. Omit sensitive information. Use is_revision with revises_thought to correct
+an earlier step, or branch_from_thought with branch_id to explore an alternative. Set next_thought_needed
+to false to finish. The next ordinary step starts a new session.
 
 For debugging, end the thought with one test per line. Include a nearby passing case.
-Use non-sensitive examples like these.
 (8, 8) expected false, got true
 (8, 7) expected true, got true
 
-📍 MAP - Understand the Problem:
-- Break down complex problems into manageable parts
-- Identify constraints, dependencies, and unknowns
-- Establish context and gather relevant information
-
-🧠 THINK - Reason Through Solutions:
-- Apply multiple cognitive perspectives to the problem
-- Detect and correct cognitive biases in reasoning
-- Generate insights and identify breakthrough opportunities
-- Reuse persisted context and historical patterns when available
-
-✅ DO - Execute with Confidence:
-- Synthesize reasoning into actionable steps
-- Track progress through structured thought sequences
-- Revise and branch when new insights emerge
-
-🎭 COGNITIVE PERSPECTIVES:
-- 🎯 Strategist: Long-term planning and high-level thinking
-- ⚙️ Engineer: Technical implementation and systematic analysis  
-- 🔍 Skeptic: Critical evaluation and assumption challenging
-- 🎨 Creative: Innovative solutions and lateral thinking
-- 📊 Analyst: Data-driven insights and pattern recognition
-- 🧐 Philosopher: Ethical considerations and deeper meaning
-- 🛠️ Pragmatist: Practical solutions and real-world constraints
-- 🔗 Synthesizer: Integration and holistic understanding
-
-📋 PARAMETERS:
-- thought: Your current reasoning step
-- thought_number: Current number in sequence
-- total_thoughts: Estimated final count (adjust as needed)
-- next_thought_needed: Set to FALSE when reasoning is complete. The next step starts a fresh session unless it explicitly branches or revises.
-- branch_from_thought + branch_id: Explore alternatives (🌿)
-- is_revision + revises_thought: Revise earlier reasoning (🔄)
-
-📊 OUTPUTS:
-- cognitive_insights: Detected patterns and breakthroughs
-- cognitive_interventions: Applied reasoning strategies with bounded activation context for why they fired now
-- hypothesis_ledger: Active working hypotheses with support, contradiction, next validation steps, and bounded confidence-change explanations
-- reasoning_mode: Current grounded reasoning posture (exploration, validation, revision, branching, convergence)
-- recent_mode_shifts: Bounded history of recent mode transitions and why they occurred
-- action_ranking: Structured next actions with primary, fallback, and do-not-do-yet guidance
-- detected_biases: Cognitive biases found in reasoning
-- ai_recommendations: Suggested next steps
-- metacognitive_awareness: Heuristic self-reflection score (0-1)
-- breakthrough_likelihood: Heuristic novelty potential score (0-1)`,
+Read action_ranking for the suggested check, rationale, alternatives and any proposed test inputs.
+The server compares reported results and does not run your tests. Verify suggestions independently.
+hypothesis_ledger tracks candidate explanations. reasoning_mode and recent_mode_shifts describe the sequence.
+cognitive_interventions contains optional tradeoff prompts with activation context. detected_biases
+lists possible wording patterns. Use session_id to report the outcome after testing.`,
   inputSchema: THOUGHT_DATA_JSON_SCHEMA as any, // SDK expects unknown JSON schema shape
   annotations: {
     title: 'Map. Think. Do.',
@@ -578,16 +535,16 @@ class CodeReasoningServer {
       config: {
         max_concurrent_interventions: 5,
         intervention_cooldown_ms: 500,
-        adaptive_plugin_selection: true,
+        adaptive_plugin_selection: false,
         learning_rate: 0.15,
         memory_integration_enabled: true,
         pattern_recognition_threshold: 0.6,
-        adaptive_learning_enabled: true,
-        emergence_detection_enabled: true,
+        adaptive_learning_enabled: false,
+        emergence_detection_enabled: false,
         breakthrough_detection_sensitivity: 0.75,
-        insight_cultivation_enabled: true,
+        insight_cultivation_enabled: false,
         performance_monitoring_enabled: true,
-        self_optimization_enabled: true,
+        self_optimization_enabled: false,
         cognitive_load_balancing: true,
       },
     });
@@ -648,22 +605,10 @@ class CodeReasoningServer {
 
   private buildSuccess(
     t: ValidatedThoughtData,
-    cognitiveResult?: {
-      interventions: any[];
-      insights: any[];
-      cognitiveState: any;
-      recommendations: string[];
-      actionRanking: ActionRanking;
-    },
-    biasDetections?: Array<{
-      bias_id: string;
-      bias_name: string;
-      confidence: number;
-      evidence: string[];
-      suggested_corrections: string[];
-      severity: 'low' | 'medium' | 'high';
-    }>
+    cognitiveResult: Awaited<ReturnType<CognitiveOrchestrator['processThought']>>,
+    biasDetections: BiasDetectionResult[]
   ): ServerResult {
+    const { cognitiveState, interventions, recommendations, actionRanking } = cognitiveResult;
     // Get recommended external tools if MCP manager is available
     let recommendedTools: Array<{ name: string; source: string; score: number }> = [];
     try {
@@ -682,31 +627,40 @@ class CodeReasoningServer {
       next_thought_needed: t.next_thought_needed,
       branches: Array.from(this.branches.keys()),
       thought_history_length: this.thoughtHistory.length,
-      // Cognitive insights and recommendations
-      cognitive_insights: cognitiveResult?.insights || [],
-      cognitive_interventions: cognitiveResult?.interventions || [],
-      cognitive_state: cognitiveResult?.cognitiveState || {},
-      hypothesis_ledger: cognitiveResult?.cognitiveState?.hypothesis_ledger || [],
-      reasoning_mode: cognitiveResult?.cognitiveState?.reasoning_mode || 'exploration',
-      recent_mode_shifts: cognitiveResult?.cognitiveState?.recent_mode_shifts || [],
-      action_ranking: cognitiveResult?.actionRanking || null,
-      ai_recommendations: cognitiveResult?.recommendations || [],
-      // REAL Bias Detection Results
-      detected_biases:
-        biasDetections?.map(b => ({
+      // Project the public fields explicitly. Internal routing weights and
+      // plugin narratives are neither measurements nor independent evidence.
+      cognitive_state: { thought_count: cognitiveState.thought_count },
+      cognitive_interventions: interventions.map(({ type, metadata }) => ({
+        type,
+        metadata: {
+          plugin_id: metadata.plugin_id,
+          activation_context: metadata.activation_context && {
+            reason: metadata.activation_context.reason,
+          },
+          decision_focus: metadata.decision_focus,
+        },
+      })),
+      hypothesis_ledger: cognitiveState.hypothesis_ledger.map(entry => ({
+        id: entry.id,
+        statement: entry.statement,
+        status: entry.status,
+        supporting_evidence: entry.supporting_evidence,
+        contradicting_evidence: entry.contradicting_evidence,
+        next_validation_step: entry.next_validation_step,
+        last_updated_thought: entry.last_updated_thought,
+      })),
+      reasoning_mode: cognitiveState.reasoning_mode,
+      recent_mode_shifts: cognitiveState.recent_mode_shifts,
+      action_ranking: actionRanking,
+      ai_recommendations: recommendations,
+      detected_biases: biasDetections
+        .filter(b => b.evidence.length > 0)
+        .map(b => ({
           bias: b.bias_name,
-          confidence: b.confidence,
-          severity: b.severity,
+          evidence: b.evidence,
           corrections: b.suggested_corrections,
-        })) || [],
-      // External tool recommendations from MCP
-      recommended_external_tools: recommendedTools,
-      // Heuristic cognitive state indicators
-      metacognitive_awareness: cognitiveResult?.cognitiveState?.metacognitive_awareness || 0,
-      creative_pressure: cognitiveResult?.cognitiveState?.creative_pressure || 0,
-      breakthrough_likelihood: cognitiveResult?.cognitiveState?.breakthrough_likelihood || 0,
-      cognitive_flexibility: cognitiveResult?.cognitiveState?.cognitive_flexibility || 0,
-      insight_potential: cognitiveResult?.cognitiveState?.insight_potential || 0,
+        })),
+      recommended_external_tools: recommendedTools.map(({ name, source }) => ({ name, source })),
     } as const;
 
     return { content: [{ type: 'text', text: JSON.stringify(payload, null, 2) }], isError: false };
@@ -805,9 +759,7 @@ class CodeReasoningServer {
         await this.startNextSession();
       }
 
-      // 🔍 REAL Bias Detection - analyze thought for cognitive biases
       const biasDetections = await this.biasDetector.detectBiases(data.thought, {
-        confidence: this.estimateInitialConfidence(data),
         thought_number: data.thought_number,
         total_thoughts: data.total_thoughts,
         domain: this.inferDomain(data),
@@ -816,25 +768,12 @@ class CodeReasoningServer {
           .map(t => t.thought),
       });
 
-      // Log detected biases
-      if (biasDetections.length > 0) {
-        console.error(
-          '⚠️ Cognitive biases detected:',
-          biasDetections.map(b => ({
-            bias: b.bias_name,
-            confidence: b.confidence.toFixed(2),
-            severity: b.severity,
-          }))
-        );
-      }
-
       const cognitiveResult = await this.cognitiveOrchestrator.processThought(data, {
         id: this.currentSessionId,
         objective: this.inferObjective(data),
         domain: this.inferDomain(data),
         start_time: this.sessionStartedAt,
         goal_achieved: false,
-        confidence_level: 0.5,
         total_thoughts: data.total_thoughts,
         revision_count: this.revisionCount,
         branch_count: this.branches.size,
@@ -879,7 +818,7 @@ class CodeReasoningServer {
       // Persist the session row so the sessions table is the single source of
       // truth for session-level data (and the outcomes->sessions FK is satisfied
       // natively). Best-effort — runs after stats so counts are current.
-      await this.persistCurrentSession(data, cognitiveResult);
+      await this.persistCurrentSession(data);
 
       if (this.cfg.debug) {
         console.error('Thought processed', {
@@ -917,8 +856,7 @@ class CodeReasoningServer {
   }
 
   /**
-   * Record outcome feedback for a prior reasoning session, closing the learning
-   * loop (confidence calibration, state calibration, pattern learning).
+   * Record outcome feedback for a prior reasoning session.
    */
   public processFeedback(input: unknown): Promise<ServerResult> {
     return this.serialize(() => this.handleFeedback(input));
@@ -928,8 +866,6 @@ class CodeReasoningServer {
     try {
       const data = validateFeedbackData(input);
 
-      // Persist the outcome to the durable SQLite store so it feeds confidence
-      // calibration (read back via getCalibratedConfidence) and learning patterns.
       const outcomePersisted = await this.recordOutcomeForSession(data);
 
       if (outcomePersisted && data.session_id === this.currentSessionId) {
@@ -1006,25 +942,17 @@ class CodeReasoningServer {
   /**
    * Upsert the current reasoning session so the sessions table is the single
    * source of truth for session-level data and the outcomes->sessions FK is
-   * satisfied natively. Server-owned fields (counts, confidence) are refreshed
-   * each thought; objective/domain/start_time are set once; any enrichment on an
-   * existing row is preserved by merging. Best-effort: logged, never throws.
+   * satisfied natively. Preserve any enrichment on an existing row.
    */
-  private async persistCurrentSession(
-    data: ValidatedThoughtData,
-    cognitiveResult: { cognitiveState: { confidence_trajectory: number[] } }
-  ): Promise<void> {
+  private async persistCurrentSession(data: ValidatedThoughtData): Promise<void> {
     try {
       const existing = await this.memoryStore.getSession(this.currentSessionId);
-      const trajectory = cognitiveResult.cognitiveState.confidence_trajectory;
-      const confidenceLevel = trajectory.length ? trajectory[trajectory.length - 1] : 0.5;
-
       const base: ReasoningSession = existing ?? {
         id: this.currentSessionId,
         start_time: this.sessionStartedAt,
         objective: this.inferObjective(data),
         goal_achieved: false,
-        confidence_level: confidenceLevel,
+        confidence_level: 0.5, // Required neutral default in the session schema.
         total_thoughts: 0,
         revision_count: 0,
         branch_count: 0,
@@ -1036,7 +964,6 @@ class CodeReasoningServer {
         start_time: existing?.start_time ?? this.sessionStartedAt,
         objective: existing?.objective ?? this.inferObjective(data),
         domain: existing?.domain ?? this.inferDomain(data),
-        confidence_level: confidenceLevel,
         total_thoughts: this.thoughtHistory.length,
         revision_count: this.revisionCount,
         branch_count: this.branches.size,
@@ -1110,43 +1037,6 @@ class CodeReasoningServer {
       return 'data_management';
     }
     return 'general';
-  }
-
-  /**
-   * Estimate initial confidence based on thought content
-   * Uses REAL calibration from SQLiteStore historical data
-   */
-  private estimateInitialConfidence(data: ValidatedThoughtData): number {
-    const thought = data.thought.toLowerCase();
-    let rawConfidence = 0.5;
-
-    // High confidence indicators
-    if (thought.includes('definitely') || thought.includes('certainly')) rawConfidence += 0.3;
-    if (thought.includes('clearly') || thought.includes('obviously')) rawConfidence += 0.2;
-    if (thought.includes('confident') || thought.includes('sure')) rawConfidence += 0.2;
-
-    // Low confidence indicators
-    if (thought.includes('maybe') || thought.includes('perhaps')) rawConfidence -= 0.2;
-    if (thought.includes('uncertain') || thought.includes('unsure')) rawConfidence -= 0.3;
-    if (thought.includes('might') || thought.includes('could be')) rawConfidence -= 0.1;
-
-    // Revision indicates some uncertainty
-    if (data.is_revision) rawConfidence -= 0.1;
-
-    // Clamp raw confidence
-    rawConfidence = Math.min(1, Math.max(0, rawConfidence));
-
-    // Apply REAL calibration from SQLiteStore based on historical accuracy
-    const domain = this.inferDomain(data);
-    const calibratedConfidence = this.memoryStore.getCalibratedConfidence(rawConfidence, domain);
-
-    console.error('📊 Confidence calibration:', {
-      raw: rawConfidence.toFixed(2),
-      calibrated: calibratedConfidence.toFixed(2),
-      domain,
-    });
-
-    return calibratedConfidence;
   }
 
   /**
