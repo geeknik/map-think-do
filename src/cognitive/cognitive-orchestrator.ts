@@ -797,14 +797,6 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
 
     recommendations.push(`Primary next action: ${actionRanking.primary.action}`);
 
-    if (recommendations.length === 0) {
-      recommendations.push(
-        thoughtData.next_thought_needed
-          ? 'Continue with the next thought by testing the strongest remaining assumption'
-          : 'Summarize the decision, supporting evidence, and immediate next action'
-      );
-    }
-
     return this.dedupeRecommendations(recommendations).slice(0, 5);
   }
 
@@ -887,7 +879,6 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
     }
   }
 
-  // Placeholder methods for memory and learning integration
   private async getThoughtHistory(): Promise<StoredThought[]> {
     if (!this.memoryStore) return [];
 

@@ -941,8 +941,7 @@ class CodeReasoningServer {
         return false;
       }
 
-      // The outcomes table references sessions(id), but the server persists
-      // thoughts without a session row — backfill it so the FK is satisfied.
+      // Backfill a missing session before inserting a linked outcome.
       await this.ensureSessionPersisted(data.session_id, latest);
 
       this.memoryStore.recordOutcome({
@@ -964,11 +963,6 @@ class CodeReasoningServer {
     }
   }
 
-  /**
-   * Ensure a session row exists for the given id (the outcomes table has a
-   * foreign key to sessions). Creates a minimal row from the latest thought if
-   * absent; never overwrites an existing session.
-   */
   /**
    * Upsert the current reasoning session so the sessions table is the single
    * source of truth for session-level data and the outcomes->sessions FK is
