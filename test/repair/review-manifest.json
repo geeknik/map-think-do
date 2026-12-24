@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "run": "review-v1",
+  "output": "review-v1",
+  "source_commit": "572875e835db46362e0475ccfe17246ae1e7679b",
+  "hypothesis": "H3: One review with MCP boundary advice leaves more passing patches fully correct than one unaided review.",
+  "falsifier": "Assisted final correct count no higher than plain. Report fixes and regressions separately, no speed or significance claim.",
+  "scope": "All 39 public passes of repair-v2, including repeats. Development tasks inspected before the review. Review sees the specification, parameters, expression and visible results only.",
+  "scoring": "Alternate which review runs first by source order, plain first. KEEP, invalid or visibly failing submissions retain the original. Otherwise accept the revision. Compare final strict equality on the full domain against the original and the paired control.",
+  "model": "prism-ml/Ternary-Bonsai-2.5-27B-mlx-2bit",
+  "engine": "omlx",
+  "runtime": "0.12.0",
+  "app": "0.4.32 build 3",
+  "contextLength": 16384,
+  "reasoning": "off",
+  "seed": null,
+  "sampling": "LM Studio defaults",
+  "node": "v26.14.0",
+  "sources": {
+    "run.js": "752b103496b63a049dc8b7e7ebaeb742377bb27ca8c5f57d15ec144bd8479cf9",
+    "review.js": "05d7aac3127cbca72d17f8f2138eeef9f8cc6df2b0cb752621756283a211f59f",
+    "cases.js": "522373b300eebae79fc60035f83733cf6c5f68362ab0e062c93464886d3fc8c1",
+    "manifest.json": "d4f5b08bf47a6677020e0e3a2e843e31a6ea91d0f30dad1f6df1e11b7e9767e8",
+    "results.json": "11a7db5d7038aa7acacb613ad5c22b3e521102827bec5d64af7b02e64ed53710"
+  },
+  "packageLockSha256": "ee2adb30f708ee8c6cc6e8ff99f33448cb214f9e8cc1cafdc8a129b9a7f12d79",
+  "serverJsTreeSha256": "5d5beea22790d837de5102889dbd196552c0dec1d22518b3e8a3f763e1f47901",
+  "cliSha256": "643005612f21a9121e6d649cbf02d84629e2e6b22d78d5a352c03bd62d5302b4",
+  "typescript": "5.8.3",
+  "publicAndTotalInputs": {
+    "pages": [2, 192],
+    "wrap": [2, 714],
+    "overlap": [2, 441],
+    "quiet": [2, 3456],
+    "shipping": [3, 60],
+    "year": [2, 801],
+    "tiles": [2, 510],
+    "round": [3, 301],
+    "weekdays": [3, 301],
+    "quota": [2, 672],
+    "median": [2, 343],
+    "multiples": [2, 612]
+  },
+  "sourceIndices": [
+    0, 1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31,
+    32, 33, 34, 35, 36, 37, 39, 42, 43, 44, 45, 46, 47
+  ],
+  "arms": ["plain", "assisted"],
+  "attempts": 1,
+  "budget": {
+    "workers": 1,
+    "wallSeconds": 1800,
+    "cpuSecondsPerProcess": 240,
+    "runnerHeapMiB": 384,
+    "fileKiB": 8192,
+    "chatSeconds": 60,
+    "chatOutputBytes": 65536,
+    "retries": 0
+  },
+  "evidence": "review-results.json records zero-based source indices, user prompt hashes, answers (null if invalid), decisions, full-domain errors, elapsed time and runner-only CPU and peak RSS. No resuming."
+}
