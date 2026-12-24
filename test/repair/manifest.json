@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "run": "repair-v1",
+  "output": "repair-v1",
+  "source_commit": "7b888b356f6dfdee8c9ff975b2ccf2e02e006b78",
+  "hypothesis": "H1: Appending map-think-do recommendations increases fully repaired trials.",
+  "falsifier": "Assisted solves no more trials than plain. Descriptive comparison, no significance or speed claim.",
+  "scope": "One local model, restricted JS return expressions. Every case runs twice per arm in alternating order.",
+  "scoring": "First public pass or third submission is final. Strict equality on every public and withheld input. Invalid answers consume an attempt. Duplicate tests ignore spaces and include the starting expression.",
+  "model": "prism-ml/Ternary-Bonsai-2.5-27B-mlx-2bit",
+  "engine": "omlx",
+  "contextLength": 16384,
+  "reasoning": "off",
+  "seed": null,
+  "sampling": "LM Studio defaults",
+  "node": "v26.14.0",
+  "sources": {
+    "run.js": "4b30368a320f0f04e497d41093e83575bdf3e3985e18513246e2185d3e142513",
+    "cases.js": "522373b300eebae79fc60035f83733cf6c5f68362ab0e062c93464886d3fc8c1"
+  },
+  "packageLockSha256": "ee2adb30f708ee8c6cc6e8ff99f33448cb214f9e8cc1cafdc8a129b9a7f12d79",
+  "serverJsTreeSha256": "31855cc61b87e77949a30011317368d2a10b9e53d7f9df5a07db279f6a62a5a1",
+  "cliSha256": "7d4a15b89adf5ca9f0d37ff2a4e3cc2dfcfe80bfed9532dd08469329a4bb39ee",
+  "typescript": "5.8.3",
+  "publicAndTotalInputs": {
+    "pages": [2, 192],
+    "wrap": [2, 714],
+    "overlap": [2, 441],
+    "quiet": [2, 3456],
+    "shipping": [3, 60],
+    "year": [2, 801],
+    "tiles": [2, 510],
+    "round": [3, 301],
+    "weekdays": [3, 301],
+    "quota": [2, 672],
+    "median": [2, 343],
+    "multiples": [2, 612]
+  },
+  "rounds": 2,
+  "arms": ["plain", "assisted"],
+  "attempts": 3,
+  "budget": {
+    "workers": 1,
+    "wallSeconds": 900,
+    "cpuSecondsPerProcess": 240,
+    "runnerHeapMiB": 384,
+    "fileKiB": 8192,
+    "chatSeconds": 60,
+    "chatOutputBytes": 65536,
+    "retries": 0
+  },
+  "evidence": "results.json includes all submitted expressions (null for rejected output), full-domain errors, attempt and tool counts, wall time and runner-only CPU and cumulative peak RSS. Unfinished runs cannot be resumed."
+}
