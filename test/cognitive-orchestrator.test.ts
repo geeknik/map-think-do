@@ -1176,6 +1176,32 @@ async function testRepeatedReasoningDetectionHandlesParaphrases(): Promise<void>
   console.log('  ✓ Repeated reasoning detection handles paraphrases');
 }
 
+async function testRepeatDetectionRespectsNewDetails(): Promise<void> {
+  const cases = [
+    ['Run the import with 2 workers', 'Run the import with 8 workers'],
+    ['The queue is draining normally', 'The queue is not draining normally'],
+    ['Try the export with compression', 'Try the export without compression'],
+    ['Measure the render time', 'Measure the render time under heavy load'],
+  ];
+  for (const [first, changed] of cases) {
+    const orchestrator = await createTestCognitiveOrchestrator();
+    try {
+      await orchestrator.processThought(createMockThought({ thought: first }));
+      for (const thought_number of [2, 3]) {
+        const result = await orchestrator.processThought(
+          createMockThought({ thought: changed, thought_number })
+        );
+        const warned = result.recommendations.some(line =>
+          line.includes('highly similar to a recent step')
+        );
+        assert.strictEqual(warned, thought_number === 3, 'Only the unchanged retry should warn');
+      }
+    } finally {
+      await orchestrator.dispose();
+    }
+  }
+}
+
 // ============================================================================
 // Plugin Add/Remove Tests
 // ============================================================================
@@ -1345,6 +1371,10 @@ const tests = [
   {
     name: 'Repeated reasoning detection handles paraphrases',
     fn: testRepeatedReasoningDetectionHandlesParaphrases,
+  },
+  {
+    name: 'Repeat detection respects new details',
+    fn: testRepeatDetectionRespectsNewDetails,
   },
 
   // Plugin Management

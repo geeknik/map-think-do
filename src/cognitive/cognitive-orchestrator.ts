@@ -919,12 +919,37 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
       }
 
       const similarity = this.calculateThoughtSimilarity(normalizedCurrent, normalizedPrevious);
+      if (similarity < 0.5 || this.hasNewDetails(thought, previous.thought)) {
+        continue;
+      }
       if (!strongestMatch || similarity > strongestMatch.similarity) {
         strongestMatch = { previousThought: previous.thought, similarity };
       }
     }
 
-    return strongestMatch && strongestMatch.similarity >= 0.5 ? strongestMatch : null;
+    return strongestMatch;
+  }
+
+  // Similar wording can describe a new experiment. Keep these exclusions local
+  // to repeat warnings so a changed result can still match its hypothesis.
+  private hasNewDetails(current: string, previous: string): boolean {
+    const numbers = (text: string) => text.match(/[+-]?\d+(?:\.\d+)?%?/g)?.join(' ');
+    const negation = /\b(?:no|not|never|without|cannot)\b|n['’]t\b/i;
+    if (
+      numbers(current) !== numbers(previous) ||
+      negation.test(current) !== negation.test(previous)
+    ) {
+      return true;
+    }
+
+    // An extended test description can contain the entire original proposal.
+    const before = this.getSignificantTokens(this.normalizeThought(previous));
+    const after = this.getSignificantTokens(this.normalizeThought(current));
+    return (
+      before.size > 0 &&
+      after.size >= before.size + 2 &&
+      [...before].every(token => after.has(token))
+    );
   }
 
   private normalizeThought(thought: string): string {
