@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "run": "repair-v1",
-  "output": "repair-v1",
-  "source_commit": "7b888b356f6dfdee8c9ff975b2ccf2e02e006b78",
-  "hypothesis": "H1: Appending map-think-do recommendations increases fully repaired trials.",
+  "run": "repair-v2",
+  "output": "repair-v2",
+  "source_commit": "4b3e990fd55d4de00fb28f9f76b11d630803999a",
+  "hypothesis": "H2: Advice focused on reported test mismatches increases fully repaired trials over the concurrent plain control.",
   "falsifier": "Assisted solves no more trials than plain. Descriptive comparison, no significance or speed claim.",
-  "scope": "One local model, restricted JS return expressions. Every case runs twice per arm in alternating order.",
+  "scope": "Development tasks previously inspected. One local model, restricted JS return expressions. Every case runs twice per arm in alternating order.",
   "scoring": "First public pass or third submission is final. Strict equality on every public and withheld input. Invalid answers consume an attempt. Duplicate tests ignore spaces and include the starting expression.",
   "model": "prism-ml/Ternary-Bonsai-2.5-27B-mlx-2bit",
   "engine": "omlx",
@@ -19,7 +19,7 @@
     "cases.js": "522373b300eebae79fc60035f83733cf6c5f68362ab0e062c93464886d3fc8c1"
   },
   "packageLockSha256": "ee2adb30f708ee8c6cc6e8ff99f33448cb214f9e8cc1cafdc8a129b9a7f12d79",
-  "serverJsTreeSha256": "31855cc61b87e77949a30011317368d2a10b9e53d7f9df5a07db279f6a62a5a1",
+  "serverJsTreeSha256": "0bc288d64423596b8ee141b2d77cbe4ecb30aea2f6f9313db8d199ffb0c80983",
   "cliSha256": "7d4a15b89adf5ca9f0d37ff2a4e3cc2dfcfe80bfed9532dd08469329a4bb39ee",
   "typescript": "5.8.3",
   "publicAndTotalInputs": {
