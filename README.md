@@ -29,22 +29,43 @@ In the new run, the server identified a failing check and suggested what to exam
 
 In 13 pairs both patches worked, and in 6 neither worked. The model succeeded only with advice in 2 pairs and only without it in 3. Compare each run with its own control. The tasks informed development, and the model used unseeded sampling. These small differences cannot establish whether an agent choosing when to call the server will fix more bugs in a real project.
 
+### Does another review catch bugs after the examples pass?
+
+**Both reviews finished at 34/39.** We took all 39 patches that passed visible tests in the second run and asked Bonsai to review each twice, once on its own and once with [MCP suggestions for missing boundary checks](#output-shape). Before review, 31 passed every test.
+
+| Outcome                          | Plain review | Review with MCP |
+| -------------------------------- | -----------: | --------------: |
+| Flawed patches fixed             |          3/8 |             3/8 |
+| Correct patches broken           |         0/31 |            0/31 |
+| Invalid or visibly failing edits |            1 |               4 |
+| Model calls                      |           39 |              39 |
+| MCP tool calls                   |            0 |              39 |
+
+Both reviews fixed pagination and one shipping patch. Only the assisted review fixed empty bookings, and only the plain review fixed wrapping a carousel index. Four patches still failed in both conditions. The extra MCP calls produced no net gain in fully correct patches on this sample.
+
 <details>
 <summary>Inspect the patches, replay the scores or run your own comparison</summary>
 
-See the [tasks and reference functions](./test/repair/cases.js), [runner](./test/repair/run.js), [new settings](./test/repair/manifest.json) and [new results](./test/repair/results.json). The [original settings](./test/repair/baseline/manifest.json) and [original results](./test/repair/baseline/results.json) use the same tasks and scoring code. Run these commands from the current checkout to replay the new patches without a model or API key. Use commit `289d255` for the original replay.
+The [repair runner](./test/repair/run.js) grades each expression against the [tasks and reference functions](./test/repair/cases.js). Use commit `289d255` for the [original settings](./test/repair/baseline/manifest.json) and [results](./test/repair/baseline/results.json), or `db15bdd` for the [test failure settings](./test/repair/manifest.json) and [results](./test/repair/results.json). The current checkout can also rescore the latter with the shared evaluator, without a model or API key.
+
+The [review runner](./test/repair/review.js) uses 39 saved submissions across 11 tasks, including repeats (36 distinct task and expression pairs ignoring spaces). Both conditions see the specification, arguments, patch and visible results. Only the assisted review receives the server's advice. The order alternates. A `KEEP` response, invalid expression or failed visible check leaves the original patch in place. The [review settings](./test/repair/review-manifest.json) pin the inputs. Replay checks the prompt hashes and rescores the [saved answers](./test/repair/review-results.json) against every test.
 
 ```bash
 npm ci
 node test/repair/run.js --smoke
 node test/repair/run.js --verify
+node test/repair/review.js --smoke
+node test/repair/review.js --verify
 ```
 
 For a fresh comparison, load a local model in LM Studio and replace `MODEL_ID` with its identifier from `lms ps`. Results go to stdout. The published run used Node 26.14.0 and Ternary Bonsai 27B (2-bit MLX) with a 16,384-token context, reasoning off and default sampling. New generations can vary.
 
 ```bash
 node test/repair/run.js --model MODEL_ID
+node test/repair/review.js --model MODEL_ID
 ```
+
+The review command always starts from the published patches. The following rules apply to the initial repairs.
 
 - Each trial starts with a broken function, its specification and visible test results. Both conditions get up to three attempts. The first patch to pass the visible tests becomes final. Otherwise the last attempt counts. Across the 12 tasks, 27 inputs were visible and 8,376 were withheld.
 - Each attempt uses a fresh chat with the public history. In assisted trials the runner also sends that history to a fresh per-trial MCP session over stdio and appends the latest `ai_recommendations` to the prompt. The order reverses in round two.
@@ -182,6 +203,15 @@ The reasoning response includes the step number, total estimate, branch names, a
 These values are heuristics. Verify suggestions independently before acting on them. The project makes no claim of consciousness, sentience, or general intelligence.
 
 For debugging, end the step with a block of numeric or boolean test results, one per line. For example, `(2) expected 10, got 9` or a pair of lines reading `Expected: true` and `Received: false`. The server prioritizes the first mismatch in that final block and marks `action_ranking.primary.signals` with `test_mismatch`. A later passing block or a trailing summary clears that priority. Full stack traces and arbitrary string comparisons are outside this format.
+
+To ask for another check after the examples pass, keep `next_thought_needed` true and end the thought with two to 32 passing rows. Use the same number of integer arguments in each row, up to eight.
+
+```text
+(8, 4) expected 2, got 2
+(9, 4) expected 3, got 3
+```
+
+Here the server suggests checking zero items and equal arguments. Look for `test_coverage` in `action_ranking.primary.signals` and the suggested checks in `ai_recommendations`. The server only sees the examples you send. Check that each proposed input is valid and derive the expected output from the specification. For pagination that always shows at least one page, zero items need one page even though rounding up zero divided by four gives zero.
 
 ## Running and storage
 

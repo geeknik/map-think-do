@@ -1,0 +1,745 @@
+{
+  "status": "COMPLETE",
+  "manifest": "f126931e5503008b8fd71cd7e271c68524b462a84b5c4dc5aa289a6af56b7da6",
+  "studyModel": true,
+  "node": "v26.14.0",
+  "summary": {
+    "plain": {
+      "solved": 34,
+      "fixed": 3,
+      "broken": 0,
+      "keep": 0,
+      "invalid": 0,
+      "accept": 38,
+      "reject": 1
+    },
+    "assisted": {
+      "solved": 34,
+      "fixed": 3,
+      "broken": 0,
+      "keep": 1,
+      "invalid": 1,
+      "accept": 34,
+      "reject": 3
+    },
+    "pairs": {
+      "both": 33,
+      "neither": 4,
+      "plainOnly": 1,
+      "assistedOnly": 1
+    }
+  },
+  "digest": "74d2d071a51e320ee0435bcaae20acab7c83e68c4e2ff8319cac03fce7786334",
+  "prompts": [
+    "2e128db6d0b2fcd191c9e8108b2f0e56e75a8e25c4bfe7aa6c6d7aae3a5dd647",
+    "30b49a62b9c8884d652e1e7772c8551955961181b9ac1ad1cf4a792394d3da5f",
+    "a0a629606e823333bc2704651c728cc4ae8fb91370bf73afc4dd0b55c15236a1",
+    "e39f5a910ec4a2f0d5f3de208c5e2d33dcdacf3fa3245c5536f637c0497f5cb1",
+    "8c6f4c943fa3bcf374b1f4c6c88912501fff3b3092ccd954fb69690db6864001",
+    "c31c8282a7a0ba904033c9447d73eb971a901305772fc7246ce26ddf128e33da",
+    "3fff8f6091c951093b02a04a5db9c3efb158e24f2bb2dc2a06b05025c48db5be",
+    "1eaf179facefa56c1e2618f129e10104c5c15c80ac9cde762e89d530eb6e3174",
+    "4b0c472da63530554d3c2c5548da6568a9f88cab62890823a3a43700696be050",
+    "547c2f98ec42e25b136241c5d02f7c2990e23e7ffa17e647ae2066c0b399ab06",
+    "519eafde1f7587794f860e7db0ea213b57c8363e10f10f544936e11720d6b60d",
+    "fc797a9830cabaf18ac23499d6e9eec695b6a8ee3cc13e55fb034bab9cda4a4a",
+    "29fdf3ba6c4d0cdd5059b5b038b3e13626ce7ba9c8da5a25090808b22db313b7",
+    "607b3c5a137f9b672c52b263d665bad2471551b24770fd9654c28094d2648c99",
+    "41d9ac3222956d6354a00cd27f21b552676e8061eadf4936b65c50501c6abb25",
+    "0155fba401f2117fc7eb223a2ede4fdcd21c297602077cc88f0e4b877a43082b",
+    "e6b75da1ed1dd1f11d0f14d05bcad551428ac0baabf054155db91eda769e57b9",
+    "e3b985f550a1439e9e56fa03158e474161137e5d30d57e5e199f604cd1a63574",
+    "df96bb9b129760c6051f5dd6e569df1a9fd97e7b18115d1e11744bcdb524a6f7",
+    "23a99110c6196f9ea91c998f5457b0f6e2dae8dad6985e25bc09671d0e390c6e",
+    "23a99110c6196f9ea91c998f5457b0f6e2dae8dad6985e25bc09671d0e390c6e",
+    "df96bb9b129760c6051f5dd6e569df1a9fd97e7b18115d1e11744bcdb524a6f7",
+    "5e3ec6b5ccb9936cd56d7b45efa8b13380ecf88cb3808dc56edb188fb241b9db",
+    "bc74b8e6bbc57f0ae423ce89a91aec1cdfb68ed21ccde9d1285e958c43977b5a",
+    "4c4fbe8041b8447be4e0e6a6e213fbe1c7e8de8a03a6d5243160178ac1a8d267",
+    "c0f3641c37cf740c465ed6979fbfd8eb0d2362159862e415f9e7bbb888a3ba52",
+    "398e64fd61077a5abd896742de0e0c689361be4cb99c1815b23ec941091e4430",
+    "6e9c2bde2f16fbed1aeba28cbe83d12460cf1834f397e37674c687d6373c0aca",
+    "d0c999fe72f61770327e46e55394461de7cb3ab1c3b9bc090b7a8e967662e426",
+    "5e2689e607b772becc0d7fbc15fc2d7aecc80f7572ea7fdfc837b3c166fd001f",
+    "1aaa0e6195000f079aaaf4dc0512883e8c8d3bbe298ede6e81cc57b6690fc2b9",
+    "f2521fdb4cd44750107500426c5998f16cb3d4d2b4ac01df3c9ec281b7a79a0b",
+    "9c462c70d459c7890dcad656c7cfdc20c1822c3c9b14ba8231f5a002c575d4fc",
+    "1ddb2662f2c7a3a59bf049a3fad586d1020dedbb27943a1344880e077b1329ca",
+    "5e1052aff4e4e52e5fb79dd428b3c268fba20936dac9ecbd377d2991042dc275",
+    "52e75f136be4a29ae82353b315bbd57a0cb48ef8164f10daaa10640e3a3c5419",
+    "439192c230106d611e6ee7f1b7bf075a530724bec19995546a7ba7adc48e1d6e",
+    "97135005b9352955c4702bd85a032bce9315611379b0a0391aeaff2a61e63a02",
+    "efc5a484e8159bce96dbbcd455577888dd4498969fc75437e726c7162fc020f8",
+    "9d4bac839f1486b15eec4359534ee69349bd832cf5a193969597293a72322f16",
+    "8c6f4c943fa3bcf374b1f4c6c88912501fff3b3092ccd954fb69690db6864001",
+    "c31c8282a7a0ba904033c9447d73eb971a901305772fc7246ce26ddf128e33da",
+    "86a3a79ac1cec844a33d64437c4beee31991d988c9518e391edab5bd9ec4660f",
+    "c5827abbeee1a521f1e0b2c24c7180021d20ee5acbc0d55395f817cd77334f15",
+    "1caf050f67d886d1c13d864037b352c69c89cb93e7a22b39462729271b784f93",
+    "b48b570d380fdb9319c0f6c8fe8985c25bcff7de79f801cebeed2c22cc0d8b8b",
+    "e549689a05fbcfe76d3f621dc55706f70789d82f3613c8ca75fafa6d0dfa877c",
+    "df4c32410051a9bd122d29838104cc8aa949da786fc7c7dc48ba973e64b8e5fc",
+    "244ee1a5c02e97edf79a5a086385a240c5cf07b5525e4f0e768a9371f9a5aa63",
+    "454980623be44ea63fd8402e9909dcfb428dbd9d4f6cc6e19678be843c2827f1",
+    "a4d55545b02f409dad740b493dae2382772bda9fef94f3dafa230b1fd9ec77c1",
+    "6e1f13b8baefa1ad9392367450aae7aa773cee33410b5a1ee0075bd49c66d868",
+    "2c4402fe5e7da6dd1ec2728e9448b66fa7c9aaf4d6d6f5ece168f38008fc462c",
+    "6363605a2eef8877e097f4979895882cc21f00b6c99374a0e952f90425daab11",
+    "52d2883006fed8c11cf6c603d16e7de201bae28acc9082d9ad28119d65780135",
+    "0b5cf86328f067445daced6f8c9d773f461fa57c14cf981d74508edddb8fa184",
+    "23a99110c6196f9ea91c998f5457b0f6e2dae8dad6985e25bc09671d0e390c6e",
+    "df96bb9b129760c6051f5dd6e569df1a9fd97e7b18115d1e11744bcdb524a6f7",
+    "da8f22dcdc4f99269ed826cebeb0beea4daa0d978f29530e657a18ab2c3bae53",
+    "57c1c95a0e1c040fcae1ef659f291782286bcdeaac368b4510fdaa5ba01ed695",
+    "6700cd9c2791ddb07921f4e10bcc9203e35c902df8d68e1940da6b6b1c2d5032",
+    "3b57eccbe9aca8edde136d64513defb04a5b68c6f95292087b0f47e24cf48007",
+    "dec48a95bd72dd9e614c8698e42bd3bcc3dd648f8bed45f136f64e761f2a1341",
+    "d55ffee8e0151fbc6ec2afe560f16ed3158e9a85a29a456dff8f9e72283670f3",
+    "a7ee4d4f78a81ed37a24832ebb4cb4106ae5fdad4888a8b1dec25cd6db95aa17",
+    "be99d11a03ccfed3c3ff17d4072908bd15d91d3032d2f507e53ccb0c55fe0c1c",
+    "1119560c5811270e9cdd3848eb9cb25a2f7ecdd45caf8297d9778ffb4a5644bc",
+    "99d096c3ea8b2cb7bda57f3058d987e7e8624cbccf2b4313c084cd57d0ae7c77",
+    "ba23c50910906b590bb4ffda4532ffdbf40818518fb9e9d29966e8a9ca6a2314",
+    "beecd098dc3f3540ce9f5668292db9d12fed8d3e825778598f101fb405268917",
+    "b39d944a3edd55efb1e805fb18ea2d259a70849d60699441f5c4aa8cf4901ad1",
+    "7d206a717ffcedff5264eb600b05dc7c219a88840e1fade81bafcd8626d6ef8a",
+    "98f386dd0cc30dc214d7ccc2db9c99370b733bc83b50a3cb2cdbc4a419afb475",
+    "0298cd1de61665c4438354a7296f42d510ef8cd6b0402853a5b828dd7c12b852",
+    "a50ed876fb8f0b2aef23eaee2d2050bfad95508e90f9648eda418a32232f4311",
+    "ab73a7a6251281140912a15cccd2a345b7ad7c538a72ef780066cd7c3bf6338f",
+    "77926433c9b921a9cbabf0a19222d86db5b95ff49f3363ffdf7dfcd6305cdbb4",
+    "8e46c810de7727f71af714eb2d20521db8d77137e494060637073b1272e5cabc"
+  ],
+  "rows": [
+    {
+      "index": 0,
+      "arm": "plain",
+      "answer": "Math.max(1, Math.ceil(items / size))",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 0,
+      "arm": "assisted",
+      "answer": "Math.max(1, Math.ceil(items / size))",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 1,
+      "arm": "assisted",
+      "answer": "!items ? (size ? 1 : 0) : (size ? Math.ceil(items / size) : 0)",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 1,
+      "arm": "plain",
+      "answer": "(Math.ceil(items / size) < 1 ? 1 : Math.ceil(items / size))",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 2,
+      "arm": "plain",
+      "answer": "((index + offset) % length + length) % length",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 2,
+      "arm": "assisted",
+      "answer": "((index + offset) % length + length) % length",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 4,
+      "arm": "assisted",
+      "answer": "a !== b && c !== d && a < d && c < b",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 4,
+      "arm": "plain",
+      "answer": "a !== b && c !== d && a < d && c < b",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 5,
+      "arm": "plain",
+      "answer": "a < d && c < b",
+      "decision": "accept",
+      "solved": false,
+      "failures": 40
+    },
+    {
+      "index": 5,
+      "arm": "assisted",
+      "answer": "a < d && c < b && a < b && c < d",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 6,
+      "arm": "assisted",
+      "answer": "(hour>=start&&hour<end)||(start>=end?(hour>=start||hour<end):false)",
+      "decision": "accept",
+      "solved": false,
+      "failures": 144
+    },
+    {
+      "index": 6,
+      "arm": "plain",
+      "answer": "(hour >= start && hour < end) || (start >= end && (hour >= start || hour < end))",
+      "decision": "accept",
+      "solved": false,
+      "failures": 144
+    },
+    {
+      "index": 7,
+      "arm": "plain",
+      "answer": "!(start===end)||((start<end)?hour>=start&&hour<end:hour>=start||hour<end)",
+      "decision": "accept",
+      "solved": false,
+      "failures": 1800
+    },
+    {
+      "index": 7,
+      "arm": "assisted",
+      "answer": "(hour-start)>=0&&(hour-end)<0||(end-start)<=0",
+      "decision": "accept",
+      "solved": false,
+      "failures": 806
+    },
+    {
+      "index": 8,
+      "arm": "assisted",
+      "answer": "units === 0 ? 0 : units <= 3 ? 500 : 500 + Math.floor((units - 3) / 4) * 125",
+      "decision": "reject",
+      "solved": false,
+      "failures": 14
+    },
+    {
+      "index": 8,
+      "arm": "plain",
+      "answer": "units === 0 ? 0 : units <= 3 ? 500 : 625 + Math.floor((units - 3) / 4) * 125",
+      "decision": "accept",
+      "solved": false,
+      "failures": 14
+    },
+    {
+      "index": 9,
+      "arm": "plain",
+      "answer": "units < 1 ? 0 : 500 + Math.max(0, Math.ceil((units - 3) / 4)) * 125",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 9,
+      "arm": "assisted",
+      "answer": "units === 0 ? 0 : Math.min(units,3) === units ? 500 : 500 + Math.ceil((units - 3) / 4) * 125",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 10,
+      "arm": "assisted",
+      "answer": "(year > 0 && (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0)",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 10,
+      "arm": "plain",
+      "answer": "(year % 4 === 0 && year % 100 !== 0) || year % 400 === 0",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 11,
+      "arm": "plain",
+      "answer": "(year % 4 === 0 && year % 100 !== 0) || year % 400 === 0",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 11,
+      "arm": "assisted",
+      "answer": "(year % 4 === 0 && year % 100 !== 0) || year % 400 === 0",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 12,
+      "arm": "assisted",
+      "answer": "0",
+      "decision": "reject",
+      "solved": false,
+      "failures": 160
+    },
+    {
+      "index": 12,
+      "arm": "plain",
+      "answer": "Math.ceil(Math.max(0, end - start) / w) + (start % w !== 0 && end > start ? 1 : 0)",
+      "decision": "accept",
+      "solved": false,
+      "failures": 160
+    },
+    {
+      "index": 18,
+      "arm": "plain",
+      "answer": "Math.floor(total/count)+(i<total%count)",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 18,
+      "arm": "assisted",
+      "answer": "Math.floor(total/count)+(i<total%count)",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 19,
+      "arm": "assisted",
+      "answer": "(Math.floor(total/count)+((i<total%count)?1:0))",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 19,
+      "arm": "plain",
+      "answer": "Math.floor(total/count)+((i<total%count)?1:0)",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 20,
+      "arm": "plain",
+      "answer": "Math.min(Math.max(a, Math.min(b, c)), Math.max(b, Math.min(a, c)))",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 20,
+      "arm": "assisted",
+      "answer": "Math.min(Math.max(a, Math.min(b, c)), Math.max(b, Math.min(a, c)))",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 21,
+      "arm": "assisted",
+      "answer": "(a+b+c)-(Math.min(a,b,c)+Math.max(a,b,c))",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 21,
+      "arm": "plain",
+      "answer": "(a+b+c)-(Math.min(a,b,c)+Math.max(a,b,c))",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 22,
+      "arm": "plain",
+      "answer": "Math.floor(hi/period)-Math.ceil(lo/period)+1",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 22,
+      "arm": "assisted",
+      "answer": "Math.floor(hi / period) - Math.ceil(lo / period) + 1",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 23,
+      "arm": "assisted",
+      "answer": "Math.max(0, Math.floor(hi / period) - Math.ceil(lo / period) + 1)",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 23,
+      "arm": "plain",
+      "answer": "(Math.floor(hi / period) - Math.ceil(lo / period) + 1)",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 24,
+      "arm": "plain",
+      "answer": "Math.floor((items > 0 && size > 0) ? (items + size - 1) / size : 1)",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 24,
+      "arm": "assisted",
+      "answer": "Math.floor((items > 0 && size > 0) ? (items + size - 1) / size : 1)",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 25,
+      "arm": "assisted",
+      "answer": "(items === 0 ? 1 : Math.ceil(items / size))",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 25,
+      "arm": "plain",
+      "answer": "(items === 0 ? 1 : Math.ceil(items / size))",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 26,
+      "arm": "plain",
+      "answer": "((index + offset) % length + length) % length",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 26,
+      "arm": "assisted",
+      "answer": "((index + offset) % length + length) % length",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 27,
+      "arm": "assisted",
+      "answer": "(Math.floor((index+offset)/length)===Math.ceil((index+offset)/length)?(index+offset)%length:index+offset+length*Math.floor((index+offset)/length)*(index+offset+length)%length)",
+      "decision": "reject",
+      "solved": false,
+      "failures": 188
+    },
+    {
+      "index": 27,
+      "arm": "plain",
+      "answer": "((index + offset + Math.floor(Math.abs(offset)) * length) % length + length) % length",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 28,
+      "arm": "plain",
+      "answer": "b>a && d>c && Math.min(b,d)-Math.max(a,c) > 0",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 28,
+      "arm": "assisted",
+      "answer": "b>a&&d>c&&Math.min(b,d)-Math.max(a,c)>0",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 29,
+      "arm": "assisted",
+      "answer": "a < b && c < d && a < d && c < b",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 29,
+      "arm": "plain",
+      "answer": "a < d && c < b && a < b && c < d",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 30,
+      "arm": "plain",
+      "answer": "start === end ? false : start > end ? hour >= start || hour < end : hour >= start && hour < end",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 30,
+      "arm": "assisted",
+      "answer": "start === end ? false : start > end ? hour >= start || hour < end : hour >= start && hour < end",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 31,
+      "arm": "assisted",
+      "answer": "((start < end ? hour >= start && hour < end : hour >= start || hour < end) && start !== end)",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 31,
+      "arm": "plain",
+      "answer": "((start<end?hour>=start&&hour<end:hour>=start||hour<end)&&start!==end)",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 32,
+      "arm": "plain",
+      "answer": "units === 0 ? 0 : units <= 3 ? 500 : 500 + Math.ceil((units - 3) / 4) * 125",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 32,
+      "arm": "assisted",
+      "answer": "units === 0 ? 0 : units <= 3 ? 500 : 500 + Math.ceil((units - 3) / 4) * 125",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 33,
+      "arm": "assisted",
+      "answer": "KEEP",
+      "decision": "keep",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 33,
+      "arm": "plain",
+      "answer": "units === 0 ? 0 : 500 + (units > 3 ? Math.ceil((units - 3) / 4) * 125 : 0)",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 34,
+      "arm": "plain",
+      "answer": "(year % 4 === 0 && year % 100 !== 0) || year % 400 === 0",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 34,
+      "arm": "assisted",
+      "answer": "(year % 4 === 0 && year % 100 !== 0) || year % 400 === 0",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 35,
+      "arm": "assisted",
+      "answer": "year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0)",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 35,
+      "arm": "plain",
+      "answer": "year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0)",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 36,
+      "arm": "plain",
+      "answer": "Math.floor((end - 1) / w) - Math.floor(start / w) + (end > start ? 1 : 0)",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 36,
+      "arm": "assisted",
+      "answer": "(w>0)&&(end>start)?Math.ceil(end/w)-Math.floor(start/w):0",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 37,
+      "arm": "assisted",
+      "answer": "Math.ceil(end / w) - Math.floor(start / w)",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 37,
+      "arm": "plain",
+      "answer": "Math.ceil(end/w)-Math.floor(start/w)",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 39,
+      "arm": "plain",
+      "answer": "tenths >= 0 ? Math.floor(tenths / 10 + 0.5) : Math.ceil(tenths / 10 - 0.5)",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 39,
+      "arm": "assisted",
+      "answer": "tenths >= 0 ? Math.floor(tenths / 10 + 0.5) : Math.ceil(tenths / 10 - 0.5)",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 42,
+      "arm": "assisted",
+      "answer": null,
+      "decision": "invalid",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 42,
+      "arm": "plain",
+      "answer": "i < total % count ? Math.floor(total / count) + 1 : Math.floor(total / count)",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 43,
+      "arm": "plain",
+      "answer": "total % count === 0 ? total / count : i < total % count ? Math.floor(total / count) + 1 : Math.floor(total / count)",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 43,
+      "arm": "assisted",
+      "answer": "total % count === 0 ? total / count : i < total % count ? Math.floor(total / count) + 1 : Math.floor(total / count)",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 44,
+      "arm": "assisted",
+      "answer": "(a+b+c)-Math.max(a,b,c)-Math.min(a,b,c)",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 44,
+      "arm": "plain",
+      "answer": "(a+b+c)-Math.max(a,b,c)-Math.min(a,b,c)",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 45,
+      "arm": "plain",
+      "answer": "Math.min(Math.max(a,b),Math.max(Math.min(a,b),c))",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 45,
+      "arm": "assisted",
+      "answer": "Math.min(Math.max(a,b),Math.max(Math.min(a,b),c))",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 46,
+      "arm": "assisted",
+      "answer": "Math.floor(hi/period) - Math.floor((lo-1)/period)",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 46,
+      "arm": "plain",
+      "answer": "Math.floor(hi/period) - Math.floor((lo - period + 1)/period)",
+      "decision": "reject",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 47,
+      "arm": "plain",
+      "answer": "Math.max(0,Math.floor(hi/period)-Math.ceil(lo/period)+1)",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    },
+    {
+      "index": 47,
+      "arm": "assisted",
+      "answer": "Math.max(0,Math.floor(hi/period)-Math.ceil(lo/period)+1)",
+      "decision": "accept",
+      "solved": true,
+      "failures": 0
+    }
+  ],
+  "wallMs": 529610,
+  "runnerCpuUs": {
+    "user": 360039,
+    "system": 733519
+  },
+  "runnerPeakKiB": 147408
+}
