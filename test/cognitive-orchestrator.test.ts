@@ -1006,6 +1006,53 @@ async function testRecommendationsReflectRevisionAndDeadlinePressure(): Promise<
   console.log('  ✓ Recommendations reflect revision and deadline pressure');
 }
 
+async function testAdviceUsesLatestTestResults(): Promise<void> {
+  const orchestrator = await createTestCognitiveOrchestrator();
+  const batch = '(private_label) expected 5, got 5\n(2) expected 10, got 9';
+  try {
+    const first = await orchestrator.processThought(createMockThought({ thought: batch }));
+    assert.ok(first.actionRanking.primary.signals.includes('test_mismatch'));
+    assert.match(first.actionRanking.primary.action, /check 2 of 2/i);
+    assert.match(first.recommendations[0], /boundaries/);
+    assert.ok(first.recommendations[0].includes(first.actionRanking.primary.action));
+    assert.doesNotMatch(first.recommendations.join(' '), /private_label/);
+
+    const retry = await orchestrator.processThought(
+      createMockThought({
+        thought_number: 2,
+        thought: batch + '\nRetry\nExpected: true\r\nReceived: false',
+      })
+    );
+    assert.match(retry.recommendations[0], /check 1 of 1/i);
+    assert.match(retry.recommendations[0], /condition/);
+    assert.doesNotMatch(retry.recommendations.join(' '), /Top hypothesis|converge/);
+
+    const mixed = await orchestrator.processThought(
+      createMockThought({
+        thought_number: 3,
+        thought: 'expected false, got 0\nexpected 12, got 4',
+      })
+    );
+    assert.match(mixed.recommendations[0], /check 1 of 2.*return type/i);
+
+    let step = 4;
+    for (const thought of [
+      batch + '\nRetry\n(2) expected 10, got 10',
+      'Expected: 1.0\nReceived: 1',
+      'I expected 3, got 2 quotes for the job',
+      'Expected: 5\nReceived: 2 trailing text',
+      'Expected: 42\nReceived: 40\nAll tests passed',
+    ]) {
+      const result = await orchestrator.processThought(
+        createMockThought({ thought_number: step++, total_thoughts: 9, thought })
+      );
+      assert.ok(!result.actionRanking.primary.signals.includes('test_mismatch'));
+    }
+  } finally {
+    await orchestrator.dispose();
+  }
+}
+
 async function testReasoningModeShiftsToValidation(): Promise<void> {
   const orchestrator = await createTestCognitiveOrchestrator({
     intervention_cooldown_ms: 0,
@@ -1351,6 +1398,10 @@ const tests = [
   {
     name: 'Recommendations reflect revision and deadline pressure',
     fn: testRecommendationsReflectRevisionAndDeadlinePressure,
+  },
+  {
+    name: 'Advice prioritizes the latest failing test results',
+    fn: testAdviceUsesLatestTestResults,
   },
   {
     name: 'Reasoning mode shifts to validation',

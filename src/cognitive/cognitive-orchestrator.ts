@@ -679,6 +679,10 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
     insights: CognitiveInsight[],
     actionRanking: ActionRanking
   ): Promise<string[]> {
+    if (actionRanking.primary.signals.includes('test_mismatch')) {
+      return [actionRanking.primary.action];
+    }
+
     const recommendations: string[] = [];
     const remainingThoughts = Math.max(0, thoughtData.total_thoughts - thoughtData.thought_number);
     const repeatedReasoning = this.findRepeatedReasoningSignal(context, thoughtData.thought);
@@ -1168,6 +1172,51 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
     return signals.slice(0, 4);
   }
 
+  // Only use the final contiguous block of scalar assertions. An old failure
+  // in a pasted transcript must not override a later passing run or resolution.
+  private rankTestFailure(thought: string, signals: string[]): RankedAction | undefined {
+    const lines = thought.trimEnd().split(/\r?\n/);
+    const row =
+      /^(?:[^()\n]{0,64}\([^()\n]{0,256}\)\s+)?expected:?\s+([^\s,]{1,32}),?\s+(?:got|received|actual):?\s+(\S{1,32})$/i;
+    const scalar = (value: string) => {
+      if (value === 'true' || value === 'false') return value === 'true';
+      if (/^-?\d+(?:\.\d+)?$/.test(value)) return Number(value);
+      return undefined;
+    };
+    let count = 0;
+    let failure: { offset: number; hint: string } | undefined;
+    for (let i = lines.length - 1; i >= 0; i--) {
+      let line = lines[i].trim();
+      if (i > 0 && /^(received|actual):/i.test(line)) {
+        line = lines[--i].trim() + ' ' + line;
+      }
+      const match = row.exec(line);
+      if (!match) break;
+      const expected = scalar(match[1]);
+      const actual = scalar(match[2]);
+      if (expected === undefined || actual === undefined) break;
+      if (expected !== actual) {
+        let hint =
+          'Trace the calculation from the inputs to the first incorrect intermediate value.';
+        if (typeof expected !== typeof actual) {
+          hint = 'Check the return type as well as the value.';
+        } else if (typeof expected === 'boolean') {
+          hint = 'Check which condition flips the result, including equality at the boundary.';
+        } else if (typeof actual === 'number' && Math.abs(expected - actual) === 1) {
+          hint = 'Check inclusive and exclusive boundaries and where rounding occurs.';
+        }
+        failure = { offset: count, hint };
+      }
+      count++;
+    }
+    if (!failure) return undefined;
+    return {
+      action: `Start with failing check ${count - failure.offset} of ${count}. ${failure.hint} Derive the simplest rule from the specification and verify it against every example and one extra edge case.`,
+      rationale: 'A concrete mismatch gives a reproducible starting point for the fix.',
+      signals: ['test_mismatch', ...signals.slice(0, 3)],
+    };
+  }
+
   private buildPrimaryAction(
     thoughtData: ValidatedThoughtData,
     context: CognitiveContext,
@@ -1184,6 +1233,9 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
     remainingThoughts: number,
     signals: string[]
   ): RankedAction {
+    const failure = this.rankTestFailure(thoughtData.thought, signals);
+    if (failure) return failure;
+
     if (topHypothesis) {
       const personalizedValidationAction = this.personalizeValidationAction(topHypothesis);
       return {
