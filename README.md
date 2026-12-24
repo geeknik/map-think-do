@@ -11,7 +11,35 @@ The server advertises two tools over stdio.
 
 The server still accepts `code-reasoning` as an alias for `map-think-do` from older clients. Only the two advertised names appear in `tools/list`.
 
-[Installation](#installation) · [Multi-file debugging](#multi-file-debugging-benchmark) · [Bug repair](#bug-repair-benchmark) · [Repeat detection](#benchmark-for-spotting-repeated-work)
+[Installation](#installation) · [Historical bugs](#historical-bug-benchmark) · [Multi-file debugging](#multi-file-debugging-benchmark) · [Bug repair](#bug-repair-benchmark) · [Repeat detection](#benchmark-for-spotting-repeated-work)
+
+## Historical bug benchmark
+
+**Ternary Bonsai 27B passed every check in 8 of 16 trials with MCP advice and 6 of 16 on its own.** We isolated eight decisions from five fixes in this repository. Each chat saw the old code excerpt, a behavioral requirement and two examples. The model had one attempt to write a replacement expression.
+
+| Outcome              | Plain | With MCP |
+| -------------------- | ----: | -------: |
+| Passed both examples |  8/16 |    11/16 |
+| Passed all checks    |  6/16 |     8/16 |
+| Rejected replies     |     2 |        0 |
+| Model calls          |    16 |       16 |
+| MCP calls            |     0 |       16 |
+
+Both approaches solved six paired trials and missed eight. Only assisted replies solved the other two.
+
+- For [prediction expiry](https://github.com/geeknik/map-think-do/commit/028ac4a1e8ec2fcd58893c4b67b7712105bf7358), the assisted expression kept only future predictions. The scorer rejected the plain reply.
+- For [date change notifications](https://github.com/geeknik/map-think-do/commit/1436715b7bfdbf4b6d2c3273394a364079a74669), the plain expression passed both examples but incorrectly reported a change when both dates were invalid. The assisted expression handled that case.
+
+**Neither gain repeated in round two.** These handpicked cases measure isolated logic in one project. They give little evidence about full repository repairs. The 16 MCP calls added 8.4 seconds in total on this machine, including a fresh server process for each call.
+
+<details>
+<summary>Check the historical sources and replay the scores</summary>
+
+The [cases](./test/history/cases.js) link each decision to a commit and reduce the relevant state to numbers and booleans. The [runner](./test/history/run.js) checks 2,197 inputs across the eight cases, including 2,181 withheld from the prompts. It interprets a restricted expression grammar. Invalid replies fail. Only the assisted chat receives `ai_recommendations` over stdio. Each case runs twice in opposite order with default unseeded sampling and reasoning off.
+
+After `npm ci`, use `node test/history/run.js --verify` to check the [frozen inputs](./test/history/manifest.json) and rescore the [saved replies](./test/history/results.json) using recorded advice, without a model. Rejected text is discarded. Run `node test/history/run.js --history` in a full Git clone to check the before and after excerpts, or `node test/history/run.js --smoke` to exercise the local server and scorer. For fresh chats, use `node test/history/run.js --model MODEL_ID` with the matching model, engine and context from the manifest.
+
+</details>
 
 ## Multi-file debugging benchmark
 
