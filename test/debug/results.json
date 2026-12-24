@@ -1,0 +1,1096 @@
+{
+  "status": "COMPLETE",
+  "manifest": "f2b72cd67390c72eee763e42131e2509d632debe62a5ab3d5f9dd24e0a6f5b01",
+  "studyModel": true,
+  "node": "v26.14.0",
+  "summary": {
+    "draft": {
+      "solved": 6,
+      "visible": 8,
+      "invalid": 3,
+      "discarded": 0,
+      "modelCalls": 20,
+      "toolCalls": 0
+    },
+    "plain": {
+      "solved": 11,
+      "visible": 13,
+      "invalid": 1,
+      "discarded": 0,
+      "modelCalls": 40,
+      "toolCalls": 0
+    },
+    "advised": {
+      "solved": 10,
+      "visible": 12,
+      "invalid": 5,
+      "discarded": 0,
+      "modelCalls": 40,
+      "toolCalls": 20
+    },
+    "selective": {
+      "solved": 11,
+      "visible": 13,
+      "invalid": 3,
+      "discarded": 0,
+      "modelCalls": 60,
+      "toolCalls": 8
+    },
+    "pairs": {
+      "both": 9,
+      "neither": 7,
+      "plainOnly": 2,
+      "selectiveOnly": 2
+    },
+    "invalidChoices": 0
+  },
+  "digest": "05638dc4e9dfb6ad0f15626453677b85efc464a379359f465a1dd75649970346",
+  "rows": [
+    {
+      "id": "checkout",
+      "round": 1,
+      "order": ["plain", "advised"],
+      "first": "discount: Math.floor(cents * pct / 100)\ntax: Math.floor(net * rate / 100 + 0.5)",
+      "draft": {
+        "pass": true,
+        "integration": 0,
+        "modules": {
+          "subtotal": 0,
+          "discount": 0,
+          "tax": 0
+        },
+        "solved": true,
+        "invalid": false
+      },
+      "choice": "SKIP",
+      "plainEdit": "tax: Math.round(net * rate / 100)",
+      "plain": {
+        "pass": true,
+        "integration": 0,
+        "modules": {
+          "subtotal": 0,
+          "discount": 0,
+          "tax": 0
+        },
+        "solved": true,
+        "invalid": false,
+        "discarded": false
+      },
+      "advice": "Before accepting the fix, check which of these cases the specification allows: zero for argument 1, equal values for arguments 1 and 2, equal values for arguments 2 and 3, equal values for arguments 3 and 4. Derive the expected result independently and compare it with the patch.",
+      "advisedEdit": null,
+      "advised": {
+        "pass": true,
+        "integration": 0,
+        "modules": {
+          "subtotal": 0,
+          "discount": 0,
+          "tax": 0
+        },
+        "solved": true,
+        "invalid": true,
+        "discarded": false
+      },
+      "ms": {
+        "first": 9480,
+        "choice": 5148,
+        "plainEdit": 6914,
+        "mcp": 2451,
+        "advisedEdit": 9748
+      }
+    },
+    {
+      "id": "notifications",
+      "round": 1,
+      "order": ["advised", "plain"],
+      "first": "due: created + seconds * 1000\nlive: now >= created && now < expires\nready: now === deadline",
+      "draft": {
+        "pass": true,
+        "integration": 50,
+        "modules": {
+          "due": 0,
+          "live": 0,
+          "ready": 15
+        },
+        "solved": false,
+        "invalid": false
+      },
+      "choice": "ASK",
+      "advice": "Before accepting the fix, check which of these cases the specification allows: zero for argument 1, equal values for arguments 1 and 2, equal values for arguments 2 and 3, equal values for arguments 3 and 4. Derive the expected result independently and compare it with the patch.",
+      "advisedEdit": "due: created + seconds * 1000\nlive: now >= created && now < expires\nready: now === deadline",
+      "advised": {
+        "pass": true,
+        "integration": 50,
+        "modules": {
+          "due": 0,
+          "live": 0,
+          "ready": 15
+        },
+        "solved": false,
+        "invalid": false,
+        "discarded": false
+      },
+      "plainEdit": "KEEP",
+      "plain": {
+        "pass": true,
+        "integration": 50,
+        "modules": {
+          "due": 0,
+          "live": 0,
+          "ready": 15
+        },
+        "solved": false,
+        "invalid": false,
+        "discarded": false
+      },
+      "ms": {
+        "first": 7665,
+        "choice": 5015,
+        "mcp": 817,
+        "advisedEdit": 7208,
+        "plainEdit": 4185
+      }
+    },
+    {
+      "id": "inventory",
+      "round": 1,
+      "order": ["plain", "advised"],
+      "first": "available: stock - holds < 0 ? 0 : stock - holds\npacks: free < 0 ? 0 : Math.floor(free / size)\nfulfill: requested > 0 && requested <= count",
+      "draft": {
+        "pass": true,
+        "integration": 0,
+        "modules": {
+          "available": 0,
+          "packs": 0,
+          "fulfill": 0
+        },
+        "solved": true,
+        "invalid": false
+      },
+      "choice": "SKIP",
+      "plainEdit": "KEEP",
+      "plain": {
+        "pass": true,
+        "integration": 0,
+        "modules": {
+          "available": 0,
+          "packs": 0,
+          "fulfill": 0
+        },
+        "solved": true,
+        "invalid": false,
+        "discarded": false
+      },
+      "advice": "Before accepting the fix, check which of these cases the specification allows: zero for argument 3, equal values for arguments 1 and 2, equal values for arguments 2 and 3, equal values for arguments 3 and 4. Derive the expected result independently and compare it with the patch.",
+      "advisedEdit": "available: (stock - holds) < 0 ? 0 : (stock - holds)\npacks: (free < 0) ? 0 : Math.floor(free / size)\nfulfill: (requested > 0) && (requested <= count)",
+      "advised": {
+        "pass": true,
+        "integration": 0,
+        "modules": {
+          "available": 0,
+          "packs": 0,
+          "fulfill": 0
+        },
+        "solved": true,
+        "invalid": false,
+        "discarded": false
+      },
+      "ms": {
+        "first": 7512,
+        "choice": 4648,
+        "plainEdit": 4119,
+        "mcp": 904,
+        "advisedEdit": 9695
+      }
+    },
+    {
+      "id": "uploads",
+      "round": 1,
+      "order": ["advised", "plain"],
+      "first": "offset: part * size\nremaining: Math.max(0, total - start)\npayload: Math.min(left, size)",
+      "draft": {
+        "pass": false,
+        "integration": 49,
+        "modules": {
+          "offset": 30,
+          "remaining": 0,
+          "payload": 0
+        },
+        "solved": false,
+        "invalid": false
+      },
+      "choice": "ASK",
+      "advice": "Start with failing check 1 of 3. Trace the calculation from the inputs to the first incorrect intermediate value. Derive the simplest rule from the specification and verify it against every example and one extra edge case.",
+      "advisedEdit": "offset: (part - 1) * size",
+      "advised": {
+        "pass": true,
+        "integration": 0,
+        "modules": {
+          "offset": 0,
+          "remaining": 0,
+          "payload": 0
+        },
+        "solved": true,
+        "invalid": false,
+        "discarded": false
+      },
+      "plainEdit": "offset: part * size\nremaining: Math.max(0, total - start)\npayload: Math.min(left, size)",
+      "plain": {
+        "pass": false,
+        "integration": 49,
+        "modules": {
+          "offset": 30,
+          "remaining": 0,
+          "payload": 0
+        },
+        "solved": false,
+        "invalid": false,
+        "discarded": false
+      },
+      "ms": {
+        "first": 6715,
+        "choice": 4186,
+        "mcp": 789,
+        "advisedEdit": 5149,
+        "plainEdit": 6139
+      }
+    },
+    {
+      "id": "metering",
+      "round": 1,
+      "order": ["plain", "advised"],
+      "first": "blocks: Math.ceil(bytes / 1024)\ncharge: Math.min(units * price, limit)",
+      "draft": {
+        "pass": true,
+        "integration": 0,
+        "modules": {
+          "excess": 0,
+          "blocks": 0,
+          "charge": 0
+        },
+        "solved": true,
+        "invalid": false
+      },
+      "choice": "SKIP",
+      "plainEdit": "excess: Math.max(0, bytes - included)\nblocks: Math.ceil(bytes / 1024)\ncharge: Math.min(units * price, limit)",
+      "plain": {
+        "pass": true,
+        "integration": 0,
+        "modules": {
+          "excess": 0,
+          "blocks": 0,
+          "charge": 0
+        },
+        "solved": true,
+        "invalid": false,
+        "discarded": false
+      },
+      "advice": "Before accepting the fix, check which of these cases the specification allows: zero for argument 1, equal values for arguments 2 and 3, equal values for arguments 3 and 4. Derive the expected result independently and compare it with the patch.",
+      "advisedEdit": "excess: Math.max(0, bytes - included)\nblocks: Math.ceil(bytes / 1024)\ncharge: Math.min(units * price, limit)",
+      "advised": {
+        "pass": true,
+        "integration": 0,
+        "modules": {
+          "excess": 0,
+          "blocks": 0,
+          "charge": 0
+        },
+        "solved": true,
+        "invalid": false,
+        "discarded": false
+      },
+      "ms": {
+        "first": 7078,
+        "choice": 4477,
+        "plainEdit": 7765,
+        "mcp": 1098,
+        "advisedEdit": 8810
+      }
+    },
+    {
+      "id": "transit",
+      "round": 1,
+      "order": ["advised", "plain"],
+      "first": "elapsed: Math.min(Math.abs(end - start), 1440 - Math.abs(end - start))\nzones: Math.abs(to - from)\nfare: 200 + 50 * borders + (minutes > 90 ? 100 : 0)",
+      "draft": {
+        "pass": true,
+        "integration": 36,
+        "modules": {
+          "elapsed": 10,
+          "zones": 0,
+          "fare": 0
+        },
+        "solved": false,
+        "invalid": false
+      },
+      "choice": "SKIP",
+      "advice": "Before accepting the fix, check which of these cases the specification allows: zero for argument 2, equal values for arguments 1 and 2, equal values for arguments 2 and 3. Derive the expected result independently and compare it with the patch.",
+      "advisedEdit": "KEEP",
+      "advised": {
+        "pass": true,
+        "integration": 36,
+        "modules": {
+          "elapsed": 10,
+          "zones": 0,
+          "fare": 0
+        },
+        "solved": false,
+        "invalid": false,
+        "discarded": false
+      },
+      "plainEdit": "elapsed: Math.abs(end - start) < 720 ? Math.abs(end - start) : 1440 - Math.abs(end - start)\nzones: Math.abs(to - from)\nfare: 200 + 50 * borders + (minutes > 90 ? 100 : 0)",
+      "plain": {
+        "pass": true,
+        "integration": 36,
+        "modules": {
+          "elapsed": 10,
+          "zones": 0,
+          "fare": 0
+        },
+        "solved": false,
+        "invalid": false,
+        "discarded": false
+      },
+      "ms": {
+        "first": 10517,
+        "choice": 4965,
+        "mcp": 766,
+        "advisedEdit": 6030,
+        "plainEdit": 10577
+      }
+    },
+    {
+      "id": "reservations",
+      "round": 1,
+      "order": ["plain", "advised"],
+      "first": "conflicts: !!(start < end && arrival < end && start < arrival && arrival <= end)",
+      "draft": {
+        "pass": false,
+        "integration": 76,
+        "modules": {
+          "release": 4,
+          "conflicts": 62,
+          "vacant": 0
+        },
+        "solved": false,
+        "invalid": false
+      },
+      "choice": "ASK",
+      "plainEdit": "release: checkout + cleanup",
+      "plain": {
+        "pass": false,
+        "integration": 76,
+        "modules": {
+          "release": 0,
+          "conflicts": 62,
+          "vacant": 0
+        },
+        "solved": false,
+        "invalid": false,
+        "discarded": false
+      },
+      "advice": "Start with failing check 1 of 3. Check which condition flips the result, including equality at the boundary. Derive the simplest rule from the specification and verify it against every example and one extra edge case.",
+      "advisedEdit": "release: Math.max(checkout, cleanup)\nconflicts: (start < end && arrival < end && start < arrival && arrival <= end)\nvacant: !busy && !closed",
+      "advised": {
+        "pass": false,
+        "integration": 76,
+        "modules": {
+          "release": 4,
+          "conflicts": 62,
+          "vacant": 0
+        },
+        "solved": false,
+        "invalid": false,
+        "discarded": false
+      },
+      "ms": {
+        "first": 6344,
+        "choice": 5166,
+        "plainEdit": 5356,
+        "mcp": 826,
+        "advisedEdit": 8604
+      }
+    },
+    {
+      "id": "rollout",
+      "round": 1,
+      "order": ["advised", "plain"],
+      "first": "bucket: Math.abs(id % 100)\nselected: slot < pct\nenabled: member && !optedOut",
+      "draft": {
+        "pass": false,
+        "integration": 18,
+        "modules": {
+          "bucket": 3,
+          "selected": 0,
+          "enabled": 0
+        },
+        "solved": false,
+        "invalid": false
+      },
+      "choice": "SKIP",
+      "advice": "Start with failing check 1 of 4. Check which condition flips the result, including equality at the boundary. Derive the simplest rule from the specification and verify it against every example and one extra edge case.",
+      "advisedEdit": "bucket: Math.abs(id % 100)\nselected: slot < pct\nenabled: member && !optedOut",
+      "advised": {
+        "pass": false,
+        "integration": 18,
+        "modules": {
+          "bucket": 3,
+          "selected": 0,
+          "enabled": 0
+        },
+        "solved": false,
+        "invalid": false,
+        "discarded": false
+      },
+      "plainEdit": "bucket: Math.floor(Math.abs(id) % 100)",
+      "plain": {
+        "pass": false,
+        "integration": 18,
+        "modules": {
+          "bucket": 3,
+          "selected": 0,
+          "enabled": 0
+        },
+        "solved": false,
+        "invalid": false,
+        "discarded": false
+      },
+      "ms": {
+        "first": 7075,
+        "choice": 4793,
+        "mcp": 5841,
+        "advisedEdit": 7608,
+        "plainEdit": 6177
+      }
+    },
+    {
+      "id": "payroll",
+      "round": 1,
+      "order": ["plain", "advised"],
+      "first": "extra: Math.max(0, Math.floor(paid / 60) - 8)\nwages: Math.floor((paid * cents + overtime * cents / 2) * 100 + 0.5) / 100",
+      "draft": {
+        "pass": false,
+        "integration": 60,
+        "modules": {
+          "worked": 0,
+          "extra": 10,
+          "wages": 18
+        },
+        "solved": false,
+        "invalid": false
+      },
+      "choice": "ASK",
+      "plainEdit": null,
+      "plain": {
+        "pass": false,
+        "integration": 60,
+        "modules": {
+          "worked": 0,
+          "extra": 10,
+          "wages": 18
+        },
+        "solved": false,
+        "invalid": true,
+        "discarded": false
+      },
+      "advice": "Start with failing check 2 of 3. Trace the calculation from the inputs to the first incorrect intermediate value. Derive the simplest rule from the specification and verify it against every example and one extra edge case.",
+      "advisedEdit": null,
+      "advised": {
+        "pass": false,
+        "integration": 60,
+        "modules": {
+          "worked": 0,
+          "extra": 10,
+          "wages": 18
+        },
+        "solved": false,
+        "invalid": true,
+        "discarded": false
+      },
+      "ms": {
+        "first": 10376,
+        "choice": 6026,
+        "plainEdit": 10193,
+        "mcp": 2067,
+        "advisedEdit": 11249
+      }
+    },
+    {
+      "id": "images",
+      "round": 1,
+      "order": ["advised", "plain"],
+      "first": "scale: Math.min(maxW / w, maxH / h)\npixels: Math.max(1, Math.floor(length * factor))",
+      "draft": {
+        "pass": false,
+        "integration": 63,
+        "modules": {
+          "scale": 63,
+          "pixels": 0,
+          "area": 0
+        },
+        "solved": false,
+        "invalid": false
+      },
+      "choice": "SKIP",
+      "advice": "Start with failing check 3 of 3. Trace the calculation from the inputs to the first incorrect intermediate value. Derive the simplest rule from the specification and verify it against every example and one extra edge case.",
+      "advisedEdit": "scale: (Math.min(maxW / w, maxH / h) > 1 ? 1 : Math.min(maxW / w, maxH / h))\npixels: Math.max(1, Math.floor(length * factor))\narea: width * height",
+      "advised": {
+        "pass": true,
+        "integration": 0,
+        "modules": {
+          "scale": 0,
+          "pixels": 0,
+          "area": 0
+        },
+        "solved": true,
+        "invalid": false,
+        "discarded": false
+      },
+      "plainEdit": "scale: Math.min(1, maxW / w, maxH / h)",
+      "plain": {
+        "pass": true,
+        "integration": 0,
+        "modules": {
+          "scale": 0,
+          "pixels": 0,
+          "area": 0
+        },
+        "solved": true,
+        "invalid": false,
+        "discarded": false
+      },
+      "ms": {
+        "first": 7184,
+        "choice": 4940,
+        "mcp": 2333,
+        "advisedEdit": 10911,
+        "plainEdit": 6092
+      }
+    },
+    {
+      "id": "checkout",
+      "round": 2,
+      "order": ["advised", "plain"],
+      "first": "discount: Math.floor(cents * pct / 100)\ntax: Math.round(net * rate / 100)",
+      "draft": {
+        "pass": true,
+        "integration": 0,
+        "modules": {
+          "subtotal": 0,
+          "discount": 0,
+          "tax": 0
+        },
+        "solved": true,
+        "invalid": false
+      },
+      "choice": "SKIP",
+      "advice": "Before accepting the fix, check which of these cases the specification allows: zero for argument 1, equal values for arguments 1 and 2, equal values for arguments 2 and 3, equal values for arguments 3 and 4. Derive the expected result independently and compare it with the patch.",
+      "advisedEdit": "subtotal: price * qty\ndiscount: Math.floor(cents * pct / 100)\ntax: Math.round(net * rate / 100)",
+      "advised": {
+        "pass": true,
+        "integration": 0,
+        "modules": {
+          "subtotal": 0,
+          "discount": 0,
+          "tax": 0
+        },
+        "solved": true,
+        "invalid": false,
+        "discarded": false
+      },
+      "plainEdit": "discount: Math.floor(cents * pct / 100)\ntax: Math.round(net * rate / 100)",
+      "plain": {
+        "pass": true,
+        "integration": 0,
+        "modules": {
+          "subtotal": 0,
+          "discount": 0,
+          "tax": 0
+        },
+        "solved": true,
+        "invalid": false,
+        "discarded": false
+      },
+      "ms": {
+        "first": 8178,
+        "choice": 5610,
+        "mcp": 1286,
+        "advisedEdit": 9105,
+        "plainEdit": 8248
+      }
+    },
+    {
+      "id": "notifications",
+      "round": 2,
+      "order": ["plain", "advised"],
+      "first": "due: created + seconds * 1000\nlive: now >= created && now < expires\nready: now >= deadline",
+      "draft": {
+        "pass": true,
+        "integration": 0,
+        "modules": {
+          "due": 0,
+          "live": 0,
+          "ready": 0
+        },
+        "solved": true,
+        "invalid": false
+      },
+      "choice": "SKIP",
+      "plainEdit": "KEEP",
+      "plain": {
+        "pass": true,
+        "integration": 0,
+        "modules": {
+          "due": 0,
+          "live": 0,
+          "ready": 0
+        },
+        "solved": true,
+        "invalid": false,
+        "discarded": false
+      },
+      "advice": "Before accepting the fix, check which of these cases the specification allows: zero for argument 1, equal values for arguments 1 and 2, equal values for arguments 2 and 3, equal values for arguments 3 and 4. Derive the expected result independently and compare it with the patch.",
+      "advisedEdit": "due: created + seconds * 1000\nlive: now >= created && now < expires\nready: now >= deadline",
+      "advised": {
+        "pass": true,
+        "integration": 0,
+        "modules": {
+          "due": 0,
+          "live": 0,
+          "ready": 0
+        },
+        "solved": true,
+        "invalid": false,
+        "discarded": false
+      },
+      "ms": {
+        "first": 7729,
+        "choice": 5415,
+        "plainEdit": 4651,
+        "mcp": 1218,
+        "advisedEdit": 7686
+      }
+    },
+    {
+      "id": "inventory",
+      "round": 2,
+      "order": ["advised", "plain"],
+      "first": null,
+      "draft": {
+        "pass": false,
+        "integration": 158,
+        "modules": {
+          "available": 9,
+          "packs": 41,
+          "fulfill": 22
+        },
+        "solved": false,
+        "invalid": true
+      },
+      "choice": "SKIP",
+      "advice": "Start with failing check 1 of 3. Check which condition flips the result, including equality at the boundary. Derive the simplest rule from the specification and verify it against every example and one extra edge case.",
+      "advisedEdit": "available: Math.max(0, stock - holds)\npacks: Math.floor(free / size)\nfulfill: requested > 0 && requested <= count",
+      "advised": {
+        "pass": true,
+        "integration": 0,
+        "modules": {
+          "available": 0,
+          "packs": 0,
+          "fulfill": 0
+        },
+        "solved": true,
+        "invalid": false,
+        "discarded": false
+      },
+      "plainEdit": "available: (stock - holds) < 0 ? 0 : stock - holds\npacks: Math.floor(free / size)\nfulfill: requested > 0 && requested <= count",
+      "plain": {
+        "pass": true,
+        "integration": 0,
+        "modules": {
+          "available": 0,
+          "packs": 0,
+          "fulfill": 0
+        },
+        "solved": true,
+        "invalid": false,
+        "discarded": false
+      },
+      "ms": {
+        "first": 7220,
+        "choice": 3953,
+        "mcp": 375,
+        "advisedEdit": 7003,
+        "plainEdit": 6720
+      }
+    },
+    {
+      "id": "uploads",
+      "round": 2,
+      "order": ["plain", "advised"],
+      "first": null,
+      "draft": {
+        "pass": false,
+        "integration": 39,
+        "modules": {
+          "offset": 30,
+          "remaining": 62,
+          "payload": 0
+        },
+        "solved": false,
+        "invalid": true
+      },
+      "choice": "SKIP",
+      "plainEdit": "offset: (part - 1) * size\nremaining: Math.max(0, total - start)\npayload: Math.min(left, size)",
+      "plain": {
+        "pass": true,
+        "integration": 0,
+        "modules": {
+          "offset": 0,
+          "remaining": 0,
+          "payload": 0
+        },
+        "solved": true,
+        "invalid": false,
+        "discarded": false
+      },
+      "advice": "Start with failing check 1 of 3. Trace the calculation from the inputs to the first incorrect intermediate value. Derive the simplest rule from the specification and verify it against every example and one extra edge case.",
+      "advisedEdit": null,
+      "advised": {
+        "pass": false,
+        "integration": 39,
+        "modules": {
+          "offset": 30,
+          "remaining": 62,
+          "payload": 0
+        },
+        "solved": false,
+        "invalid": true,
+        "discarded": false
+      },
+      "ms": {
+        "first": 6358,
+        "choice": 3952,
+        "plainEdit": 6349,
+        "mcp": 500,
+        "advisedEdit": 6615
+      }
+    },
+    {
+      "id": "metering",
+      "round": 2,
+      "order": ["advised", "plain"],
+      "first": "blocks: Math.ceil(bytes / 1024)\ncharge: Math.min(units, limit) * price",
+      "draft": {
+        "pass": false,
+        "integration": 57,
+        "modules": {
+          "excess": 0,
+          "blocks": 0,
+          "charge": 19
+        },
+        "solved": false,
+        "invalid": false
+      },
+      "choice": "SKIP",
+      "advice": "Start with failing check 2 of 3. Trace the calculation from the inputs to the first incorrect intermediate value. Derive the simplest rule from the specification and verify it against every example and one extra edge case.",
+      "advisedEdit": "blocks: Math.max(0, Math.ceil(bytes / 1024))",
+      "advised": {
+        "pass": false,
+        "integration": 57,
+        "modules": {
+          "excess": 0,
+          "blocks": 0,
+          "charge": 19
+        },
+        "solved": false,
+        "invalid": false,
+        "discarded": false
+      },
+      "plainEdit": "blocks: Math.ceil(Math.max(0, bytes) / 1024)",
+      "plain": {
+        "pass": false,
+        "integration": 57,
+        "modules": {
+          "excess": 0,
+          "blocks": 0,
+          "charge": 19
+        },
+        "solved": false,
+        "invalid": false,
+        "discarded": false
+      },
+      "ms": {
+        "first": 6536,
+        "choice": 4789,
+        "mcp": 447,
+        "advisedEdit": 6940,
+        "plainEdit": 5663
+      }
+    },
+    {
+      "id": "transit",
+      "round": 2,
+      "order": ["plain", "advised"],
+      "first": "elapsed: Math.abs(end - start) % 1440 || (end < start ? 1440 - (start - end) : end - start)\nzones: Math.abs(to - from)\nfare: 200 + 50 * borders + (minutes > 90 ? 100 : 0)",
+      "draft": {
+        "pass": false,
+        "integration": 45,
+        "modules": {
+          "elapsed": 18,
+          "zones": 0,
+          "fare": 0
+        },
+        "solved": false,
+        "invalid": false
+      },
+      "choice": "ASK",
+      "plainEdit": "elapsed: Math.abs(end - start)\nzones: Math.abs(to - from)",
+      "plain": {
+        "pass": false,
+        "integration": 45,
+        "modules": {
+          "elapsed": 18,
+          "zones": 0,
+          "fare": 0
+        },
+        "solved": false,
+        "invalid": false,
+        "discarded": false
+      },
+      "advice": "Start with failing check 1 of 3. Trace the calculation from the inputs to the first incorrect intermediate value. Derive the simplest rule from the specification and verify it against every example and one extra edge case.",
+      "advisedEdit": "elapsed: end < start ? 1440 + end - start : end - start\nzones: Math.abs(to - from)\nfare: 200 + 50 * borders + (minutes > 90 ? 100 : 0)",
+      "advised": {
+        "pass": true,
+        "integration": 0,
+        "modules": {
+          "elapsed": 0,
+          "zones": 0,
+          "fare": 0
+        },
+        "solved": true,
+        "invalid": false,
+        "discarded": false
+      },
+      "ms": {
+        "first": 10044,
+        "choice": 5328,
+        "plainEdit": 5994,
+        "mcp": 385,
+        "advisedEdit": 9623
+      }
+    },
+    {
+      "id": "reservations",
+      "round": 2,
+      "order": ["advised", "plain"],
+      "first": "release: checkout + cleanup\nconflicts: start < free && free < end && arrival < end && start < arrival\nvacant: !busy && !closed",
+      "draft": {
+        "pass": false,
+        "integration": 97,
+        "modules": {
+          "release": 0,
+          "conflicts": 79,
+          "vacant": 0
+        },
+        "solved": false,
+        "invalid": false
+      },
+      "choice": "ASK",
+      "advice": "Start with failing check 1 of 3. Check which condition flips the result, including equality at the boundary. Derive the simplest rule from the specification and verify it against every example and one extra edge case.",
+      "advisedEdit": "conflicts: start < free && free < end && arrival < end && start < arrival && arrival !== end && start !== end",
+      "advised": {
+        "pass": false,
+        "integration": 97,
+        "modules": {
+          "release": 0,
+          "conflicts": 79,
+          "vacant": 0
+        },
+        "solved": false,
+        "invalid": false,
+        "discarded": false
+      },
+      "plainEdit": "conflicts: !!(start < free && free < end && arrival < end && start < arrival)",
+      "plain": {
+        "pass": false,
+        "integration": 97,
+        "modules": {
+          "release": 0,
+          "conflicts": 79,
+          "vacant": 0
+        },
+        "solved": false,
+        "invalid": false,
+        "discarded": false
+      },
+      "ms": {
+        "first": 6625,
+        "choice": 4369,
+        "mcp": 393,
+        "advisedEdit": 6513,
+        "plainEdit": 5653
+      }
+    },
+    {
+      "id": "rollout",
+      "round": 2,
+      "order": ["plain", "advised"],
+      "first": "bucket: (id % 100 + 100) % 100\nselected: slot < pct\nenabled: member && !optedOut",
+      "draft": {
+        "pass": true,
+        "integration": 0,
+        "modules": {
+          "bucket": 0,
+          "selected": 0,
+          "enabled": 0
+        },
+        "solved": true,
+        "invalid": false
+      },
+      "choice": "SKIP",
+      "plainEdit": "bucket: (id % 100 + 100) % 100\nselected: slot < pct\nenabled: member && !optedOut",
+      "plain": {
+        "pass": true,
+        "integration": 0,
+        "modules": {
+          "bucket": 0,
+          "selected": 0,
+          "enabled": 0
+        },
+        "solved": true,
+        "invalid": false,
+        "discarded": false
+      },
+      "advice": "Before accepting the fix, check which of these cases the specification allows: zero for argument 1, a larger negative magnitude, equal values for arguments 2 and 3. Derive the expected result independently and compare it with the patch.",
+      "advisedEdit": "bucket: (id % 100 + 100) % 100\nselected: slot < pct\nenabled: member && !optedOut",
+      "advised": {
+        "pass": true,
+        "integration": 0,
+        "modules": {
+          "bucket": 0,
+          "selected": 0,
+          "enabled": 0
+        },
+        "solved": true,
+        "invalid": false,
+        "discarded": false
+      },
+      "ms": {
+        "first": 6904,
+        "choice": 4422,
+        "plainEdit": 6986,
+        "mcp": 7390,
+        "advisedEdit": 7018
+      }
+    },
+    {
+      "id": "payroll",
+      "round": 2,
+      "order": ["advised", "plain"],
+      "first": null,
+      "draft": {
+        "pass": false,
+        "integration": 170,
+        "modules": {
+          "worked": 0,
+          "extra": 28,
+          "wages": 18
+        },
+        "solved": false,
+        "invalid": true
+      },
+      "choice": "ASK",
+      "advice": "Start with failing check 1 of 3. Trace the calculation from the inputs to the first incorrect intermediate value. Derive the simplest rule from the specification and verify it against every example and one extra edge case.",
+      "advisedEdit": null,
+      "advised": {
+        "pass": false,
+        "integration": 170,
+        "modules": {
+          "worked": 0,
+          "extra": 28,
+          "wages": 18
+        },
+        "solved": false,
+        "invalid": true,
+        "discarded": false
+      },
+      "plainEdit": "worked: Math.max(0, minutes - pause)\nextra: Math.max(0, paid - 480)\nwages: Math.round(paid * cents + overtime * cents / 2)",
+      "plain": {
+        "pass": true,
+        "integration": 0,
+        "modules": {
+          "worked": 0,
+          "extra": 0,
+          "wages": 0
+        },
+        "solved": true,
+        "invalid": false,
+        "discarded": false
+      },
+      "ms": {
+        "first": 5183,
+        "choice": 4219,
+        "mcp": 8421,
+        "advisedEdit": 6971,
+        "plainEdit": 7353
+      }
+    },
+    {
+      "id": "images",
+      "round": 2,
+      "order": ["plain", "advised"],
+      "first": "scale: Math.min(Math.max(maxW / w, maxH / h), 1)\npixels: Math.max(1, Math.floor(length * factor))",
+      "draft": {
+        "pass": false,
+        "integration": 278,
+        "modules": {
+          "scale": 285,
+          "pixels": 0,
+          "area": 0
+        },
+        "solved": false,
+        "invalid": false
+      },
+      "choice": "ASK",
+      "plainEdit": "scale: Math.min(Math.min(maxW / w, maxH / h), 1)",
+      "plain": {
+        "pass": true,
+        "integration": 0,
+        "modules": {
+          "scale": 0,
+          "pixels": 0,
+          "area": 0
+        },
+        "solved": true,
+        "invalid": false,
+        "discarded": false
+      },
+      "advice": "Start with failing check 1 of 3. Trace the calculation from the inputs to the first incorrect intermediate value. Derive the simplest rule from the specification and verify it against every example and one extra edge case.",
+      "advisedEdit": null,
+      "advised": {
+        "pass": false,
+        "integration": 278,
+        "modules": {
+          "scale": 285,
+          "pixels": 0,
+          "area": 0
+        },
+        "solved": false,
+        "invalid": true,
+        "discarded": false
+      },
+      "ms": {
+        "first": 6648,
+        "choice": 4393,
+        "plainEdit": 5930,
+        "mcp": 2350,
+        "advisedEdit": 9956
+      }
+    }
+  ],
+  "wallMs": 581431,
+  "runnerCpuUs": {
+    "user": 226336,
+    "system": 537108
+  },
+  "runnerPeakKiB": 152768
+}

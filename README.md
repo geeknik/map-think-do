@@ -11,6 +11,44 @@ The server advertises two tools over stdio.
 
 The server still accepts `code-reasoning` as an alias for `map-think-do` from older clients. Only the two advertised names appear in `tools/list`.
 
+[Installation](#installation) · [Multi-file debugging](#multi-file-debugging-benchmark) · [Bug repair](#bug-repair-benchmark) · [Repeat detection](#benchmark-for-spotting-repeated-work)
+
+## Multi-file debugging benchmark
+
+**Ternary Bonsai 27B fixed 11 of 20 cases both with selective MCP advice and with plain review.** We ran ten synthetic JavaScript services twice. Each service has a read-only caller and three virtual files. At least two files need fixes. A patch must satisfy each module's contract and the service tests, including withheld inputs.
+
+| Strategy             | Fully fixed | Passed visible tests | Model calls | MCP calls |
+| -------------------- | ----------: | -------------------: | ----------: | --------: |
+| Initial draft        |        6/20 |                 8/20 |          20 |         0 |
+| Plain review         |       11/20 |                13/20 |          40 |         0 |
+| Always ask MCP       |       10/20 |                12/20 |          40 |        20 |
+| Let the model choose |       11/20 |                13/20 |          60 |         8 |
+
+Bonsai asked for advice on eight drafts. Compared with plain review, selective review gained two fixes (resuming uploads and calculating overnight fares) and lost two (overtime pay and image scaling). In both losses, the assisted revision fell outside the accepted patch format. The two strategies solved nine trials in common and missed seven in common.
+
+Deciding whether to ask took **20 extra model calls**. Those decisions took 95.8 seconds in total on this machine. The eight selected MCP calls took another 16.0 seconds including fresh server startup. These are measured costs of this setup. The small sample and unseeded generation limit what we can infer about other models or real repositories.
+
+<details>
+<summary>Replay the multi-file results or run another comparison</summary>
+
+The [runner](./test/debug/run.js) shows Bonsai the [service code and visible examples](./test/debug/cases.js). It accepts one replacement return expression per edited file and interprets a restricted JavaScript subset. Only 31 of 4,198 service inputs are visible. Another 2,396 checks cover individual modules on distinct inputs traced through the reference implementation.
+
+Each trial starts from one shared draft. A fresh chat sees that draft and its visible test results and chooses `ASK` or `SKIP`. The runner then collects both possible revisions in separate chats, alternating their order. Only the advised chat gets `ai_recommendations` from the server over stdio. Selective review uses the advised revision on `ASK` and the plain revision otherwise. The table counts calls for each strategy separately. Collecting all outcomes required 80 model calls and 20 MCP calls in total.
+
+An invalid draft leaves the original code in place. Invalid revisions and revisions that break a visible pass leave the draft in place. The model submitted one invalid plain revision and five invalid advised revisions. Three of the selected revisions were invalid.
+
+The [frozen settings](./test/debug/manifest.json) record the source hashes, inputs and runtime. Replay checks the [saved decisions, advice and scores](./test/debug/results.json) without a model or API key.
+
+```bash
+npm ci
+node test/debug/run.js --smoke
+node test/debug/run.js --verify
+```
+
+For a fresh run, use `node test/debug/run.js --model MODEL_ID` with a loaded local model identifier from `lms ps`. The published run used Ternary Bonsai 2.5 27B (2-bit MLX), a 16,384-token context, reasoning off and default sampling.
+
+</details>
+
 ## Bug repair benchmark
 
 **Automatic advice showed no consistent improvement.** We ran two comparisons with Ternary Bonsai 27B. Each comparison used 12 synthetic JavaScript bugs twice per condition. A repair had to pass every test, including cases the model never saw.
