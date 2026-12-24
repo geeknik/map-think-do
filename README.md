@@ -15,6 +15,36 @@ The server still accepts `code-reasoning` as an alias for `map-think-do` from ol
 
 ## Historical bug benchmark
 
+### Can extra checks catch a bad fix?
+
+**With MCP, Ternary Bonsai 27B finished with 36 of 37 repairs correct. A local boundary check followed by the same model finished with 33.** All 37 original repairs passed the examples shown to the model, but only 23 passed the full test set.
+
+| Outcome                  | Local checks | MCP checks and advice |
+| ------------------------ | -----------: | --------------------: |
+| Flawed repairs detected  |        13/14 |                 14/14 |
+| Flawed repairs corrected |        10/14 |                 13/14 |
+| Working repairs broken   |         0/23 |                  0/23 |
+| Extra inputs tested      |          286 |                   288 |
+| Model calls              |           13 |                    14 |
+| MCP calls                |            0 |                    25 |
+
+One resize patch allowed a drag exactly on a fixed edge. The server suggested setting the pointer coordinate to zero. The client checked that input, found the error and sent the failing example back for correction. The other two extra fixes were variants of the same band padding bug. One padding repair remained wrong in both runs.
+
+**What you need to use this** — a client that can [apply the proposed checks](#checking-passing-examples) and a trusted way to determine the expected output. The server suggests inputs. The client runs the tests and requests a correction only after a failure.
+
+<details>
+<summary>How we tested this and how to replay it</summary>
+
+We used all 37 distinct task and expression pairs that passed both visible examples in the [external](./test/external/results.json) and [comparison](./test/comparison/results.json) runs, ignoring spaces. They cover 11 tasks. This is one retrospective, unseeded run on known cases. The three extra fixes came from two tasks. We cannot separate the effects of test selection, advice and sampling.
+
+Both clients could select up to eight new inputs per repair from the same finite pool and check them against a reference function. The local client tried the smallest and largest legal values, neighbors one step away and boolean flips. The MCP client used the server's ordered proposals, reusing one plan per task. We [froze the procedure](https://github.com/geeknik/map-think-do/commit/007b4c9f63107268de35c42db691ab51a7329585) before the run.
+
+Each client showed Bonsai its first failure, the original expression, specification and two passing examples. The MCP client also requested advice on the mismatch. We alternated which client went first when both found a failure. Each got one attempt. An edit had to pass the visible and selected checks to replace the original. We then graded every final expression on the entire input pool.
+
+After `npm ci`, run `node test/probes/run.js --smoke` for protocol checks and `node test/probes/run.js --detect` for detection alone. Run `node test/probes/run.js --verify` to regenerate plans and advice over stdio, verify prompt hashes and rescore the [saved replies](./test/probes/results.json) without a model. For new replies, load the recorded model and context in LM Studio and run `node test/probes/run.js --model MODEL_ID`. The [runner](./test/probes/run.js) writes a new report to stdout.
+
+</details>
+
 ### Did more specific debugging advice help?
 
 **Ternary Bonsai 27B solved 8/18 with the current server, 7/18 with the previous server and 7/18 unaided.** The one extra repair overall does not establish that the [new hints](#debugging-with-a-passing-example) helped.
@@ -376,7 +406,7 @@ Single results such as `(2) expected 10, got 9` and two-line `Expected: true` / 
 
 ### Checking passing examples
 
-To ask for another check after the examples pass, keep `next_thought_needed` true and end the thought with two to 32 passing rows. Use the same number of integer arguments in each row, up to eight.
+To ask for another check after the examples pass, keep `next_thought_needed` true and end the thought with two to 32 passing rows without function names. Use one to eight arguments per row. Keep the same argument count and types throughout. Each argument must be a safe integer written in decimal digits with an optional minus sign, or a boolean.
 
 ```text
 (8, 4) expected 2, got 2
@@ -384,6 +414,14 @@ To ask for another check after the examples pass, keep `next_thought_needed` tru
 ```
 
 Here the server suggests checking zero items and equal arguments. Look for `test_coverage` in `action_ranking.primary.signals` and the suggested checks in `ai_recommendations`. The server only sees the examples you send. Check that each proposed input is valid and derive the expected output from the specification. For pagination that always shows at least one page, zero items need one page even though rounding up zero divided by four gives zero.
+
+For automation, `action_ranking.primary.test_probes` can contain up to 32 proposals. Each changes one argument of one passing example. Both positions start at 1. For example, this proposal turns the first row above into `(0, 4)`.
+
+```json
+{ "check": 1, "argument": 1, "change": "zero" }
+```
+
+Apply each proposal independently. Numeric operations are `zero`, `negate`, `increment` and `decrement` (by one), plus `minimum` and `maximum` for the legal bounds with all other arguments fixed. Use `toggle` for booleans. Skip unknown operations, unavailable bounds, invalid inputs and duplicates. In the pagination example, a page size of zero is invalid even though zero items is valid. If a check fails, send the mismatch with the passing examples and ask for a correction.
 
 ## Running and storage
 

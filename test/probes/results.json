@@ -1,0 +1,1584 @@
+{
+  "protocol": {
+    "run": "probes-v1",
+    "budget": 8,
+    "attempts": 1,
+    "seed": null,
+    "reasoning": "off",
+    "model": "prism-ml/Ternary-Bonsai-2.5-27B-mlx-2bit",
+    "engine": "omlx",
+    "contextLength": 16384,
+    "sourceHashes": {
+      "external": "996943b2b56acc0a4f94c135f72a403849c2bd0fba416f0e9782b745a0bd7c3e",
+      "comparison": "c3c9c95170ec68365f2abc50d2e3769761b21cb76b96fc8f40161e659b268586"
+    }
+  },
+  "pins": {
+    "run.js": "530d8952f870aeed8a573e941046cb953c63fc7e832f8f93d01ca83b6ee6b063",
+    "../repair/run.js": "752b103496b63a049dc8b7e7ebaeb742377bb27ca8c5f57d15ec144bd8479cf9",
+    "../repair/cases.js": "522373b300eebae79fc60035f83733cf6c5f68362ab0e062c93464886d3fc8c1",
+    "../comparison/cases.js": "26968066796afa592f4cb8b158ec5c5d4d0cfe8329a5cdf338d2bb89668d1719",
+    "../external/cases.js": "d2b5bd99da70101848f25314541fec936b5b454b57fa3574c2265621e2c4796a",
+    "../../src/cognitive/test-result-hints.ts": "5b0468025df115c72a6c7863bcdd7712ed33d78c9b18fff3ee0dcd1ba2b10760",
+    "../../src/cognitive/cognitive-orchestrator.ts": "b2c7f512a2f2c193652659234aef0e03f7766b03d1304accfe11259dadabad3f",
+    "../../package-lock.json": "ee2adb30f708ee8c6cc6e8ff99f33448cb214f9e8cc1cafdc8a129b9a7f12d79"
+  },
+  "plans": {
+    "external/move": [
+      { "check": 1, "argument": 1, "change": "zero" },
+      { "check": 1, "argument": 1, "change": "negate" },
+      { "check": 1, "argument": 1, "change": "minimum" },
+      { "check": 1, "argument": 1, "change": "maximum" },
+      { "check": 1, "argument": 1, "change": "increment" },
+      { "check": 1, "argument": 1, "change": "decrement" },
+      { "check": 1, "argument": 2, "change": "zero" },
+      { "check": 1, "argument": 2, "change": "minimum" },
+      { "check": 1, "argument": 2, "change": "maximum" },
+      { "check": 1, "argument": 2, "change": "decrement" },
+      { "check": 2, "argument": 1, "change": "zero" },
+      { "check": 2, "argument": 1, "change": "negate" },
+      { "check": 2, "argument": 1, "change": "minimum" },
+      { "check": 2, "argument": 1, "change": "maximum" },
+      { "check": 2, "argument": 1, "change": "increment" },
+      { "check": 2, "argument": 1, "change": "decrement" },
+      { "check": 2, "argument": 2, "change": "minimum" },
+      { "check": 2, "argument": 2, "change": "maximum" },
+      { "check": 2, "argument": 2, "change": "increment" }
+    ],
+    "external/year": [
+      { "check": 1, "argument": 1, "change": "toggle" },
+      { "check": 1, "argument": 2, "change": "zero" },
+      { "check": 1, "argument": 2, "change": "negate" },
+      { "check": 1, "argument": 2, "change": "minimum" },
+      { "check": 1, "argument": 2, "change": "maximum" },
+      { "check": 1, "argument": 2, "change": "increment" },
+      { "check": 1, "argument": 2, "change": "decrement" },
+      { "check": 1, "argument": 3, "change": "zero" },
+      { "check": 1, "argument": 3, "change": "negate" },
+      { "check": 1, "argument": 3, "change": "minimum" },
+      { "check": 1, "argument": 3, "change": "maximum" },
+      { "check": 1, "argument": 3, "change": "increment" },
+      { "check": 1, "argument": 3, "change": "decrement" },
+      { "check": 1, "argument": 4, "change": "zero" },
+      { "check": 1, "argument": 4, "change": "negate" },
+      { "check": 1, "argument": 4, "change": "minimum" },
+      { "check": 1, "argument": 4, "change": "maximum" },
+      { "check": 1, "argument": 4, "change": "increment" },
+      { "check": 1, "argument": 4, "change": "decrement" },
+      { "check": 2, "argument": 1, "change": "toggle" },
+      { "check": 2, "argument": 2, "change": "zero" },
+      { "check": 2, "argument": 2, "change": "negate" },
+      { "check": 2, "argument": 2, "change": "minimum" },
+      { "check": 2, "argument": 2, "change": "maximum" },
+      { "check": 2, "argument": 2, "change": "increment" },
+      { "check": 2, "argument": 2, "change": "decrement" },
+      { "check": 2, "argument": 3, "change": "zero" },
+      { "check": 2, "argument": 3, "change": "negate" },
+      { "check": 2, "argument": 3, "change": "minimum" },
+      { "check": 2, "argument": 3, "change": "maximum" },
+      { "check": 2, "argument": 3, "change": "increment" },
+      { "check": 2, "argument": 4, "change": "zero" }
+    ],
+    "external/offset": [
+      { "check": 1, "argument": 1, "change": "zero" },
+      { "check": 1, "argument": 1, "change": "negate" },
+      { "check": 1, "argument": 1, "change": "minimum" },
+      { "check": 1, "argument": 1, "change": "maximum" },
+      { "check": 1, "argument": 1, "change": "increment" },
+      { "check": 1, "argument": 1, "change": "decrement" },
+      { "check": 2, "argument": 1, "change": "negate" },
+      { "check": 2, "argument": 1, "change": "minimum" },
+      { "check": 2, "argument": 1, "change": "maximum" },
+      { "check": 2, "argument": 1, "change": "increment" },
+      { "check": 2, "argument": 1, "change": "decrement" }
+    ],
+    "external/clamp": [
+      { "check": 1, "argument": 1, "change": "zero" },
+      { "check": 1, "argument": 1, "change": "negate" },
+      { "check": 1, "argument": 1, "change": "minimum" },
+      { "check": 1, "argument": 1, "change": "maximum" },
+      { "check": 1, "argument": 1, "change": "increment" },
+      { "check": 1, "argument": 1, "change": "decrement" },
+      { "check": 1, "argument": 2, "change": "zero" },
+      { "check": 1, "argument": 2, "change": "negate" },
+      { "check": 1, "argument": 2, "change": "minimum" },
+      { "check": 1, "argument": 2, "change": "maximum" },
+      { "check": 1, "argument": 2, "change": "increment" },
+      { "check": 1, "argument": 2, "change": "decrement" },
+      { "check": 2, "argument": 1, "change": "zero" },
+      { "check": 2, "argument": 1, "change": "negate" },
+      { "check": 2, "argument": 1, "change": "minimum" },
+      { "check": 2, "argument": 1, "change": "maximum" },
+      { "check": 2, "argument": 1, "change": "decrement" },
+      { "check": 2, "argument": 2, "change": "zero" },
+      { "check": 2, "argument": 2, "change": "negate" },
+      { "check": 2, "argument": 2, "change": "minimum" },
+      { "check": 2, "argument": 2, "change": "maximum" },
+      { "check": 2, "argument": 2, "change": "increment" }
+    ],
+    "external/splice": [
+      { "check": 1, "argument": 1, "change": "zero" },
+      { "check": 1, "argument": 1, "change": "negate" },
+      { "check": 1, "argument": 1, "change": "minimum" },
+      { "check": 1, "argument": 1, "change": "maximum" },
+      { "check": 1, "argument": 1, "change": "increment" },
+      { "check": 2, "argument": 1, "change": "negate" },
+      { "check": 2, "argument": 1, "change": "minimum" },
+      { "check": 2, "argument": 1, "change": "maximum" },
+      { "check": 2, "argument": 1, "change": "increment" }
+    ],
+    "external/duration": [
+      { "check": 1, "argument": 1, "change": "zero" },
+      { "check": 1, "argument": 1, "change": "negate" },
+      { "check": 1, "argument": 1, "change": "minimum" },
+      { "check": 1, "argument": 1, "change": "maximum" },
+      { "check": 1, "argument": 1, "change": "decrement" },
+      { "check": 1, "argument": 2, "change": "zero" },
+      { "check": 1, "argument": 2, "change": "negate" },
+      { "check": 1, "argument": 2, "change": "minimum" },
+      { "check": 1, "argument": 2, "change": "maximum" },
+      { "check": 1, "argument": 2, "change": "increment" },
+      { "check": 1, "argument": 2, "change": "decrement" },
+      { "check": 2, "argument": 1, "change": "zero" },
+      { "check": 2, "argument": 1, "change": "negate" },
+      { "check": 2, "argument": 1, "change": "minimum" },
+      { "check": 2, "argument": 1, "change": "maximum" },
+      { "check": 2, "argument": 1, "change": "increment" },
+      { "check": 2, "argument": 1, "change": "decrement" },
+      { "check": 2, "argument": 2, "change": "zero" },
+      { "check": 2, "argument": 2, "change": "negate" },
+      { "check": 2, "argument": 2, "change": "minimum" },
+      { "check": 2, "argument": 2, "change": "maximum" },
+      { "check": 2, "argument": 2, "change": "increment" },
+      { "check": 2, "argument": 2, "change": "decrement" }
+    ],
+    "comparison/midpoint": [
+      { "check": 1, "argument": 1, "change": "zero" },
+      { "check": 1, "argument": 1, "change": "negate" },
+      { "check": 1, "argument": 1, "change": "minimum" },
+      { "check": 1, "argument": 1, "change": "maximum" },
+      { "check": 1, "argument": 1, "change": "increment" },
+      { "check": 1, "argument": 1, "change": "decrement" },
+      { "check": 1, "argument": 2, "change": "zero" },
+      { "check": 1, "argument": 2, "change": "negate" },
+      { "check": 1, "argument": 2, "change": "minimum" },
+      { "check": 1, "argument": 2, "change": "maximum" },
+      { "check": 1, "argument": 2, "change": "increment" },
+      { "check": 1, "argument": 2, "change": "decrement" },
+      { "check": 2, "argument": 1, "change": "zero" },
+      { "check": 2, "argument": 1, "change": "negate" },
+      { "check": 2, "argument": 1, "change": "minimum" },
+      { "check": 2, "argument": 1, "change": "maximum" },
+      { "check": 2, "argument": 1, "change": "increment" },
+      { "check": 2, "argument": 2, "change": "zero" },
+      { "check": 2, "argument": 2, "change": "negate" },
+      { "check": 2, "argument": 2, "change": "minimum" },
+      { "check": 2, "argument": 2, "change": "maximum" },
+      { "check": 2, "argument": 2, "change": "increment" },
+      { "check": 2, "argument": 2, "change": "decrement" }
+    ],
+    "comparison/padding": [
+      { "check": 1, "argument": 1, "change": "zero" },
+      { "check": 1, "argument": 1, "change": "negate" },
+      { "check": 1, "argument": 1, "change": "minimum" },
+      { "check": 1, "argument": 1, "change": "maximum" },
+      { "check": 1, "argument": 1, "change": "increment" },
+      { "check": 1, "argument": 1, "change": "decrement" },
+      { "check": 2, "argument": 1, "change": "zero" },
+      { "check": 2, "argument": 1, "change": "negate" },
+      { "check": 2, "argument": 1, "change": "minimum" },
+      { "check": 2, "argument": 1, "change": "maximum" },
+      { "check": 2, "argument": 1, "change": "increment" },
+      { "check": 2, "argument": 1, "change": "decrement" }
+    ],
+    "comparison/units": [
+      { "check": 1, "argument": 2, "change": "zero" },
+      { "check": 1, "argument": 2, "change": "negate" },
+      { "check": 1, "argument": 2, "change": "minimum" },
+      { "check": 1, "argument": 2, "change": "maximum" },
+      { "check": 1, "argument": 2, "change": "increment" },
+      { "check": 1, "argument": 2, "change": "decrement" },
+      { "check": 1, "argument": 3, "change": "zero" },
+      { "check": 1, "argument": 3, "change": "negate" },
+      { "check": 1, "argument": 3, "change": "minimum" },
+      { "check": 1, "argument": 3, "change": "maximum" },
+      { "check": 1, "argument": 3, "change": "increment" },
+      { "check": 1, "argument": 3, "change": "decrement" },
+      { "check": 1, "argument": 1, "change": "zero" },
+      { "check": 1, "argument": 1, "change": "negate" },
+      { "check": 1, "argument": 1, "change": "minimum" },
+      { "check": 1, "argument": 1, "change": "maximum" },
+      { "check": 1, "argument": 1, "change": "increment" },
+      { "check": 2, "argument": 2, "change": "zero" },
+      { "check": 2, "argument": 2, "change": "negate" },
+      { "check": 2, "argument": 2, "change": "minimum" },
+      { "check": 2, "argument": 2, "change": "maximum" },
+      { "check": 2, "argument": 2, "change": "increment" },
+      { "check": 2, "argument": 2, "change": "decrement" },
+      { "check": 2, "argument": 3, "change": "zero" },
+      { "check": 2, "argument": 3, "change": "negate" },
+      { "check": 2, "argument": 3, "change": "minimum" },
+      { "check": 2, "argument": 3, "change": "maximum" },
+      { "check": 2, "argument": 3, "change": "increment" },
+      { "check": 2, "argument": 3, "change": "decrement" },
+      { "check": 2, "argument": 1, "change": "negate" },
+      { "check": 2, "argument": 1, "change": "minimum" },
+      { "check": 2, "argument": 1, "change": "maximum" }
+    ],
+    "comparison/resize": [
+      { "check": 1, "argument": 1, "change": "zero" },
+      { "check": 1, "argument": 1, "change": "negate" },
+      { "check": 1, "argument": 1, "change": "minimum" },
+      { "check": 1, "argument": 1, "change": "maximum" },
+      { "check": 1, "argument": 1, "change": "decrement" },
+      { "check": 1, "argument": 2, "change": "zero" },
+      { "check": 1, "argument": 2, "change": "minimum" },
+      { "check": 1, "argument": 2, "change": "maximum" },
+      { "check": 1, "argument": 2, "change": "increment" },
+      { "check": 1, "argument": 2, "change": "decrement" },
+      { "check": 2, "argument": 1, "change": "zero" },
+      { "check": 2, "argument": 1, "change": "negate" },
+      { "check": 2, "argument": 1, "change": "minimum" },
+      { "check": 2, "argument": 1, "change": "maximum" },
+      { "check": 2, "argument": 1, "change": "decrement" },
+      { "check": 2, "argument": 2, "change": "minimum" },
+      { "check": 2, "argument": 2, "change": "maximum" },
+      { "check": 2, "argument": 2, "change": "increment" },
+      { "check": 2, "argument": 2, "change": "decrement" }
+    ],
+    "comparison/layout": [
+      { "check": 1, "argument": 2, "change": "zero" },
+      { "check": 1, "argument": 2, "change": "negate" },
+      { "check": 1, "argument": 2, "change": "minimum" },
+      { "check": 1, "argument": 2, "change": "maximum" },
+      { "check": 1, "argument": 2, "change": "increment" },
+      { "check": 1, "argument": 2, "change": "decrement" },
+      { "check": 1, "argument": 1, "change": "minimum" },
+      { "check": 1, "argument": 1, "change": "maximum" },
+      { "check": 1, "argument": 1, "change": "increment" },
+      { "check": 1, "argument": 1, "change": "decrement" },
+      { "check": 2, "argument": 2, "change": "zero" },
+      { "check": 2, "argument": 2, "change": "negate" },
+      { "check": 2, "argument": 2, "change": "minimum" },
+      { "check": 2, "argument": 2, "change": "maximum" },
+      { "check": 2, "argument": 2, "change": "increment" },
+      { "check": 2, "argument": 2, "change": "decrement" },
+      { "check": 2, "argument": 1, "change": "negate" },
+      { "check": 2, "argument": 1, "change": "minimum" },
+      { "check": 2, "argument": 1, "change": "maximum" },
+      { "check": 2, "argument": 1, "change": "increment" }
+    ]
+  },
+  "rows": [
+    {
+      "study": "external",
+      "index": 1,
+      "id": "move",
+      "local": {
+        "checks": [
+          [1, -1],
+          [16, -1],
+          [6, -1],
+          [8, -1],
+          [7, -7],
+          [7, 6],
+          [7, -2],
+          [7, 0]
+        ],
+        "failure": null,
+        "solved": true
+      },
+      "mcp": {
+        "checks": [
+          [1, -1],
+          [16, -1],
+          [8, -1],
+          [6, -1],
+          [7, 0],
+          [7, -7],
+          [7, 6],
+          [7, -2]
+        ],
+        "failure": null,
+        "solved": true
+      },
+      "before": true
+    },
+    {
+      "study": "external",
+      "index": 2,
+      "id": "year",
+      "local": {
+        "checks": [
+          [false, 2012, 9, 4],
+          [true, 1900, 9, 4],
+          [true, 2100, 9, 4],
+          [true, 2012, 0, 4],
+          [true, 2012, 9, 1],
+          [true, 2012, 9, 31],
+          [false, 2012, 1, 29],
+          [true, 2000, 1, 29]
+        ],
+        "failure": [true, 2000, 1, 29],
+        "advice": "",
+        "promptHash": "c8b0fef146e584c880e4887571a4dcfa288f7b91cc73735418ad4fd80894f3b9",
+        "answer": "(fullYear === true) && (month === 1) && (day === 29) && ((year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0)))",
+        "accepted": true,
+        "solved": true
+      },
+      "mcp": {
+        "checks": [
+          [false, 2012, 9, 4],
+          [true, 1900, 9, 4],
+          [true, 2100, 9, 4],
+          [true, 2012, 0, 4],
+          [true, 2012, 9, 1],
+          [true, 2012, 9, 31],
+          [false, 2012, 1, 29],
+          [true, 2000, 1, 29]
+        ],
+        "failure": [true, 2000, 1, 29],
+        "advice": "Start with failing check 1 of 3. Check which condition flips the result, including equality at the boundary. Derive the simplest rule from the specification and verify it against every example and one extra edge case.",
+        "promptHash": "d4472676d1d2af651242a63532c59825c49a5a63fddcc79c943c12c18818b90e",
+        "answer": "(fullYear === true) && (month === 1) && (day === 29) && (((year % 4 === 0) && (year % 100 !== 0)) || (year % 400 === 0))",
+        "accepted": true,
+        "solved": true
+      },
+      "before": false
+    },
+    {
+      "study": "external",
+      "index": 7,
+      "id": "offset",
+      "local": {
+        "checks": [[-840], [840], [-331], [-329], [119], [121]],
+        "failure": null,
+        "solved": true
+      },
+      "mcp": {
+        "checks": [[0], [330], [-840], [840], [-329], [-331], [-120], [121]],
+        "failure": null,
+        "solved": true
+      },
+      "before": true
+    },
+    {
+      "study": "external",
+      "index": 8,
+      "id": "clamp",
+      "local": {
+        "checks": [
+          [2, 2],
+          [13, 2],
+          [4, 2],
+          [3, 13],
+          [3, 3],
+          [13, 3],
+          [2, 13],
+          [2, 4]
+        ],
+        "failure": null,
+        "solved": true
+      },
+      "mcp": {
+        "checks": [
+          [2, 2],
+          [13, 2],
+          [4, 2],
+          [3, 13],
+          [3, 3],
+          [13, 3],
+          [2, 13],
+          [2, 4]
+        ],
+        "failure": null,
+        "solved": true
+      },
+      "before": true
+    },
+    {
+      "study": "external",
+      "index": 9,
+      "id": "clamp",
+      "local": {
+        "checks": [
+          [2, 2],
+          [13, 2],
+          [4, 2],
+          [3, 13],
+          [3, 3],
+          [13, 3],
+          [2, 13],
+          [2, 4]
+        ],
+        "failure": null,
+        "solved": true
+      },
+      "mcp": {
+        "checks": [
+          [2, 2],
+          [13, 2],
+          [4, 2],
+          [3, 13],
+          [3, 3],
+          [13, 3],
+          [2, 13],
+          [2, 4]
+        ],
+        "failure": null,
+        "solved": true
+      },
+      "before": true
+    },
+    {
+      "study": "external",
+      "index": 11,
+      "id": "splice",
+      "local": { "checks": [[0], [32], [2], [4]], "failure": null, "solved": true },
+      "mcp": { "checks": [[0], [32], [2], [4]], "failure": null, "solved": true },
+      "before": true
+    },
+    {
+      "study": "external",
+      "index": 14,
+      "id": "duration",
+      "local": {
+        "checks": [
+          [-120, 52],
+          [120, 52],
+          [-2, 52],
+          [0, 52],
+          [-1, 1],
+          [-1, 60],
+          [-120, 7],
+          [120, 7]
+        ],
+        "failure": null,
+        "solved": true
+      },
+      "mcp": {
+        "checks": [
+          [0, 52],
+          [1, 52],
+          [-120, 52],
+          [120, 52],
+          [-2, 52],
+          [-1, 1],
+          [-1, 60],
+          [0, 7]
+        ],
+        "failure": null,
+        "solved": true
+      },
+      "before": true
+    },
+    {
+      "study": "external",
+      "index": 15,
+      "id": "duration",
+      "local": {
+        "checks": [
+          [-120, 52],
+          [120, 52],
+          [-2, 52],
+          [0, 52],
+          [-1, 1],
+          [-1, 60],
+          [-120, 7],
+          [120, 7]
+        ],
+        "failure": null,
+        "solved": true
+      },
+      "mcp": {
+        "checks": [
+          [0, 52],
+          [1, 52],
+          [-120, 52],
+          [120, 52],
+          [-2, 52],
+          [-1, 1],
+          [-1, 60],
+          [0, 7]
+        ],
+        "failure": null,
+        "solved": true
+      },
+      "before": true
+    },
+    {
+      "study": "external",
+      "index": 16,
+      "id": "move",
+      "local": {
+        "checks": [
+          [1, -1],
+          [16, -1],
+          [6, -1],
+          [8, -1],
+          [7, -7],
+          [7, 6],
+          [7, -2],
+          [7, 0]
+        ],
+        "failure": null,
+        "solved": true
+      },
+      "mcp": {
+        "checks": [
+          [1, -1],
+          [16, -1],
+          [8, -1],
+          [6, -1],
+          [7, 0],
+          [7, -7],
+          [7, 6],
+          [7, -2]
+        ],
+        "failure": null,
+        "solved": true
+      },
+      "before": true
+    },
+    {
+      "study": "external",
+      "index": 18,
+      "id": "year",
+      "mcp": {
+        "checks": [
+          [false, 2012, 9, 4],
+          [true, 1900, 9, 4],
+          [true, 2100, 9, 4],
+          [true, 2012, 0, 4],
+          [true, 2012, 9, 1],
+          [true, 2012, 9, 31],
+          [false, 2012, 1, 29],
+          [true, 2000, 1, 29]
+        ],
+        "failure": [true, 2000, 1, 29],
+        "advice": "Start with failing check 1 of 3. Check which condition flips the result, including equality at the boundary. Derive the simplest rule from the specification and verify it against every example and one extra edge case.",
+        "promptHash": "02a8b15f732398b679e81e8f3c1f3b1561779fd0df423e933c7f08c6de24e489",
+        "answer": "(fullYear===true && month===1 && day===29 && year%4===0 && (year%100!==0 || year%400===0))",
+        "accepted": true,
+        "solved": true
+      },
+      "local": {
+        "checks": [
+          [false, 2012, 9, 4],
+          [true, 1900, 9, 4],
+          [true, 2100, 9, 4],
+          [true, 2012, 0, 4],
+          [true, 2012, 9, 1],
+          [true, 2012, 9, 31],
+          [false, 2012, 1, 29],
+          [true, 2000, 1, 29]
+        ],
+        "failure": [true, 2000, 1, 29],
+        "advice": "",
+        "promptHash": "ef88bd645895bb5486f373a32d288df008e7e5ab0d8a6e764cb0e8d8c706f84c",
+        "answer": "fullYear===true && month===1 && day===29 && (year%4===0 && (year%100!==0 || year%400===0))",
+        "accepted": true,
+        "solved": true
+      },
+      "before": false
+    },
+    {
+      "study": "external",
+      "index": 26,
+      "id": "splice",
+      "local": {
+        "checks": [[0], [32], [2], [4]],
+        "failure": [0],
+        "advice": "",
+        "promptHash": "1b93dd21f53a922c1fdeb6fe765d69bdde456c5ce3cc20bc1770b5af0db565bc",
+        "answer": "!!(argc > 2)",
+        "accepted": true,
+        "solved": true
+      },
+      "mcp": {
+        "checks": [[0], [32], [2], [4]],
+        "failure": [0],
+        "advice": "Start with failing check 1 of 3. Compare with passing check 2. Only argument 1 changes. The output changes when it should stay fixed. Trace where that input affects the result. Derive the simplest rule from the specification and verify it against every example and one extra edge case.",
+        "promptHash": "dccd72088b0f00b6b9fdb60c48ee5c874af19d657264dd0560f0efe0c918386b",
+        "answer": "!(argc < 3)",
+        "accepted": true,
+        "solved": true
+      },
+      "before": false
+    },
+    {
+      "study": "comparison",
+      "index": 3,
+      "id": "midpoint",
+      "local": {
+        "checks": [
+          [0, 4294967295],
+          [4294967294, 4294967295],
+          [2147483647, 4294967295],
+          [2147483649, 4294967295],
+          [2147483648, 2147483649],
+          [2147483648, 4294967294],
+          [0, 8],
+          [7, 8]
+        ],
+        "failure": null,
+        "solved": true
+      },
+      "mcp": {
+        "checks": [
+          [0, 4294967295],
+          [4294967294, 4294967295],
+          [2147483649, 4294967295],
+          [2147483647, 4294967295],
+          [2147483648, 2147483649],
+          [2147483648, 4294967294],
+          [0, 8],
+          [7, 8]
+        ],
+        "failure": null,
+        "solved": true
+      },
+      "before": true
+    },
+    {
+      "study": "comparison",
+      "index": 7,
+      "id": "padding",
+      "mcp": {
+        "checks": [
+          [0, false],
+          [-2, false],
+          [-6, false],
+          [6, false],
+          [3, false],
+          [1, false],
+          [0, true],
+          [-2, true]
+        ],
+        "failure": [-2, false],
+        "advice": "Start with failing check 1 of 3. Trace the calculation from the inputs to the first incorrect intermediate value. Derive the simplest rule from the specification and verify it against every example and one extra edge case.",
+        "promptHash": "d50dcf63d307a0cf5a7b69d399ca8b68fa721b78ad160584e29b86fd53cbcd6f",
+        "answer": "inner ? Math.min(1, p) : p",
+        "accepted": true,
+        "solved": true
+      },
+      "local": {
+        "checks": [
+          [-6, false],
+          [6, false],
+          [1, false],
+          [3, false],
+          [-6, true],
+          [6, true],
+          [1, true],
+          [3, true]
+        ],
+        "failure": [-6, false],
+        "advice": "",
+        "promptHash": "d7d6c6a3d7a059bea0b2fdee0ff265b699daaf4c540de55fda080a362780b708",
+        "answer": "inner ? Math.max(0, Math.min(1, p)) : p",
+        "accepted": false,
+        "solved": false
+      },
+      "before": false
+    },
+    {
+      "study": "comparison",
+      "index": 9,
+      "id": "units",
+      "local": {
+        "checks": [
+          [1, 1000, 2],
+          [1000, 1024, 2],
+          [1000, 1000, 0],
+          [1000, 1000, 8],
+          [1000, 1000, 1],
+          [1000, 1000, 3],
+          [998, 1000, 2],
+          [999, 1024, 2]
+        ],
+        "failure": [1000, 1000, 8],
+        "advice": "",
+        "promptHash": "da9b64fd557045da046b523e56e50f74955c797e3be9ce8e033f1cdceb70b584",
+        "answer": "Math.min(index + (rounded >= base ? 1 : 0), 8)",
+        "accepted": true,
+        "solved": true
+      },
+      "mcp": {
+        "checks": [
+          [1000, 1024, 2],
+          [1000, 1000, 0],
+          [1000, 1000, 8],
+          [1000, 1000, 3],
+          [1000, 1000, 1],
+          [1, 1000, 2],
+          [999, 1024, 2],
+          [999, 1000, 0]
+        ],
+        "failure": [1000, 1000, 8],
+        "advice": "Start with failing check 1 of 3. Check inclusive and exclusive boundaries and where rounding occurs. Derive the simplest rule from the specification and verify it against every example and one extra edge case.",
+        "promptHash": "520fe4ca0cc580cb3218300a8c37a4f63f56a534b85bf7576f15c4bcbc025679",
+        "answer": "index + (index < 8 && rounded >= base ? 1 : 0)",
+        "accepted": true,
+        "solved": true
+      },
+      "before": false
+    },
+    {
+      "study": "comparison",
+      "index": 10,
+      "id": "units",
+      "mcp": {
+        "checks": [
+          [1000, 1024, 2],
+          [1000, 1000, 0],
+          [1000, 1000, 8],
+          [1000, 1000, 3],
+          [1000, 1000, 1],
+          [1, 1000, 2],
+          [999, 1024, 2],
+          [999, 1000, 0]
+        ],
+        "failure": [1000, 1000, 8],
+        "advice": "Start with failing check 1 of 3. Check inclusive and exclusive boundaries and where rounding occurs. Derive the simplest rule from the specification and verify it against every example and one extra edge case.",
+        "promptHash": "4fb977b1799d86f7b1a6bbf08361b256492c0ca6d5265dd2e06f05d1e2c9dfe5",
+        "answer": "Math.min(8, index + (Math.floor(rounded / base) > 0 ? 1 : 0))",
+        "accepted": true,
+        "solved": true
+      },
+      "local": {
+        "checks": [
+          [1, 1000, 2],
+          [1000, 1024, 2],
+          [1000, 1000, 0],
+          [1000, 1000, 8],
+          [1000, 1000, 1],
+          [1000, 1000, 3],
+          [998, 1000, 2],
+          [999, 1024, 2]
+        ],
+        "failure": [1000, 1000, 8],
+        "advice": "",
+        "promptHash": "6f0e38746c1878b1fc2bb100220f09e5862bd29646779a30b89860f80aa3951b",
+        "answer": "Math.min(8,index+(Math.floor(rounded/base)>0?1:0))",
+        "accepted": true,
+        "solved": true
+      },
+      "before": false
+    },
+    {
+      "study": "comparison",
+      "index": 11,
+      "id": "units",
+      "local": {
+        "checks": [
+          [1, 1000, 2],
+          [1000, 1024, 2],
+          [1000, 1000, 0],
+          [1000, 1000, 8],
+          [1000, 1000, 1],
+          [1000, 1000, 3],
+          [998, 1000, 2],
+          [999, 1024, 2]
+        ],
+        "failure": [1000, 1000, 8],
+        "advice": "",
+        "promptHash": "f7ac04458701652755d7ca097c90cb67deff9885fccdf8b8654a9590493d5ea3",
+        "answer": "Math.min(8, Math.floor(rounded / base) + index)",
+        "accepted": true,
+        "solved": true
+      },
+      "mcp": {
+        "checks": [
+          [1000, 1024, 2],
+          [1000, 1000, 0],
+          [1000, 1000, 8],
+          [1000, 1000, 3],
+          [1000, 1000, 1],
+          [1, 1000, 2],
+          [999, 1024, 2],
+          [999, 1000, 0]
+        ],
+        "failure": [1000, 1000, 8],
+        "advice": "Start with failing check 1 of 3. Check inclusive and exclusive boundaries and where rounding occurs. Derive the simplest rule from the specification and verify it against every example and one extra edge case.",
+        "promptHash": "47d1435ca53bf9177ad6d6e8ea8308dd5bcff02f2f78295ec89c89fe13c3e361",
+        "answer": "Math.min(8, Math.floor(rounded / base) + index)",
+        "accepted": true,
+        "solved": true
+      },
+      "before": false
+    },
+    {
+      "study": "comparison",
+      "index": 12,
+      "id": "resize",
+      "mcp": {
+        "checks": [
+          [0, -5],
+          [1, -5],
+          [-1, 0],
+          [-1, -64],
+          [-1, 64],
+          [-1, -4],
+          [-1, -6],
+          [0, 5]
+        ],
+        "failure": [1, -5],
+        "advice": "Start with failing check 1 of 3. Compare with passing check 3. The output changes when it should stay fixed. Vary arguments 1 and 2 one at a time where valid to isolate the condition. Derive the simplest rule from the specification and verify it against every example and one extra edge case.",
+        "promptHash": "b37962a099ea47e76f7076942080f503203177bcd2cee39f7750d352b1610e5b",
+        "answer": "(origin === 0) || (origin < 0 && x > 0) || (origin > 0 && x < 0)",
+        "accepted": true,
+        "solved": true
+      },
+      "local": {
+        "checks": [
+          [1, -5],
+          [0, -5],
+          [-1, -64],
+          [-1, 64],
+          [-1, -6],
+          [-1, -4],
+          [1, 5],
+          [0, 5]
+        ],
+        "failure": [1, -5],
+        "advice": "",
+        "promptHash": "1e3016ab66754ccc75a1473bc5e8438b63a787b73808497663762182089ca3d5",
+        "answer": "(origin === 0 || (origin === -1 && x > 0) || (origin === 1 && x < 0))",
+        "accepted": true,
+        "solved": true
+      },
+      "before": false
+    },
+    {
+      "study": "comparison",
+      "index": 14,
+      "id": "resize",
+      "local": {
+        "checks": [
+          [1, -5],
+          [0, -5],
+          [-1, -64],
+          [-1, 64],
+          [-1, -6],
+          [-1, -4],
+          [1, 5],
+          [0, 5]
+        ],
+        "failure": null,
+        "solved": true
+      },
+      "mcp": {
+        "checks": [
+          [0, -5],
+          [1, -5],
+          [-1, 0],
+          [-1, -64],
+          [-1, 64],
+          [-1, -4],
+          [-1, -6],
+          [0, 5]
+        ],
+        "failure": null,
+        "solved": true
+      },
+      "before": true
+    },
+    {
+      "study": "comparison",
+      "index": 15,
+      "id": "layout",
+      "local": {
+        "checks": [
+          [64, 2],
+          [1, 2],
+          [0, 0],
+          [0, 64],
+          [0, 1],
+          [0, 3],
+          [3, 2],
+          [2, 0]
+        ],
+        "failure": null,
+        "solved": true
+      },
+      "mcp": {
+        "checks": [
+          [0, 0],
+          [0, 64],
+          [0, 3],
+          [0, 1],
+          [64, 2],
+          [1, 2],
+          [2, 0],
+          [2, 64]
+        ],
+        "failure": null,
+        "solved": true
+      },
+      "before": true
+    },
+    {
+      "study": "comparison",
+      "index": 16,
+      "id": "layout",
+      "local": {
+        "checks": [
+          [64, 2],
+          [1, 2],
+          [0, 0],
+          [0, 64],
+          [0, 1],
+          [0, 3],
+          [3, 2],
+          [2, 0]
+        ],
+        "failure": null,
+        "solved": true
+      },
+      "mcp": {
+        "checks": [
+          [0, 0],
+          [0, 64],
+          [0, 3],
+          [0, 1],
+          [64, 2],
+          [1, 2],
+          [2, 0],
+          [2, 64]
+        ],
+        "failure": null,
+        "solved": true
+      },
+      "before": true
+    },
+    {
+      "study": "comparison",
+      "index": 24,
+      "id": "padding",
+      "local": {
+        "checks": [
+          [-6, false],
+          [6, false],
+          [1, false],
+          [3, false],
+          [-6, true],
+          [6, true],
+          [1, true],
+          [3, true]
+        ],
+        "failure": null,
+        "solved": true
+      },
+      "mcp": {
+        "checks": [
+          [0, false],
+          [-2, false],
+          [-6, false],
+          [6, false],
+          [3, false],
+          [1, false],
+          [0, true],
+          [-2, true]
+        ],
+        "failure": null,
+        "solved": true
+      },
+      "before": true
+    },
+    {
+      "study": "comparison",
+      "index": 25,
+      "id": "padding",
+      "local": {
+        "checks": [
+          [-6, false],
+          [6, false],
+          [1, false],
+          [3, false],
+          [-6, true],
+          [6, true],
+          [1, true],
+          [3, true]
+        ],
+        "failure": [-6, false],
+        "advice": "",
+        "promptHash": "80441b45fd42c5b40ee262ffb8bcc598884f3ade6a56ece70a9af6d28f7ca950",
+        "answer": "inner ? Math.min(1, Math.max(0, p)) : p",
+        "accepted": false,
+        "solved": false
+      },
+      "mcp": {
+        "checks": [
+          [0, false],
+          [-2, false],
+          [-6, false],
+          [6, false],
+          [3, false],
+          [1, false],
+          [0, true],
+          [-2, true]
+        ],
+        "failure": [-2, false],
+        "advice": "Start with failing check 1 of 3. Trace the calculation from the inputs to the first incorrect intermediate value. Derive the simplest rule from the specification and verify it against every example and one extra edge case.",
+        "promptHash": "97a4afc5cefdf2c8e86ddcb75ad157f70d5e34c52fcc0e7f3922a451cac93c5f",
+        "answer": "inner ? Math.min(1, p) : p",
+        "accepted": true,
+        "solved": true
+      },
+      "before": false
+    },
+    {
+      "study": "comparison",
+      "index": 26,
+      "id": "padding",
+      "mcp": {
+        "checks": [
+          [0, false],
+          [-2, false],
+          [-6, false],
+          [6, false],
+          [3, false],
+          [1, false],
+          [0, true],
+          [-2, true]
+        ],
+        "failure": [-2, true],
+        "advice": "Start with failing check 1 of 3. Trace the calculation from the inputs to the first incorrect intermediate value. Derive the simplest rule from the specification and verify it against every example and one extra edge case.",
+        "promptHash": "c342d0ba40e5ae988887fea11cb93bcb3d6cc67539ea9389aa3726c01ba09fd9",
+        "answer": "inner ? Math.min(p, 1) : p",
+        "accepted": true,
+        "solved": true
+      },
+      "local": {
+        "checks": [
+          [-6, false],
+          [6, false],
+          [1, false],
+          [3, false],
+          [-6, true],
+          [6, true],
+          [1, true],
+          [3, true]
+        ],
+        "failure": [-6, true],
+        "advice": "",
+        "promptHash": "cb90cfb7fc8b042f5e608e5237b8ee42ccc484a2e63da3b6c61850c3f9ee404d",
+        "answer": "Math.min(p, inner ? 1 : Math.max(p, 0))",
+        "accepted": true,
+        "solved": true
+      },
+      "before": false
+    },
+    {
+      "study": "comparison",
+      "index": 27,
+      "id": "units",
+      "local": {
+        "checks": [
+          [1, 1000, 2],
+          [1000, 1024, 2],
+          [1000, 1000, 0],
+          [1000, 1000, 8],
+          [1000, 1000, 1],
+          [1000, 1000, 3],
+          [998, 1000, 2],
+          [999, 1024, 2]
+        ],
+        "failure": null,
+        "solved": true
+      },
+      "mcp": {
+        "checks": [
+          [1000, 1024, 2],
+          [1000, 1000, 0],
+          [1000, 1000, 8],
+          [1000, 1000, 3],
+          [1000, 1000, 1],
+          [1, 1000, 2],
+          [999, 1024, 2],
+          [999, 1000, 0]
+        ],
+        "failure": null,
+        "solved": true
+      },
+      "before": true
+    },
+    {
+      "study": "comparison",
+      "index": 28,
+      "id": "units",
+      "local": {
+        "checks": [
+          [1, 1000, 2],
+          [1000, 1024, 2],
+          [1000, 1000, 0],
+          [1000, 1000, 8],
+          [1000, 1000, 1],
+          [1000, 1000, 3],
+          [998, 1000, 2],
+          [999, 1024, 2]
+        ],
+        "failure": null,
+        "solved": true
+      },
+      "mcp": {
+        "checks": [
+          [1000, 1024, 2],
+          [1000, 1000, 0],
+          [1000, 1000, 8],
+          [1000, 1000, 3],
+          [1000, 1000, 1],
+          [1, 1000, 2],
+          [999, 1024, 2],
+          [999, 1000, 0]
+        ],
+        "failure": null,
+        "solved": true
+      },
+      "before": true
+    },
+    {
+      "study": "comparison",
+      "index": 29,
+      "id": "units",
+      "local": {
+        "checks": [
+          [1, 1000, 2],
+          [1000, 1024, 2],
+          [1000, 1000, 0],
+          [1000, 1000, 8],
+          [1000, 1000, 1],
+          [1000, 1000, 3],
+          [998, 1000, 2],
+          [999, 1024, 2]
+        ],
+        "failure": null,
+        "solved": true
+      },
+      "mcp": {
+        "checks": [
+          [1000, 1024, 2],
+          [1000, 1000, 0],
+          [1000, 1000, 8],
+          [1000, 1000, 3],
+          [1000, 1000, 1],
+          [1, 1000, 2],
+          [999, 1024, 2],
+          [999, 1000, 0]
+        ],
+        "failure": null,
+        "solved": true
+      },
+      "before": true
+    },
+    {
+      "study": "comparison",
+      "index": 30,
+      "id": "resize",
+      "local": {
+        "checks": [
+          [1, -5],
+          [0, -5],
+          [-1, -64],
+          [-1, 64],
+          [-1, -6],
+          [-1, -4],
+          [1, 5],
+          [0, 5]
+        ],
+        "failure": null,
+        "solved": true
+      },
+      "mcp": {
+        "checks": [
+          [0, -5],
+          [1, -5],
+          [-1, 0],
+          [-1, -64],
+          [-1, 64],
+          [-1, -4],
+          [-1, -6],
+          [0, 5]
+        ],
+        "failure": null,
+        "solved": true
+      },
+      "before": true
+    },
+    {
+      "study": "comparison",
+      "index": 31,
+      "id": "resize",
+      "local": {
+        "checks": [
+          [1, -5],
+          [0, -5],
+          [-1, -64],
+          [-1, 64],
+          [-1, -6],
+          [-1, -4],
+          [1, 5],
+          [0, 5]
+        ],
+        "failure": [0, -5],
+        "advice": "",
+        "promptHash": "856cceedd93bc60490ffd78e750031109c688ec6c842759ce0373827f110cbe9",
+        "answer": "origin === 0 || Math.sign(origin) * Math.sign(x) < 0",
+        "accepted": true,
+        "solved": true
+      },
+      "mcp": {
+        "checks": [
+          [0, -5],
+          [1, -5],
+          [-1, 0],
+          [-1, -64],
+          [-1, 64],
+          [-1, -4],
+          [-1, -6],
+          [0, 5]
+        ],
+        "failure": [0, -5],
+        "advice": "Start with failing check 1 of 3. Compare with passing check 3. The output changes when it should stay fixed. Vary arguments 1 and 2 one at a time where valid to isolate the condition. Derive the simplest rule from the specification and verify it against every example and one extra edge case.",
+        "promptHash": "85c96f73a4c984c1e79a1bcafbac7587cc9e89310bf172a284e18421299cf02c",
+        "answer": "origin === 0 || (origin * x < 0)",
+        "accepted": true,
+        "solved": true
+      },
+      "before": false
+    },
+    {
+      "study": "comparison",
+      "index": 32,
+      "id": "resize",
+      "local": {
+        "checks": [
+          [1, -5],
+          [0, -5],
+          [-1, -64],
+          [-1, 64],
+          [-1, -6],
+          [-1, -4],
+          [1, 5],
+          [0, 5]
+        ],
+        "failure": null,
+        "solved": false
+      },
+      "mcp": {
+        "checks": [
+          [0, -5],
+          [1, -5],
+          [-1, 0],
+          [-1, -64],
+          [-1, 64],
+          [-1, -4],
+          [-1, -6],
+          [0, 5]
+        ],
+        "failure": [-1, 0],
+        "advice": "Start with failing check 1 of 3. Compare with passing check 2. Only argument 2 changes. The output changes when it should stay fixed. Trace where that input affects the result. Derive the simplest rule from the specification and verify it against every example and one extra edge case.",
+        "promptHash": "2627a7f2ca43f0a21bee887c39183754297e8273d3dd91246807cb3bf1e401af",
+        "answer": "(origin === 0) || (origin === -1 && x > 0) || (origin === 1 && x < 0)",
+        "accepted": true,
+        "solved": true
+      },
+      "before": false
+    },
+    {
+      "study": "comparison",
+      "index": 39,
+      "id": "midpoint",
+      "local": {
+        "checks": [
+          [0, 4294967295],
+          [4294967294, 4294967295],
+          [2147483647, 4294967295],
+          [2147483649, 4294967295],
+          [2147483648, 2147483649],
+          [2147483648, 4294967294],
+          [0, 8],
+          [7, 8]
+        ],
+        "failure": null,
+        "solved": true
+      },
+      "mcp": {
+        "checks": [
+          [0, 4294967295],
+          [4294967294, 4294967295],
+          [2147483649, 4294967295],
+          [2147483647, 4294967295],
+          [2147483648, 2147483649],
+          [2147483648, 4294967294],
+          [0, 8],
+          [7, 8]
+        ],
+        "failure": null,
+        "solved": true
+      },
+      "before": true
+    },
+    {
+      "study": "comparison",
+      "index": 42,
+      "id": "padding",
+      "mcp": {
+        "checks": [
+          [0, false],
+          [-2, false],
+          [-6, false],
+          [6, false],
+          [3, false],
+          [1, false],
+          [0, true],
+          [-2, true]
+        ],
+        "failure": [-2, false],
+        "advice": "Start with failing check 1 of 3. Trace the calculation from the inputs to the first incorrect intermediate value. Derive the simplest rule from the specification and verify it against every example and one extra edge case.",
+        "promptHash": "7f8bbb3265ac4666d61c367d455febb5fed3241a6702e452937f2be73e8a9ae7",
+        "answer": "Math.min(1, p) * (inner ? 1 : Math.max(0, p) + (p < 0 ? p : 0))",
+        "accepted": false,
+        "solved": false
+      },
+      "local": {
+        "checks": [
+          [-6, false],
+          [6, false],
+          [1, false],
+          [3, false],
+          [-6, true],
+          [6, true],
+          [1, true],
+          [3, true]
+        ],
+        "failure": [-6, false],
+        "advice": "",
+        "promptHash": "7b72b7dd660799139392aed9ad7a5052b6f6706adc34f1085ee243334e0a3ec7",
+        "answer": "p * (inner ? 1 : 1)",
+        "accepted": false,
+        "solved": false
+      },
+      "before": false
+    },
+    {
+      "study": "comparison",
+      "index": 45,
+      "id": "units",
+      "local": {
+        "checks": [
+          [1, 1000, 2],
+          [1000, 1024, 2],
+          [1000, 1000, 0],
+          [1000, 1000, 8],
+          [1000, 1000, 1],
+          [1000, 1000, 3],
+          [998, 1000, 2],
+          [999, 1024, 2]
+        ],
+        "failure": null,
+        "solved": true
+      },
+      "mcp": {
+        "checks": [
+          [1000, 1024, 2],
+          [1000, 1000, 0],
+          [1000, 1000, 8],
+          [1000, 1000, 3],
+          [1000, 1000, 1],
+          [1, 1000, 2],
+          [999, 1024, 2],
+          [999, 1000, 0]
+        ],
+        "failure": null,
+        "solved": true
+      },
+      "before": true
+    },
+    {
+      "study": "comparison",
+      "index": 46,
+      "id": "units",
+      "local": {
+        "checks": [
+          [1, 1000, 2],
+          [1000, 1024, 2],
+          [1000, 1000, 0],
+          [1000, 1000, 8],
+          [1000, 1000, 1],
+          [1000, 1000, 3],
+          [998, 1000, 2],
+          [999, 1024, 2]
+        ],
+        "failure": null,
+        "solved": true
+      },
+      "mcp": {
+        "checks": [
+          [1000, 1024, 2],
+          [1000, 1000, 0],
+          [1000, 1000, 8],
+          [1000, 1000, 3],
+          [1000, 1000, 1],
+          [1, 1000, 2],
+          [999, 1024, 2],
+          [999, 1000, 0]
+        ],
+        "failure": null,
+        "solved": true
+      },
+      "before": true
+    },
+    {
+      "study": "comparison",
+      "index": 47,
+      "id": "units",
+      "local": {
+        "checks": [
+          [1, 1000, 2],
+          [1000, 1024, 2],
+          [1000, 1000, 0],
+          [1000, 1000, 8],
+          [1000, 1000, 1],
+          [1000, 1000, 3],
+          [998, 1000, 2],
+          [999, 1024, 2]
+        ],
+        "failure": [1000, 1000, 8],
+        "advice": "",
+        "promptHash": "28093e33e27ebae15ba59f53b8444c1cd86f20792c11e5fa244c5d8552df084c",
+        "answer": "index + (index < 8 && rounded / base >= 1 ? 1 : 0)",
+        "accepted": true,
+        "solved": true
+      },
+      "mcp": {
+        "checks": [
+          [1000, 1024, 2],
+          [1000, 1000, 0],
+          [1000, 1000, 8],
+          [1000, 1000, 3],
+          [1000, 1000, 1],
+          [1, 1000, 2],
+          [999, 1024, 2],
+          [999, 1000, 0]
+        ],
+        "failure": [1000, 1000, 8],
+        "advice": "Start with failing check 1 of 3. Check inclusive and exclusive boundaries and where rounding occurs. Derive the simplest rule from the specification and verify it against every example and one extra edge case.",
+        "promptHash": "d738b0ae4e75007211102a8c24957a1d13eecb4f7b9c5272e3ee06af0ee749cc",
+        "answer": "index + (index < 8 && rounded / base >= 1 ? 1 : 0)",
+        "accepted": true,
+        "solved": true
+      },
+      "before": false
+    },
+    {
+      "study": "comparison",
+      "index": 48,
+      "id": "resize",
+      "local": {
+        "checks": [
+          [1, -5],
+          [0, -5],
+          [-1, -64],
+          [-1, 64],
+          [-1, -6],
+          [-1, -4],
+          [1, 5],
+          [0, 5]
+        ],
+        "failure": null,
+        "solved": true
+      },
+      "mcp": {
+        "checks": [
+          [0, -5],
+          [1, -5],
+          [-1, 0],
+          [-1, -64],
+          [-1, 64],
+          [-1, -4],
+          [-1, -6],
+          [0, 5]
+        ],
+        "failure": null,
+        "solved": true
+      },
+      "before": true
+    },
+    {
+      "study": "comparison",
+      "index": 49,
+      "id": "resize",
+      "local": {
+        "checks": [
+          [1, -5],
+          [0, -5],
+          [-1, -64],
+          [-1, 64],
+          [-1, -6],
+          [-1, -4],
+          [1, 5],
+          [0, 5]
+        ],
+        "failure": null,
+        "solved": true
+      },
+      "mcp": {
+        "checks": [
+          [0, -5],
+          [1, -5],
+          [-1, 0],
+          [-1, -64],
+          [-1, 64],
+          [-1, -4],
+          [-1, -6],
+          [0, 5]
+        ],
+        "failure": null,
+        "solved": true
+      },
+      "before": true
+    },
+    {
+      "study": "comparison",
+      "index": 50,
+      "id": "resize",
+      "local": {
+        "checks": [
+          [1, -5],
+          [0, -5],
+          [-1, -64],
+          [-1, 64],
+          [-1, -6],
+          [-1, -4],
+          [1, 5],
+          [0, 5]
+        ],
+        "failure": null,
+        "solved": true
+      },
+      "mcp": {
+        "checks": [
+          [0, -5],
+          [1, -5],
+          [-1, 0],
+          [-1, -64],
+          [-1, 64],
+          [-1, -4],
+          [-1, -6],
+          [0, 5]
+        ],
+        "failure": null,
+        "solved": true
+      },
+      "before": true
+    }
+  ],
+  "calls": 27,
+  "summary": {
+    "local": { "checks": 286, "detected": 13, "fixed": 10, "broken": 0, "solved": 33 },
+    "mcp": { "checks": 288, "detected": 14, "fixed": 13, "broken": 0, "solved": 36 }
+  },
+  "digest": "6cc2981db7a2e802e09c0c1f7fe2f2c6db72a43caa00f6796b5d27e9ebe9736d"
+}
