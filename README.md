@@ -15,6 +15,41 @@ The server still accepts `code-reasoning` as an alias for `map-think-do` from ol
 
 ## Historical bug benchmark
 
+**On eight other projects, Ternary Bonsai 27B solved 7 of 16 trials both with and without MCP advice.** The two extra assisted fixes we saw [in this repository](#bugs-in-this-repository) did not carry over to the external sample.
+
+### Bugs from eight other projects
+
+We picked one historical fix per project and ran each case twice. The table counts attempts that passed every check. Each project links to its upstream fix and regression test.
+
+| Project                                                                                                                     | Decision                   |    Plain | With MCP |
+| --------------------------------------------------------------------------------------------------------------------------- | -------------------------- | -------: | -------: |
+| [Ramda](https://github.com/ramda/ramda/commit/678c9c1f803998b6986b3e4ff4a9118443e6420c)                                     | Negative move destination  |      0/2 |      2/2 |
+| [Moment](https://github.com/moment/moment/commit/6beb383a0ab0d4c8b3bb56d1393d810db79d486e)                                  | Leap day handling          |      0/2 |      0/2 |
+| [Leaflet](https://github.com/Leaflet/Leaflet/commit/f24e757426ae2e41a2bc38857f445b986297da0e)                               | Rectangle overlap          |      0/2 |      0/2 |
+| [date-fns](https://github.com/date-fns/date-fns/commit/d9f1fa72d613e658c14db545c957f556add989de)                            | UTC offset hours           |      2/2 |      1/2 |
+| [D3 scale](https://github.com/d3/d3-scale/commit/d021b6356e88f5479730a082aa8bf2fe5aac06e0)                                  | Clamp endpoint             |      2/2 |      2/2 |
+| [Chart.js](https://github.com/chartjs/Chart.js/commit/36d4b917492f4c299199c558a7aa9c12ec4ed25b)                             | Splice insertions          |      1/2 |      0/2 |
+| [simple-statistics](https://github.com/simple-statistics/simple-statistics/commit/20c4b1246754e4e9b22568a85ff12428195bc1ac) | Quantile overflow          |      0/2 |      0/2 |
+| [Luxon](https://github.com/moment/luxon/commit/11e454c0fdd2da8cc6b5821b89c03c52a7c64b91)                                    | Signed duration conversion |      2/2 |      2/2 |
+| **Total**                                                                                                                   |                            | **7/16** | **7/16** |
+
+Only assisted replies handled Ramda's negative destination correctly in both rounds. A move to `-1` in a seven-item list should land at index 6, even though removing the item temporarily shortens the list. Only plain replies solved the first-round date-fns and Chart.js cases. Both approaches solved five paired trials and missed seven.
+
+The 16 MCP calls took 12.0 seconds in total, including a fresh server process each time. **This run showed no net accuracy gain from requesting advice on every case.** The sample is small and handpicked, and public fixes may have appeared in training data.
+
+<details>
+<summary>What the comparison tested and how to replay it</summary>
+
+We checked the [case excerpts](./test/external/cases.js) against each fix, its parent and its regression test. We reduced each bug to a single decision and scored generated inputs. This measures expression repair. We did not run the projects' full test suites.
+
+The [external benchmark](./test/external/run.js) uses the same runner as the local study below. Each chat gets the old excerpt, a requirement and two examples. Only the assisted chat gets MCP advice. There are 14,080 inputs across the eight cases, with 16 visible to the model. Passing the examples alone would give 9/16 plain and 8/16 assisted. One plain reply and two assisted replies fell outside the accepted grammar.
+
+After `npm ci`, run `node test/external/run.js --verify` to check the [frozen settings](./test/external/manifest.json) and rescore the [saved replies](./test/external/results.json) offline. Use `node test/external/run.js --smoke` to exercise the local server or `node test/external/run.js --model MODEL_ID` for a fresh run with the matching model, engine and context. The runner needs write access to `test/` for a temporary directory.
+
+</details>
+
+### Bugs in this repository
+
 **Ternary Bonsai 27B passed every check in 8 of 16 trials with MCP advice and 6 of 16 on its own.** We isolated eight decisions from five fixes in this repository. Each chat saw the old code excerpt, a behavioral requirement and two examples. The model had one attempt to write a replacement expression.
 
 | Outcome              | Plain | With MCP |
