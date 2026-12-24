@@ -10,7 +10,6 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import * as os from 'os';
 import { z } from 'zod';
 import { Prompt, PromptResult } from './types.js';
 import { MAP_THINK_DO_PROMPTS, PROMPT_TEMPLATES } from './templates.js';
@@ -169,15 +168,7 @@ export class PromptManager {
       }
     }
 
-    console.error(`Using config directory: ${resolvedConfigDir}`);
-
-    try {
-      this.valueManager = new PromptValueManager(resolvedConfigDir);
-    } catch (err) {
-      console.error(`Error initializing PromptValueManager: ${err}`);
-      // Create a dummy value manager that doesn't actually save anything
-      this.valueManager = new PromptValueManager(os.tmpdir());
-    }
+    this.valueManager = new PromptValueManager(resolvedConfigDir);
 
     console.error('PromptManager initialized with', Object.keys(this.prompts).length, 'prompts');
   }
@@ -336,7 +327,7 @@ export class PromptManager {
     }
 
     // Update stored values with the sanitized ones
-    void this.valueManager.updateStoredValues(name, sanitizedArgs);
+    this.valueManager.updateStoredValues(name, sanitizedArgs);
 
     // Apply the template with sanitized args
     return templateFn(sanitizedArgs);

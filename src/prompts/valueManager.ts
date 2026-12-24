@@ -5,10 +5,11 @@
  * allowing users to avoid repetitive entry of common values.
  */
 
+import { randomUUID } from 'node:crypto';
 import * as fs from 'fs';
 import * as path from 'path';
 import { PROMPT_VALUES_FILE } from '../utils/config.js';
-import { safeJoin, safeWriteFile } from '../utils/path-validator.js';
+import { safeJoin } from '../utils/path-validator.js';
 
 // Structure for stored prompt values
 interface StoredPromptValues {
@@ -20,10 +21,12 @@ interface StoredPromptValues {
  * Manages the storage and retrieval of prompt argument values.
  */
 export class PromptValueManager {
+  private static readonly MAX_FILE_BYTES = 256 * 1024;
   private static readonly MAX_STORED_VALUE_LENGTH = 4096;
   private static readonly GLOBAL_PERSISTED_ARGUMENTS = new Set(['working_directory']);
   private static readonly PROMPT_PERSISTED_ARGUMENTS = new Set(['language']);
-  private valuesFilePath: string;
+  private readonly valuesFilePath: string;
+  private canPersist = true;
   private values: StoredPromptValues;
 
   /**
@@ -31,70 +34,46 @@ export class PromptValueManager {
    *
    * @param configDir The directory where configuration files are stored
    */
-  constructor(private configDir: string) {
-    // Use the specified config directory
-    // Use the centralized PROMPT_VALUES_FILE if no specific configDir is provided
-    this.valuesFilePath =
-      configDir === path.dirname(PROMPT_VALUES_FILE)
-        ? PROMPT_VALUES_FILE
-        : safeJoin(configDir, 'prompt_values.json');
-
-    console.error(`PromptValueManager using file path: ${this.valuesFilePath}`);
+  constructor(configDir: string) {
+    this.valuesFilePath = safeJoin(configDir, path.basename(PROMPT_VALUES_FILE));
     this.values = this.loadValues();
   }
 
-  /**
-   * Loads the stored values from the JSON file.
-   * Creates a default file if it doesn't exist.
-   */
   private loadValues(): StoredPromptValues {
     try {
-      // Check if file exists
-      if (!fs.existsSync(this.valuesFilePath)) {
-        // Create default structure
-        const defaultValues: StoredPromptValues = {
-          global: {},
-          prompts: {},
-        };
-
-        // Write default file using synchronous operation for constructor
-        try {
-          // Ensure directory exists
-          const dir = path.dirname(this.valuesFilePath);
-          if (!fs.existsSync(dir)) {
-            fs.mkdirSync(dir, { recursive: true });
-          }
-
-          // Only write if within config directory
-          if (this.valuesFilePath.startsWith(path.resolve(this.configDir))) {
-            fs.writeFileSync(this.valuesFilePath, JSON.stringify(defaultValues, null, 2));
-            console.error(`Created default prompt values file at: ${this.valuesFilePath}`);
-          }
-        } catch (writeErr) {
-          console.error(`Could not create prompt values file: ${writeErr}`);
+      // Reject links and special files before opening, including on platforms
+      // without O_NOFOLLOW. Verify the open descriptor as well.
+      if (!fs.lstatSync(this.valuesFilePath).isFile()) {
+        throw new Error('Expected a regular prompt values file');
+      }
+      const { O_RDONLY, O_NOFOLLOW, O_NONBLOCK } = fs.constants;
+      const fd = fs.openSync(this.valuesFilePath, O_RDONLY | O_NOFOLLOW | O_NONBLOCK);
+      try {
+        const stat = fs.fstatSync(fd);
+        if (!stat.isFile() || stat.size > PromptValueManager.MAX_FILE_BYTES) {
+          throw new Error('Invalid prompt values file');
         }
-
-        return defaultValues;
+        const content = Buffer.alloc(stat.size);
+        if (fs.readSync(fd, content) !== stat.size) {
+          throw new Error('Incomplete prompt values file');
+        }
+        return this.sanitizeLoadedValues(JSON.parse(content.toString('utf8')));
+      } finally {
+        fs.closeSync(fd);
       }
-
-      // Read and parse the file - validate path first
-      if (!this.valuesFilePath.startsWith(path.resolve(this.configDir))) {
-        console.error('Path validation failed for prompt values file');
-        return { global: {}, prompts: {} };
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+        // Leave inaccessible or invalid files untouched.
+        this.canPersist = false;
+        console.error('Cannot load prompt values. Using in-memory settings.');
       }
-
-      const fileContent = fs.readFileSync(this.valuesFilePath, 'utf8');
-      return this.sanitizeLoadedValues(JSON.parse(fileContent));
-    } catch (err) {
-      console.error('Error loading prompt values:', err);
-      // Return empty default structure on error
-      return { global: {}, prompts: {} };
+      return { global: {}, prompts: Object.create(null) };
     }
   }
 
   private sanitizeLoadedValues(input: unknown): StoredPromptValues {
-    if (!input || typeof input !== 'object') {
-      return { global: {}, prompts: {} };
+    if (!input || typeof input !== 'object' || Array.isArray(input)) {
+      throw new Error('Invalid prompt values');
     }
 
     const raw = input as {
@@ -104,7 +83,7 @@ export class PromptValueManager {
 
     const sanitized: StoredPromptValues = {
       global: this.filterStoredRecord(raw.global, PromptValueManager.GLOBAL_PERSISTED_ARGUMENTS),
-      prompts: {},
+      prompts: Object.create(null),
     };
 
     if (raw.prompts && typeof raw.prompts === 'object' && !Array.isArray(raw.prompts)) {
@@ -144,25 +123,23 @@ export class PromptValueManager {
     return sanitized;
   }
 
-  /**
-   * Saves the current values to the JSON file.
-   */
-  private async saveValues(): Promise<void> {
+  // applyPrompt is synchronous. Publish a complete snapshot before returning so a
+  // new manager never sees a pending write or a partially truncated file.
+  private saveValues(content: string): void {
+    const dir = path.dirname(this.valuesFilePath);
+    fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+    const temporary = safeJoin(dir, `.prompt-values-${randomUUID()}.tmp`);
+    const fd = fs.openSync(temporary, 'wx', 0o600);
     try {
-      // Validate path is within config directory
-      if (!this.valuesFilePath.startsWith(path.resolve(this.configDir))) {
-        console.error('Path validation failed: cannot save outside config directory');
-        return;
+      try {
+        fs.writeFileSync(fd, content);
+      } finally {
+        fs.closeSync(fd);
       }
-
-      // Use safe write operation
-      await safeWriteFile(
-        this.valuesFilePath,
-        JSON.stringify(this.values, null, 2),
-        this.configDir
-      );
-    } catch (err) {
-      console.error('Error saving prompt values:', err);
+      fs.renameSync(temporary, this.valuesFilePath);
+    } catch (error) {
+      fs.rmSync(temporary, { force: true });
+      throw error;
     }
   }
 
@@ -190,59 +167,34 @@ export class PromptValueManager {
    * @param promptName The name of the prompt
    * @param args The argument values to store
    */
-  async updateStoredValues(promptName: string, args: Record<string, string>): Promise<void> {
+  updateStoredValues(promptName: string, args: Record<string, string>): void {
+    const global = this.filterStoredRecord(args, PromptValueManager.GLOBAL_PERSISTED_ARGUMENTS);
+    const local = this.filterStoredRecord(args, PromptValueManager.PROMPT_PERSISTED_ARGUMENTS);
+    const current = this.getStoredValues(promptName);
+    if (Object.entries({ ...global, ...local }).every(([key, value]) => current[key] === value)) {
+      return;
+    }
+
+    const next: StoredPromptValues = {
+      global: { ...this.values.global, ...global },
+      prompts: Object.assign(Object.create(null), this.values.prompts),
+    };
+    if (Object.keys(local).length > 0) {
+      next.prompts[promptName] = { ...next.prompts[promptName], ...local };
+    }
+
+    const content = JSON.stringify(next, null, 2);
+    if (Buffer.byteLength(content) > PromptValueManager.MAX_FILE_BYTES) {
+      console.error('Prompt values exceed the storage limit. Skipping update.');
+      return;
+    }
+    this.values = next;
+    if (!this.canPersist) return;
+
     try {
-      // Ensure prompt entry exists
-      if (!this.values.prompts[promptName]) {
-        this.values.prompts[promptName] = {};
-      }
-
-      const promptValues = this.values.prompts[promptName];
-      Object.entries(args).forEach(([key, value]) => {
-        const trimmedValue = value.trim();
-        if (
-          trimmedValue === '' ||
-          trimmedValue.length > PromptValueManager.MAX_STORED_VALUE_LENGTH
-        ) {
-          return;
-        }
-
-        if (PromptValueManager.GLOBAL_PERSISTED_ARGUMENTS.has(key)) {
-          this.values.global[key] = trimmedValue;
-          return;
-        }
-
-        if (PromptValueManager.PROMPT_PERSISTED_ARGUMENTS.has(key)) {
-          promptValues[key] = trimmedValue;
-          return;
-        }
-
-        if (key in promptValues) {
-          delete promptValues[key];
-        }
-      });
-
-      Object.keys(promptValues).forEach(key => {
-        if (!PromptValueManager.PROMPT_PERSISTED_ARGUMENTS.has(key)) {
-          delete promptValues[key];
-        }
-      });
-
-      Object.keys(this.values.global).forEach(key => {
-        if (!PromptValueManager.GLOBAL_PERSISTED_ARGUMENTS.has(key)) {
-          delete this.values.global[key];
-        }
-      });
-
-      if (Object.keys(promptValues).length === 0) {
-        delete this.values.prompts[promptName];
-      }
-
-      // Save updated values
-      await this.saveValues();
-    } catch (err) {
-      console.error('Error saving prompt values:', err);
-      // Don't throw, just log the error
+      this.saveValues(content);
+    } catch {
+      console.error('Cannot save prompt values. Changes are in memory only.');
     }
   }
 }

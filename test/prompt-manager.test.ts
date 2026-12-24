@@ -10,6 +10,9 @@ export async function runPromptManagerTests(): Promise<void> {
   try {
     await testRejectsNonStringArguments(baseDir);
     await testPersistsOnlyAllowlistedValues(baseDir);
+    await testRejectsLinkedValuesFile(baseDir);
+    await testPreservesUnreadableSettings(baseDir);
+    await testCleansUpFailedReplacement(baseDir);
     await testFiltersUnsafeStoredValuesOnLoad(baseDir);
     await testIgnoresStaleStoredValuesForUndeclaredArguments(baseDir);
     await testCompletionValuesRequireDeclaredArguments(baseDir);
@@ -51,6 +54,62 @@ async function testPersistsOnlyAllowlistedValues(baseDir: string): Promise<void>
   assert.equal(storedValues.language, 'typescript');
   assert.ok(!('code_path' in storedValues), 'code_path should not be persisted');
   assert.ok(!('requirements' in storedValues), 'free-form requirements should not be persisted');
+
+  const reopened = new PromptManager(baseDir);
+  assert.deepEqual(reopened.getStoredValues('code-review'), storedValues);
+
+  for (const language of ['javascript', 'go']) {
+    manager.applyPrompt('code-review', { code_path: 'example', language });
+  }
+  const updated = new PromptManager(baseDir);
+  assert.deepEqual(updated.getCompletionValues('code-review', 'language'), ['go']);
+
+  const valuesPath = path.join(baseDir, 'prompt_values.json');
+  assert.deepEqual(JSON.parse(await fs.readFile(valuesPath, 'utf8')), {
+    global: { working_directory: '/tmp/project' },
+    prompts: { 'code-review': { language: 'go' } },
+  });
+  if (process.platform !== 'win32') {
+    assert.equal((await fs.stat(valuesPath)).mode & 0o077, 0);
+  }
+}
+
+async function testRejectsLinkedValuesFile(baseDir: string): Promise<void> {
+  if (process.platform === 'win32') return;
+  const configDir = path.join(baseDir, 'linked');
+  await fs.mkdir(configDir);
+  const target = path.join(baseDir, 'other.json');
+  const original = JSON.stringify({ global: { working_directory: '/tmp/other' } });
+  await fs.writeFile(target, original);
+  await fs.symlink(target, path.join(configDir, 'prompt_values.json'));
+  const manager = new PromptManager(configDir);
+  assert.deepEqual(manager.getStoredValues('code-review'), {});
+  manager.applyPrompt('code-review', { code_path: 'example', language: 'go' });
+  assert.equal(await fs.readFile(target, 'utf8'), original);
+  assert.ok((await fs.lstat(path.join(configDir, 'prompt_values.json'))).isSymbolicLink());
+}
+
+async function testPreservesUnreadableSettings(baseDir: string): Promise<void> {
+  const configDir = path.join(baseDir, 'invalid');
+  await fs.mkdir(configDir);
+  const valuesPath = path.join(configDir, 'prompt_values.json');
+  for (const original of ['{', '{}'.padEnd(256 * 1024 + 1)]) {
+    await fs.writeFile(valuesPath, original);
+    const manager = new PromptManager(configDir);
+    manager.applyPrompt('code-review', { code_path: 'example', language: 'go' });
+    assert.deepEqual(manager.getCompletionValues('code-review', 'language'), ['go']);
+    assert.equal(await fs.readFile(valuesPath, 'utf8'), original);
+  }
+}
+
+async function testCleansUpFailedReplacement(baseDir: string): Promise<void> {
+  const configDir = path.join(baseDir, 'failed-write');
+  const manager = new PromptManager(configDir);
+  // Block the atomic rename after initialization, even when running as root.
+  await fs.mkdir(path.join(configDir, 'prompt_values.json'));
+  manager.applyPrompt('code-review', { code_path: 'example', language: 'go' });
+  assert.deepEqual(manager.getCompletionValues('code-review', 'language'), ['go']);
+  assert.deepEqual((await fs.readdir(configDir)).sort(), ['prompt_values.json', 'prompts']);
 }
 
 async function testFiltersUnsafeStoredValuesOnLoad(baseDir: string): Promise<void> {
