@@ -325,6 +325,11 @@ export class SQLiteStore extends MemoryStore {
   // ============================================================================
 
   async storeThought(thought: StoredThought): Promise<void> {
+    // Commit the thought and the session count together.
+    this.db.transaction(() => this.writeThought(thought))();
+  }
+
+  private writeThought(thought: StoredThought): void {
     const stmt = this.db.prepare(`
       INSERT OR REPLACE INTO thoughts (
         id, thought, thought_number, total_thoughts, next_thought_needed,
@@ -444,7 +449,9 @@ export class SQLiteStore extends MemoryStore {
       }
     }
 
-    sql += ' ORDER BY timestamp DESC';
+    // Consecutive calls can share a millisecond. Attribute feedback to
+    // the last insert even when branches reuse the same thought number.
+    sql += ' ORDER BY timestamp DESC, rowid DESC';
 
     if (query.limit) {
       sql += ' LIMIT ?';
@@ -695,6 +702,11 @@ export class SQLiteStore extends MemoryStore {
    * Record an outcome for a thought/prediction
    */
   recordOutcome(outcome: OutcomeRecord): void {
+    // A failed update must not leave an outcome or calibration sample behind.
+    this.db.transaction(() => this.writeOutcome(outcome))();
+  }
+
+  private writeOutcome(outcome: OutcomeRecord): void {
     const stmt = this.db.prepare(`
       INSERT INTO outcomes (
         id, thought_id, session_id, prediction, predicted_confidence,

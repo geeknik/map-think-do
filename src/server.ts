@@ -240,7 +240,7 @@ Use non-sensitive examples like these.
 - thought: Your current reasoning step
 - thought_number: Current number in sequence
 - total_thoughts: Estimated final count (adjust as needed)
-- next_thought_needed: Set to FALSE when reasoning is complete
+- next_thought_needed: Set to FALSE when reasoning is complete. The next step starts a fresh session unless it explicitly branches or revises.
 - branch_from_thought + branch_id: Explore alternatives (🌿)
 - is_revision + revises_thought: Revise earlier reasoning (🔄)
 
@@ -269,9 +269,8 @@ export const MAP_THINK_DO_FEEDBACK_TOOL_NAME = 'map-think-do-feedback';
 
 export const MAP_THINK_DO_FEEDBACK_TOOL: Tool = {
   name: MAP_THINK_DO_FEEDBACK_TOOL_NAME,
-  description: `📈 Report the real-world outcome of a Map. Think. Do. reasoning session so the
-server can learn from it — confidence calibration, strategy selection, and pattern learning all
-depend on this signal.
+  description: `Report the outcome of a Map. Think. Do. session. Feedback is linked to
+the most recently saved thought in that session. Check outcome_persisted before relying on it.
 
 Call this once you know how a prior reasoning session actually turned out, using the session_id
 returned in that session's map-think-do responses.
@@ -534,11 +533,12 @@ class CodeReasoningServer {
   private readonly branches = new Map<string, ValidatedThoughtData[]>();
   private cognitiveOrchestrator!: CognitiveOrchestrator;
   private readonly memoryStore: SQLiteStore;
-  private readonly biasDetector: BiasDetector;
+  private biasDetector: BiasDetector;
   private mcpManager!: MCPIntegrationManager;
   private currentSessionId: string;
-  private readonly sessionStartedAt: Date;
+  private sessionStartedAt: Date;
   private readonly thoughtMutex = new Mutex();
+  private pendingCalls = 0;
   // Retention: run an outcome-weighted prune every N processed thoughts.
   private static readonly PRUNE_CHECK_EVERY = 100;
   private thoughtsSincePrune = 0;
@@ -572,14 +572,8 @@ class CodeReasoningServer {
     return this.mcpManager;
   }
 
-  /**
-   * Initialize the cognitive orchestrator with dependency injection
-   */
-  async initialize(): Promise<void> {
-    // Initialize cognitive orchestrator with dependency injection.
-    // Share the server's SQLiteStore so the orchestrator persists to the same
-    // durable database (single source of truth) rather than an in-memory store.
-    this.cognitiveOrchestrator = await createCognitiveOrchestrator({
+  private createOrchestrator(): Promise<CognitiveOrchestrator> {
+    return createCognitiveOrchestrator({
       memoryStore: this.memoryStore,
       config: {
         max_concurrent_interventions: 5,
@@ -597,6 +591,24 @@ class CodeReasoningServer {
         cognitive_load_balancing: true,
       },
     });
+  }
+
+  private async startNextSession(): Promise<void> {
+    // The tracker and plugins are singletons within a container. Give each
+    // session its own container while retaining the server-owned SQLite store.
+    const previous = this.cognitiveOrchestrator;
+    this.cognitiveOrchestrator = await this.createOrchestrator();
+    this.biasDetector = new BiasDetector(this.memoryStore);
+    this.currentSessionId = this.generateSessionId();
+    this.sessionStartedAt = new Date();
+    this.thoughtHistory.length = 0;
+    this.revisionCount = 0;
+    this.branches.clear();
+    await previous.dispose();
+  }
+
+  async initialize(): Promise<void> {
+    this.cognitiveOrchestrator = await this.createOrchestrator();
 
     // Initialize MCP Integration Manager for external tool access
     this.mcpManager = new MCPIntegrationManager(this.memoryStore, {
@@ -750,7 +762,23 @@ class CodeReasoningServer {
 
   /* ------------------------------ Main Handler ----------------------------- */
 
-  public async processThought(input: unknown): Promise<ServerResult> {
+  // Serialize the full read/process/write cycle, including feedback. Bound
+  // the number of requests retained while a slow plugin is running.
+  private async serialize(work: () => Promise<ServerResult>): Promise<ServerResult> {
+    if (this.pendingCalls >= MAX_THOUGHTS) return this.buildToolError('Server busy. Retry later.');
+    this.pendingCalls++;
+    try {
+      return await this.thoughtMutex.withLock(work);
+    } finally {
+      this.pendingCalls--;
+    }
+  }
+
+  public processThought(input: unknown): Promise<ServerResult> {
+    return this.serialize(() => this.handleThought(input));
+  }
+
+  private async handleThought(input: unknown): Promise<ServerResult> {
     const t0 = performance.now();
 
     try {
@@ -762,13 +790,20 @@ class CodeReasoningServer {
           `Thought limit reached (${MAX_THOUGHTS}). Consider breaking complex problems into separate reasoning sessions, or complete your analysis with fewer thoughts. Most problems can be solved effectively in 10-15 thoughts. You can start a new reasoning session to continue if needed.`
         );
       }
-      if (data.branch_from_thought && data.branch_from_thought > this.thoughtHistory.length) {
+      const reference = data.branch_from_thought ?? data.revises_thought;
+      if (
+        reference !== undefined &&
+        !this.thoughtHistory.some(t => t.thought_number === reference)
+      ) {
+        const kind = data.is_revision ? 'revision' : 'branch';
         return this.buildToolError(
-          `Invalid branch reference: thought ${data.branch_from_thought} doesn't exist. You currently have ${this.thoughtHistory.length} thoughts in your history. Use a valid thought number between 1-${this.thoughtHistory.length} for branching. To explore alternatives, branch from an existing thought that represents a decision point.`
+          `Invalid ${kind} reference. Choose a thought number from the current session.`
         );
       }
 
-      console.error('🧠 Engaging cognitive orchestrator for structured reasoning...');
+      if (this.thoughtHistory.at(-1)?.next_thought_needed === false && reference === undefined) {
+        await this.startNextSession();
+      }
 
       // 🔍 REAL Bias Detection - analyze thought for cognitive biases
       const biasDetections = await this.biasDetector.detectBiases(data.thought, {
@@ -805,9 +840,14 @@ class CodeReasoningServer {
         branch_count: this.branches.size,
       });
 
-      // Thought persistence is owned by the cognitive orchestrator, which writes
-      // the enriched thought to the shared SQLiteStore (single source of truth)
-      // under this.currentSessionId. See initialize().
+      if (!cognitiveResult.thoughtPersisted) {
+        // Plugins and the tracker already saw this input. Never carry the
+        // uncommitted step into the next successful response.
+        await this.startNextSession();
+        return this.buildToolError(
+          'Could not save this thought. Check local storage and restart at step 1 in a fresh session.'
+        );
+      }
 
       // Periodically bound durable memory growth (outcome-weighted retention).
       if (++this.thoughtsSincePrune >= CodeReasoningServer.PRUNE_CHECK_EVERY) {
@@ -818,29 +858,24 @@ class CodeReasoningServer {
         }
       }
 
-      // Stats & storage -----------------------------------------------------
-      // Use mutex to prevent race conditions in shared state mutations
-      await this.thoughtMutex.withLock(async () => {
-        // Bounded history: evict the oldest entry when at capacity so that the
-        // array never grows beyond MAX_THOUGHTS elements and the evicted entry's
-        // contribution to revisionCount is subtracted.
-        if (this.thoughtHistory.length >= MAX_THOUGHTS) {
-          const evicted = this.thoughtHistory.shift();
-          if (evicted?.is_revision) {
-            this.revisionCount = Math.max(0, this.revisionCount - 1);
-          }
+      // Bounded history: evict the oldest entry when at capacity so that the
+      // array never grows beyond MAX_THOUGHTS elements and the evicted entry's
+      // contribution to revisionCount is subtracted.
+      if (this.thoughtHistory.length >= MAX_THOUGHTS) {
+        const evicted = this.thoughtHistory.shift();
+        if (evicted?.is_revision) {
+          this.revisionCount = Math.max(0, this.revisionCount - 1);
         }
-        this.thoughtHistory.push(data);
-        if (data.is_revision) {
-          this.revisionCount++;
-        }
-        if (data.branch_id) {
-          const arr = this.branches.get(data.branch_id) ?? [];
-          arr.push(data);
-          this.branches.set(data.branch_id, arr);
-        }
-      });
-
+      }
+      this.thoughtHistory.push(data);
+      if (data.is_revision) {
+        this.revisionCount++;
+      }
+      if (data.branch_id) {
+        const arr = this.branches.get(data.branch_id) ?? [];
+        arr.push(data);
+        this.branches.set(data.branch_id, arr);
+      }
       // Persist the session row so the sessions table is the single source of
       // truth for session-level data (and the outcomes->sessions FK is satisfied
       // natively). Best-effort — runs after stats so counts are current.
@@ -885,7 +920,11 @@ class CodeReasoningServer {
    * Record outcome feedback for a prior reasoning session, closing the learning
    * loop (confidence calibration, state calibration, pattern learning).
    */
-  public async processFeedback(input: unknown): Promise<ServerResult> {
+  public processFeedback(input: unknown): Promise<ServerResult> {
+    return this.serialize(() => this.handleFeedback(input));
+  }
+
+  private async handleFeedback(input: unknown): Promise<ServerResult> {
     try {
       const data = validateFeedbackData(input);
 
@@ -893,12 +932,13 @@ class CodeReasoningServer {
       // calibration (read back via getCalibratedConfidence) and learning patterns.
       const outcomePersisted = await this.recordOutcomeForSession(data);
 
-      // Apply the feedback signal to the live cognitive state.
-      this.cognitiveOrchestrator.recordReasoningOutcome({
-        sessionId: data.session_id,
-        outcome: data.outcome,
-        outcomeScore: data.score,
-      });
+      if (outcomePersisted && data.session_id === this.currentSessionId) {
+        this.cognitiveOrchestrator.recordReasoningOutcome({
+          sessionId: data.session_id,
+          outcome: data.outcome,
+          outcomeScore: data.score,
+        });
+      }
 
       const payload = {
         status: 'feedback_recorded',

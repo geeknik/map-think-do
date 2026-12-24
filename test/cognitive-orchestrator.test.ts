@@ -10,6 +10,14 @@
  */
 
 import assert from 'node:assert';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { CallToolResultSchema } from '@modelcontextprotocol/sdk/types.js';
+import Database from 'better-sqlite3';
 import { createTestCognitiveOrchestrator } from '../src/cognitive/cognitive-orchestrator-factory.js';
 import { OrchestratorConfig } from '../src/cognitive/cognitive-orchestrator.js';
 import { ValidatedThoughtData } from '../src/server.js';
@@ -538,7 +546,7 @@ async function testCognitiveStateImmutability(): Promise<void> {
 
 async function testInterventionCooldown(): Promise<void> {
   const orchestrator = await createTestCognitiveOrchestrator({
-    intervention_cooldown_ms: 100, // 100ms cooldown
+    intervention_cooldown_ms: 60000,
     max_concurrent_interventions: 4,
   });
 
@@ -551,19 +559,122 @@ async function testInterventionCooldown(): Promise<void> {
 
   // Immediately process second thought - should be in cooldown
   const thought2 = createMockThought({
-    thought: 'Second thought immediately after',
+    thought: 'Urgent regression\n(0,4) expected 1, got 0\n(1,4) expected 1, got 1',
     thought_number: 2,
   });
   const result2 = await orchestrator.processThought(thought2);
 
-  // During cooldown, we should get a recommendation about it
-  const hasCooldownMessage = result2.recommendations.some(
-    r => r.toLowerCase().includes('cooldown') || r.toLowerCase().includes('natural processing')
-  );
-  assert.ok(hasCooldownMessage, 'Should indicate cooldown is active');
-
   await orchestrator.dispose();
+  assert.strictEqual(result2.interventions.length, 0);
+  assert.ok(result2.actionRanking.primary.signals.includes('test_mismatch'));
+  assert.match(result2.recommendations[0], /failing check 1 of 2/i);
   console.log('  ✓ Intervention cooldown works');
+}
+
+async function testSessionAttribution(): Promise<void> {
+  const home = await mkdtemp(join(tmpdir(), 'mtd-session-'));
+  const client = new Client({ name: 'session-test', version: '1' });
+  let db: Database.Database | undefined;
+  try {
+    await client.connect(
+      new StdioClientTransport({
+        command: process.execPath,
+        args: [fileURLToPath(new URL('../index.js', import.meta.url))],
+        cwd: home,
+        env: { HOME: home, USERPROFILE: home },
+        stderr: 'ignore',
+      })
+    );
+    db = new Database(join(home, '.map-think-do', 'memory.db'), { fileMustExist: true });
+    async function call(name: string, args: Record<string, unknown>) {
+      const result = CallToolResultSchema.parse(await client.callTool({ name, arguments: args }));
+      assert.strictEqual(result.isError, false);
+      const block = result.content[0];
+      assert.ok(block.type === 'text');
+      return JSON.parse(block.text);
+    }
+    const step = (thought: string, thought_number: number, next_thought_needed: boolean) =>
+      call('map-think-do', { thought, thought_number, total_thoughts: 2, next_thought_needed });
+    const feedback = (session_id: string) =>
+      call('map-think-do-feedback', { session_id, outcome: 'failure', score: 0 });
+    const first = await step('Urgent and complex architecture decision', 1, true);
+    assert.ok(first.cognitive_interventions.length);
+    const second = await step('(0,4) expected 1, got 0\n(1,4) expected 1, got 1', 2, false);
+    assert.strictEqual(second.session_id, first.session_id);
+    assert.strictEqual(second.thought_history_length, 2);
+    assert.deepStrictEqual(
+      db.prepare('SELECT thought_number FROM thoughts ORDER BY rowid').pluck().all(),
+      [1, 2]
+    );
+    assert.ok(second.action_ranking.primary.signals.includes('test_mismatch'));
+
+    // Force a timestamp tie as can happen with rapid consecutive calls.
+    db.prepare('UPDATE thoughts SET timestamp = ?').run(new Date().toISOString());
+    const fresh = await step('An urgent and complex database migration', 1, true);
+    assert.notStrictEqual(fresh.session_id, first.session_id);
+    assert.strictEqual(fresh.thought_history_length, 1);
+    assert.strictEqual(fresh.cognitive_state.thought_count, 1);
+    assert.ok(fresh.cognitive_interventions.length);
+    assert.doesNotMatch(JSON.stringify(fresh.cognitive_interventions), /memory_match/);
+    assert.strictEqual((await feedback(first.session_id)).outcome_persisted, true);
+    assert.strictEqual((await feedback('unknown-session')).outcome_persisted, false);
+    const [last, outcome] = await Promise.all([
+      step('Migration check complete', 2, false),
+      feedback(fresh.session_id),
+    ]);
+    assert.strictEqual(
+      last.cognitive_state.recent_success_rate,
+      fresh.cognitive_state.recent_success_rate
+    );
+    assert.strictEqual(outcome.outcome_persisted, true);
+    const links = db
+      .prepare(
+        'SELECT t.thought_number FROM outcomes o JOIN thoughts t ON o.thought_id = t.id AND o.session_id = t.session_id ORDER BY o.rowid'
+      )
+      .pluck()
+      .all();
+    assert.deepStrictEqual(links, [2, 2]);
+
+    // Simulate failures after each initial INSERT, in the isolated store.
+    db.exec(
+      "CREATE TRIGGER deny_result BEFORE UPDATE OF success ON thoughts BEGIN SELECT RAISE(ABORT, 'test failure'); END"
+    );
+    assert.strictEqual((await feedback(fresh.session_id)).outcome_persisted, false);
+    assert.strictEqual(db.prepare('SELECT count(*) FROM outcomes').pluck().get(), 2);
+    db.exec('DROP TRIGGER deny_result');
+    const active = await step('Begin a separate task', 1, true);
+    db.exec(
+      "CREATE TRIGGER deny_count BEFORE UPDATE OF total_thoughts ON sessions BEGIN SELECT RAISE(ABORT, 'test failure'); END"
+    );
+    const rejected = await client.callTool({
+      name: 'map-think-do',
+      arguments: {
+        thought: 'Uncommitted',
+        thought_number: 2,
+        total_thoughts: 2,
+        next_thought_needed: false,
+      },
+    });
+    assert.strictEqual(rejected.isError, true);
+    db.exec('DROP TRIGGER deny_count');
+    assert.strictEqual(
+      db
+        .prepare('SELECT count(*) FROM thoughts WHERE session_id = ?')
+        .pluck()
+        .get(active.session_id),
+      1
+    );
+    const retry = await step('Start over', 1, false);
+    assert.notStrictEqual(retry.session_id, active.session_id);
+    assert.strictEqual(retry.cognitive_state.thought_count, 1);
+  } finally {
+    db?.close();
+    try {
+      await client.close();
+    } finally {
+      await rm(home, { recursive: true, force: true });
+    }
+  }
 }
 
 // ============================================================================
@@ -1481,6 +1592,7 @@ const tests = [
 
   // Intervention Cooldown
   { name: 'Intervention cooldown', fn: testInterventionCooldown },
+  { name: 'Session and feedback attribution over stdio', fn: testSessionAttribution },
 
   // Plugin Performance
   { name: 'Get plugin performance', fn: testGetPluginPerformance },

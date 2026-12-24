@@ -41,7 +41,7 @@ Both clients could select up to eight new inputs per repair from the same finite
 
 Each client showed Bonsai its first failure, the original expression, specification and two passing examples. The MCP client also requested advice on the mismatch. We alternated which client went first when both found a failure. Each got one attempt. An edit had to pass the visible and selected checks to replace the original. We then graded every final expression on the entire input pool.
 
-After `npm ci`, run `node test/probes/run.js --smoke` for protocol checks and `node test/probes/run.js --detect` for detection alone. Run `node test/probes/run.js --verify` to regenerate plans and advice over stdio, verify prompt hashes and rescore the [saved replies](./test/probes/results.json) without a model. For new replies, load the recorded model and context in LM Studio and run `node test/probes/run.js --model MODEL_ID`. The [runner](./test/probes/run.js) writes a new report to stdout.
+After `npm ci`, run `node test/probes/run.js --smoke` for protocol checks and `node test/probes/run.js --detect` for detection alone. To replay the [saved replies](./test/probes/results.json) without a model, use a checkout of `440399d`, run `npm ci`, then `node test/probes/run.js --verify`. Replay checks the exact server sources used for the study. For new replies, load the recorded model and context in LM Studio and run `node test/probes/run.js --model MODEL_ID`. The [runner](./test/probes/run.js) writes a new report to stdout.
 
 </details>
 
@@ -345,6 +345,10 @@ Pass this object as the `arguments` of a `tools/call` request for `map-think-do`
 
 Use a nonempty `thought` of up to 20,000 characters, a `thought_number` from 1 to 20, and a positive integer for `total_thoughts`. Set `next_thought_needed` to `false` on the final step.
 
+Each server process handles one active session at a time. After a final step, the next independent thought starts a fresh session with a new ID and empty history. An explicit branch or revision can still refer to the completed session until you start another one. Use separate processes for concurrent conversations.
+
+You can send consecutive checks without a delay. The plugin cooldown still allows the server to analyze and save each step. If the server reports that it could not save a thought, check local storage and restart at step 1. Earlier saved steps remain available for feedback.
+
 To revise the first step, send another call in the same session.
 
 ```json
@@ -376,6 +380,8 @@ Check for a JSON-RPC error and then check `result.isError`. On success, parse th
 The required `outcome` is `success`, `failure`, or `partial`. The required `score` ranges from 0 to 1 inclusive. The optional `comment` accepts up to 2,000 characters.
 
 A response with `status` set to `feedback_recorded` acknowledges the feedback. Check `outcome_persisted` to confirm SQLite saved it. The server can return `false` if it cannot find a stored thought for the session or the database write fails.
+
+Feedback applies to the latest saved thought in the specified session. You can report an older session's outcome without changing the current session's live scores. The server processes thought and feedback calls in arrival order and accepts up to 20 outstanding calls per process.
 
 ## Output Shape
 

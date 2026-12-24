@@ -87,6 +87,15 @@ export interface ActionRanking {
   do_not_do_yet: RankedAction;
 }
 
+interface ThoughtResult {
+  interventions: PluginIntervention[];
+  insights: CognitiveInsight[];
+  cognitiveState: CognitiveState;
+  recommendations: string[];
+  actionRanking: ActionRanking;
+  thoughtPersisted: boolean;
+}
+
 const GENERIC_REDUCED_FUNCTIONALITY_RECOMMENDATION =
   'Cognitive processing completed with reduced functionality due to an internal error.';
 
@@ -245,13 +254,7 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
   async processThought(
     thoughtData: ValidatedThoughtData,
     sessionContext?: Partial<ReasoningSession>
-  ): Promise<{
-    interventions: PluginIntervention[];
-    insights: CognitiveInsight[];
-    cognitiveState: CognitiveState;
-    recommendations: string[];
-    actionRanking: ActionRanking;
-  }> {
+  ): Promise<ThoughtResult> {
     return this.generalBoundary.execute(
       async () => this.processThoughtInternal(thoughtData, sessionContext),
       {
@@ -263,6 +266,7 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
         // Fallback: return minimal safe response
         console.error('🚨 Cognitive processing failed, returning fallback response');
         return {
+          thoughtPersisted: false,
           interventions: [],
           insights: [],
           cognitiveState: this.snapshotCognitiveState(),
@@ -276,13 +280,7 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
   private async processThoughtInternal(
     thoughtData: ValidatedThoughtData,
     sessionContext?: Partial<ReasoningSession>
-  ): Promise<{
-    interventions: PluginIntervention[];
-    insights: CognitiveInsight[];
-    cognitiveState: CognitiveState;
-    recommendations: string[];
-    actionRanking: ActionRanking;
-  }> {
+  ): Promise<ThoughtResult> {
     const startTime = Date.now();
 
     try {
@@ -298,26 +296,19 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
         { component: 'CognitiveOrchestrator', method: 'buildCognitiveContext' }
       );
 
-      // Check intervention cooldown
-      if (Date.now() - this.lastInterventionTime < this.config.intervention_cooldown_ms) {
-        return {
-          interventions: [],
-          insights: [],
-          cognitiveState: this.snapshotCognitiveState(),
-          recommendations: ['Cognitive cooldown active - allowing natural processing'],
-          actionRanking: this.buildDefaultActionRanking(thoughtData),
-        };
-      }
-
-      // Orchestrate cognitive interventions with plugin error boundary
-      const interventions = await this.pluginBoundary.execute(
-        () => this.orchestrateInterventions(context),
-        { component: 'CognitiveOrchestrator', method: 'orchestrateInterventions' },
-        async error => {
-          console.error('🔌 Plugin orchestration failed, using fallback');
-          return []; // Return empty interventions as fallback
-        }
-      );
+      // Rate-limit plugins only. Every step still needs ranking and persistence.
+      const coolingDown =
+        Date.now() - this.lastInterventionTime < this.config.intervention_cooldown_ms;
+      const interventions = coolingDown
+        ? []
+        : await this.pluginBoundary.execute(
+            () => this.orchestrateInterventions(context),
+            { component: 'CognitiveOrchestrator', method: 'orchestrateInterventions' },
+            async error => {
+              console.error('🔌 Plugin orchestration failed, using fallback');
+              return []; // Return empty interventions as fallback
+            }
+          );
 
       // Detect insights and emergent patterns with error boundary
       const insights = await this.generalBoundary.execute(
@@ -369,17 +360,11 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
         this.enforceMemoryLimits();
       }
 
-      // Update memory if available with error boundary
-      if (this.memoryStore) {
-        await this.memoryBoundary.execute(
-          () => this.updateMemory(thoughtData, context, interventions, insights),
-          { component: 'CognitiveOrchestrator', method: 'updateMemory' },
-          async error => {
-            console.error('💾 Memory update failed, continuing without persistence');
-            // Continue without memory update
-          }
-        );
-      }
+      const thoughtPersisted = await this.memoryBoundary.execute(
+        () => this.updateMemory(thoughtData, context, interventions, insights),
+        { component: 'CognitiveOrchestrator', method: 'updateMemory' },
+        async () => false
+      );
 
       // Learn and adapt with error boundary
       await this.generalBoundary.execute(
@@ -413,6 +398,7 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
         cognitiveState: this.snapshotCognitiveState(),
         recommendations,
         actionRanking,
+        thoughtPersisted,
       };
     } catch (error) {
       handleError('CognitiveOrchestrator', 'processThought', error, ErrorSeverity.ERROR, {
@@ -429,6 +415,7 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
       }
 
       return {
+        thoughtPersisted: false,
         interventions: [],
         insights: [],
         cognitiveState: this.snapshotCognitiveState(),
@@ -603,12 +590,6 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
     // Get thought history from memory or session
     const thoughtHistory = await this.getThoughtHistory();
 
-    // Get similar past sessions
-    const similarSessions = await this.getSimilarSessions(sessionContext);
-
-    // Extract success and failure patterns
-    const { successPatterns, failurePatterns } = await this.extractPatterns();
-
     // Determine domain
     const domain = this.inferDomain(thoughtData, sessionContext);
 
@@ -628,9 +609,11 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
       confidence_level: this.cognitiveState.confidence_trajectory.slice(-1)[0] || 0.5,
       available_tools: availableTools,
       time_constraints: this.extractTimeConstraints(thoughtData, sessionContext),
-      similar_past_sessions: similarSessions,
-      success_patterns: successPatterns,
-      failure_patterns: failurePatterns,
+      // Recency alone is not evidence of a match. Keep history session-scoped
+      // until past outcomes can be linked to the task at hand.
+      similar_past_sessions: [],
+      success_patterns: [],
+      failure_patterns: [],
       curiosity_level: this.cognitiveState.curiosity_level,
       frustration_level: this.cognitiveState.frustration_level,
       engagement_level: this.cognitiveState.engagement_level,
@@ -808,8 +791,8 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
     context: CognitiveContext,
     interventions: PluginIntervention[],
     insights: CognitiveInsight[]
-  ): Promise<void> {
-    if (!this.memoryStore) return;
+  ): Promise<boolean> {
+    if (!this.memoryStore) return false;
 
     try {
       // Create stored thought
@@ -848,12 +831,10 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
       };
 
       await this.memoryStore.storeThought(storedThought);
-    } catch (error) {
-      handleError('CognitiveOrchestrator', 'updateMemory', error, ErrorSeverity.WARNING, {
-        thoughtId: thoughtData.thought,
-        sessionId: this.cognitiveState.session_id,
-      });
-      // Memory errors are not critical, but we should track them
+      return true;
+    } catch {
+      console.error('Failed to store thought');
+      return false;
     }
   }
 
@@ -2066,31 +2047,6 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
     return (this.cognitiveState.hypothesis_ledger || []).find(
       hypothesis => hypothesis.status !== 'validated' && hypothesis.status !== 'rejected'
     );
-  }
-
-  private async getSimilarSessions(
-    sessionContext?: Partial<ReasoningSession>
-  ): Promise<ReasoningSession[]> {
-    if (!this.memoryStore || !sessionContext?.objective) return [];
-
-    try {
-      // This would implement similarity search based on objectives and domains
-      return await this.memoryStore.getSessions(5);
-    } catch (error) {
-      console.error('Error getting similar sessions:', error);
-      return [];
-    }
-  }
-
-  private async extractPatterns(): Promise<{
-    successPatterns: string[];
-    failurePatterns: string[];
-  }> {
-    // This would analyze memory to extract successful and failed patterns
-    return {
-      successPatterns: ['systematic_approach', 'evidence_based', 'iterative_refinement'],
-      failurePatterns: ['overconfidence', 'assumption_heavy', 'insufficient_analysis'],
-    };
   }
 
   private inferDomain(
