@@ -40,7 +40,13 @@ import { InsightDetector, CognitiveInsight } from './insight-detector.js';
 import { LearningManager } from './learning-manager.js';
 import { DependencyContainer, ServiceTokens, Disposable } from './dependency-container.js';
 import { StateService } from '../state/state-service.js';
-import { mismatchHint, parseTestCheck, type TestCheck } from './test-result-hints.js';
+import {
+  mismatchHint,
+  parseTestCheck,
+  planTestProbes,
+  type TestCheck,
+  type TestProbe,
+} from './test-result-hints.js';
 
 /**
  * Orchestrator configuration
@@ -72,6 +78,7 @@ export interface RankedAction {
   action: string;
   rationale: string;
   signals: string[];
+  test_probes?: TestProbe[];
 }
 
 export interface ActionRanking {
@@ -1184,7 +1191,7 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
     const lines = thought.trimEnd().split(/\r?\n/);
     let count = 0;
     const checks: TestCheck[] = [];
-    const examples: number[][] = [];
+    const examples: (number | boolean)[][] = [];
     let failure: { offset: number; check: TestCheck } | undefined;
     for (let i = lines.length - 1; i >= 0; i--) {
       let line = lines[i].trim();
@@ -1199,9 +1206,9 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
     }
     if (!failure) {
       if (!more || count < 2 || checks.length !== count) return undefined;
-      for (const check of checks) {
-        if (!check.call?.integerTuple || !Number.isFinite(Number(check.actual))) return undefined;
-        examples.push(check.call.integerTuple);
+      for (const check of checks.reverse()) {
+        if (!check.call?.probeTuple || !Number.isFinite(Number(check.actual))) return undefined;
+        examples.push(check.call.probeTuple);
       }
       return this.rankTestCoverage(examples, signals);
     }
@@ -1213,19 +1220,37 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
     };
   }
 
-  private rankTestCoverage(examples: number[][], signals: string[]): RankedAction | undefined {
+  private rankTestCoverage(
+    examples: (number | boolean)[][],
+    signals: string[]
+  ): RankedAction | undefined {
     const first = examples[0];
-    if (examples.some(xs => xs.length !== first.length)) return undefined;
+    if (
+      examples.some(
+        xs => xs.length !== first.length || xs.some((x, i) => typeof x !== typeof first[i])
+      )
+    )
+      return undefined;
+    const plan = planTestProbes(examples);
+    if (!plan.length) return undefined;
     const probes: string[] = [];
-    const zero = first.findIndex((_, i) => examples.every(xs => xs[i] !== 0));
+    const zero = first.findIndex(
+      (x, i) => typeof x === 'number' && examples.every(xs => xs[i] !== 0)
+    );
     if (zero >= 0) probes.push('zero for argument ' + (zero + 1));
-    if (examples.some(xs => xs.some(x => x < 0))) probes.push('a larger negative magnitude');
+    if (examples.some(xs => xs.some(x => typeof x === 'number' && x < 0)))
+      probes.push('a larger negative magnitude');
+    if (plan.some(p => p.change === 'toggle')) probes.push('the opposite flag value');
     for (let i = 1; i < first.length && probes.length < 4; i++) {
-      if (examples.every(xs => xs[i - 1] !== xs[i])) {
+      if (
+        typeof first[i - 1] === 'number' &&
+        typeof first[i] === 'number' &&
+        examples.every(xs => xs[i - 1] !== xs[i])
+      ) {
         probes.push('equal values for arguments ' + i + ' and ' + (i + 1));
       }
     }
-    if (!probes.length) return undefined;
+    if (!probes.length) probes.push('the minimum and maximum valid inputs');
     return {
       action:
         'Before accepting the fix, check which of these cases the specification allows: ' +
@@ -1233,6 +1258,7 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
         '. Derive the expected result independently and compare it with the patch.',
       rationale: 'The reported examples agree but leave these boundaries untested.',
       signals: ['test_coverage', ...signals.slice(0, 3)],
+      test_probes: plan,
     };
   }
 

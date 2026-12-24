@@ -5,7 +5,51 @@ export interface TestCheck {
   expected: Scalar;
   actual: Scalar | Exception;
   failed: boolean;
-  call?: { label: string; inputs: Scalar[]; integerTuple?: number[] };
+  call?: { label: string; inputs: Scalar[]; probeTuple?: Scalar[] };
+}
+
+export interface TestProbe {
+  check: number;
+  argument: number;
+  change: 'zero' | 'negate' | 'minimum' | 'maximum' | 'increment' | 'decrement' | 'toggle';
+}
+
+// Return positions and operations only. The caller owns the legal domain,
+// the trusted expected result and the decision to run a check.
+export function planTestProbes(rows: Scalar[][]): TestProbe[] {
+  const plan: TestProbe[] = [];
+  const seen = new Set(rows.map(row => JSON.stringify(row)));
+  const columns = rows[0].map((_, i) => i);
+  // Try arguments that never varied first.
+  const varied = (i: number) => Number(rows.some(row => row[i] !== rows[0][i]));
+  columns.sort((a, b) => varied(a) - varied(b));
+  for (const [index, row] of rows.entries()) {
+    for (const i of columns) {
+      const add = (change: TestProbe['change'], value?: Scalar) => {
+        if (plan.length >= 32) return;
+        if (value !== undefined) {
+          if (typeof value === 'number' && !Number.isSafeInteger(value)) return;
+          const key = JSON.stringify(row.map((x, j) => (j === i ? value : x)));
+          if (seen.has(key)) return;
+          seen.add(key);
+        }
+        plan.push({ check: index + 1, argument: i + 1, change });
+      };
+      const x = row[i];
+      if (typeof x === 'boolean') {
+        add('toggle', !x);
+      } else {
+        add('zero', 0);
+        add('negate', -x);
+        add('minimum');
+        add('maximum');
+        add('increment', x + 1);
+        add('decrement', x - 1);
+      }
+      if (plan.length >= 32) return plan;
+    }
+  }
+  return plan;
 }
 
 function scalar(value: string): Scalar | undefined {
@@ -28,14 +72,16 @@ function parseCall(prefix: string): TestCheck['call'] {
       return undefined;
     inputs.push(value);
   }
-  // Passing-check coverage accepts only unlabelled safe integer literals.
-  const integerTuple =
+  const probeTuple =
     !match[1] &&
-    args.every(x => /^-?\d{1,16}$/.test(x)) &&
-    inputs.every((x): x is number => Number.isSafeInteger(x))
+    args.every(
+      (x, i) =>
+        typeof inputs[i] === 'boolean' ||
+        (/^-?\d{1,16}$/.test(x) && Number.isSafeInteger(inputs[i]))
+    )
       ? inputs
       : undefined;
-  return { label: match[1] ?? '', inputs, integerTuple };
+  return { label: match[1] ?? '', inputs, probeTuple };
 }
 
 export function parseTestCheck(line: string): TestCheck | undefined {
