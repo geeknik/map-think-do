@@ -1,0 +1,106 @@
+{
+  "schema": 1,
+  "run": "history-v1",
+  "output": "history-v1",
+  "source_commit": "2b12ef941460d3f72712aec34b0bb4a9bcca7fbc",
+  "hypothesis": "H6: On the paired historical decisions more assisted expressions pass every check than plain expressions. A tie or loss falsifies this directional prediction for this sample.",
+  "scope": "Eight hand-selected excerpts from five fixes in this repository, new to this suite. Decisions reduced to scalar inputs. Includes analogous inputs outside the recorded incident. No claim about training exposure, whole patches or other projects.",
+  "protocol": "Two rounds. Fresh chats in opposite order across rounds per case. Old excerpt, specification and two public examples. Only assisted chats receive recommendations via a fresh MCP stdio server. Same final reminder. No retries or answer selection.",
+  "scoring": "One expression per chat. Invalid replies count as failures. Strict equality across all 2197 case inputs, except a 1e-12 absolute tolerance for feedback. Report paired outcomes and public passes. Rounds are repeated measures.",
+  "model": "prism-ml/Ternary-Bonsai-2.5-27B-mlx-2bit",
+  "engine": "omlx",
+  "runtime": "0.12.0",
+  "contextLength": 16384,
+  "reasoning": "off",
+  "diskPromptCache": "off",
+  "seed": null,
+  "sampling": "LM Studio defaults",
+  "budget": {
+    "workers": 1,
+    "wallSeconds": 900,
+    "cpuSecondsPerProcess": 240,
+    "runnerHeapMiB": 384,
+    "fileKiB": 8192,
+    "chatSeconds": 60,
+    "chatOutputBytes": 65536,
+    "retries": 0
+  },
+  "evidence": "results.json records advice, MCP wall time including fresh server startup, user prompt hashes, valid expressions or null, failure counts and runner wall, CPU and peak RSS. Replay scores archived replies. Discard raw rejected text. No resume. Server hash covers sorted dist JS paths and hex digests, colon separated with LF endings.",
+  "pins": {
+    "sources": {
+      "cases.js": "9064d15bbc58bfe5a59815dee0a69e7ad7c77c847841fadfa028bca1c444cc1e",
+      "run.js": "d4ee39b012d27f597f51a72d55c0160af1412ab104b25163234a314337f36248",
+      "../repair/run.js": "752b103496b63a049dc8b7e7ebaeb742377bb27ca8c5f57d15ec144bd8479cf9",
+      "../repair/cases.js": "522373b300eebae79fc60035f83733cf6c5f68362ab0e062c93464886d3fc8c1",
+      "../../package-lock.json": "ee2adb30f708ee8c6cc6e8ff99f33448cb214f9e8cc1cafdc8a129b9a7f12d79"
+    },
+    "domain": [
+      {
+        "id": "expiry",
+        "total": 18,
+        "visible": 2,
+        "oldFailures": 6,
+        "evidenceHash": "08a0d31c4693514a2aeff16dbfc38bec339dd8bd5036d812b6fd2378720d1c6d"
+      },
+      {
+        "id": "context",
+        "total": 105,
+        "visible": 2,
+        "oldFailures": 62,
+        "evidenceHash": "41c7bfea7a4750d3534f548a4fc2b2750cba308dbb2fd7361517fca607f828b6"
+      },
+      {
+        "id": "feedback",
+        "total": 360,
+        "visible": 2,
+        "oldFailures": 342,
+        "evidenceHash": "850f9f596cd9cbc6d2ea78fb7a2078260e5fc58034cd7c5dc4272e820e94b890"
+      },
+      {
+        "id": "notification",
+        "total": 25,
+        "visible": 2,
+        "oldFailures": 20,
+        "evidenceHash": "0e26f84b00d6736454be1c9554b7d0e3c6fb3dfaf5bb918a68781b2be767f143"
+      },
+      {
+        "id": "recency",
+        "total": 396,
+        "visible": 2,
+        "oldFailures": 390,
+        "evidenceHash": "2dc57e19768c4f3f282c6f254480e6fcf4a07ee72dcd17b612701a09444959f5"
+      },
+      {
+        "id": "health",
+        "total": 60,
+        "visible": 2,
+        "oldFailures": 30,
+        "evidenceHash": "e1a51d4a64b451486f775d4903eeba4b81f991b44f8d32eae6bf8b9be4089cce"
+      },
+      {
+        "id": "worklist",
+        "total": 513,
+        "visible": 2,
+        "oldFailures": 38,
+        "evidenceHash": "62c410f708a373feb685333c2e0634fdde0e0f31dabb9b80909386c6c34ac395"
+      },
+      {
+        "id": "reply",
+        "total": 720,
+        "visible": 2,
+        "oldFailures": 348,
+        "evidenceHash": "54757b59320c8d0082e3550a2ba2d891df5a3c39353616e84de668d6447458b4"
+      }
+    ],
+    "rounds": 2,
+    "arms": ["plain", "assisted"],
+    "pairs": 16,
+    "modelCalls": 32,
+    "mcpCalls": 16
+  },
+  "node": "v26.14.0",
+  "typescript": "5.8.3",
+  "cliSha256": "643005612f21a9121e6d649cbf02d84629e2e6b22d78d5a352c03bd62d5302b4",
+  "app": "0.4.32+3",
+  "serverJsSha256": "507845eaa13b9037f6bf244f1510e635e4aa673a832afbff673bdc0e6ca1695e"
+}
