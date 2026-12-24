@@ -11,6 +11,49 @@ The server advertises two tools over stdio.
 
 The server still accepts `code-reasoning` as an alias for `map-think-do` from older clients. Only the two advertised names appear in `tools/list`.
 
+## Benchmark for spotting repeated work
+
+In 40 synthetic debugging cases, **map-think-do raised half as many false alarms as simple word overlap** while catching the same number of repeats. It flagged a reworded request to rerun a query with the cache disabled and accepted a separate follow-up specifying ten concurrent readers. It still mistook a change from Escape to Enter for a repeat.
+
+| Method                                    | Repeats caught (of 20) | False alarms (of 20) | Correct (of 40) |
+| ----------------------------------------- | ---------------------: | -------------------: | --------------: |
+| Exact match after normalization           |                      3 |                    0 |              23 |
+| Word overlap (Jaccard ≥ 0.5)              |                     15 |                   10 |              25 |
+| Server warning before the fix (`8d1330e`) |                     16 |                   12 |              24 |
+| Server warning after the fix (`1559c64`)  |                     15 |                    5 |              30 |
+| Ternary Bonsai 27B reading both steps     |                     17 |                    0 |              37 |
+| Same model with server recommendations    |                     17 |                    2 |              35 |
+
+**Did the advice help the model?** We saw no overall improvement in one paired run. With advice, the model got 2 previously missed cases right, got 4 previously correct cases wrong and gave the same answer on 34. Use the warning as a cue to review a step. This benchmark cannot tell us whether an agent fixes more bugs or finishes sooner.
+
+<details>
+<summary>Reproduce the benchmark and inspect the misses</summary>
+
+From a source checkout, run the following commands. The default run needs no model or API key and prints JSON with every prediction, response size and timing.
+
+```bash
+npm ci
+node test/value-benchmark.js
+```
+
+The [runner](./test/value-benchmark.js) starts a fresh server and temporary home for each case. It sends two real MCP calls over stdio. Each of the [20 scenarios](./test/benchmark-cases.js) pairs the same first step separately with a repeat and with a new result, condition or test. A warning means the second response includes “highly similar to a recent step” in `ai_recommendations`. Both text baselines use lowercase alphanumeric words. Jaccard divides the count of shared distinct words by the count of distinct words across both steps.
+
+The first 12 scenarios informed the fix. Accuracy rose from 15/24 to 19/24 on those cases and from 9/16 to 11/16 on eight more scenarios written afterwards. The fix removed seven false alarms and missed one additional repeat (`printing`). Node 22.19.0 and 26.14.0 agreed on every warning. On an Apple M4 Pro with Node 22.19.0, the two calls together took a median 10.84 ms and returned about 6.0 KiB of JSON text, excluding startup and model inference.
+
+To run the optional model comparison, load a local model in LM Studio and replace `MODEL_ID` with its identifier from `lms ps`.
+
+```bash
+node test/value-benchmark.js --model MODEL_ID
+```
+
+We used `prism-ml/Ternary-Bonsai-2.5-27B-mlx-2bit` on Node 26.14.0 with a 16,384-token context, reasoning off and default sampling. Each case used two fresh chats with identical steps and grading instructions. Only the assisted chat received the second response's `ai_recommendations`. The order alternated by scenario. Invalid replies count as errors. All 80 replies were valid. Sampling can change the results.
+
+- The model improved on the `date` and `network` repeats. It regressed on the `fonts` and `billing` repeats and the `pagination` and `keyboard` progress cases. Both chats missed the `restore` repeat.
+- The revised server missed repeats in `fonts`, `billing`, `retry`, `restore` and `printing`. It flagged progress in `pagination`, `resize`, `audio`, `memory` and `keyboard`.
+- In an earlier pilot on the first 24 cases with the original server, the model scored 22/24 alone and 20/24 with advice. These small, hand-written examples informed development and provide no independent estimate of real-world accuracy.
+
+</details>
+
 ## Installation
 
 Use Node.js 22 to match CI. The package requires Node.js 20 or later. From a local checkout, install the locked dependencies and print the CLI help.
