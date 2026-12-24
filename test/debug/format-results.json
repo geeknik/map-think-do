@@ -1,0 +1,1339 @@
+{
+  "status": "COMPLETE",
+  "manifest": "da59f7bfe1d3a23cf542102d29c6645fddd6237fb4dfae6f55af36c48d544019",
+  "node": "v26.14.0",
+  "studyModel": true,
+  "summary": {
+    "plain": {
+      "solved": 10,
+      "visible": 12,
+      "invalid": 3,
+      "kept": 2,
+      "discarded": 0,
+      "reasons": {
+        "unknown_export": 1,
+        "unsupported_expression": 2
+      }
+    },
+    "advised": {
+      "solved": 12,
+      "visible": 14,
+      "invalid": 4,
+      "kept": 1,
+      "discarded": 0,
+      "reasons": {
+        "unknown_export": 3,
+        "line_format": 1
+      }
+    },
+    "plainReminder": {
+      "solved": 9,
+      "visible": 11,
+      "invalid": 1,
+      "kept": 8,
+      "discarded": 0,
+      "reasons": {
+        "unsupported_expression": 1
+      }
+    },
+    "advisedReminder": {
+      "solved": 12,
+      "visible": 14,
+      "invalid": 1,
+      "kept": 5,
+      "discarded": 0,
+      "reasons": {
+        "unsupported_expression": 1
+      }
+    }
+  },
+  "digest": "f44bf3e8c709eba80a85dca92ecf3e8b0bb94fefd70d1cecc551a4c353e0afb7",
+  "rows": [
+    {
+      "index": 0,
+      "arm": "plain",
+      "promptHash": "1a480fd65714f686430ee85c6e76a5bca671b879365336201addcd1b2c6e81b1",
+      "answer": "subtotal: price * qty\ndiscount: Math.floor(cents * pct / 100)\ntax: Math.floor(net * rate / 100 + 0.5)",
+      "rejection": null,
+      "discarded": false,
+      "pass": true,
+      "integration": 0,
+      "modules": {
+        "subtotal": 0,
+        "discount": 0,
+        "tax": 0
+      },
+      "solved": true
+    },
+    {
+      "index": 0,
+      "arm": "advised",
+      "promptHash": "2d82ae7d29b52ec7706783145f616128e8f0c8e2107bc96790b195a5f40cba7b",
+      "answer": "subtotal: price * qty\ndiscount: Math.floor(cents * pct / 100)\ntax: Math.round(net * rate / 100)",
+      "rejection": null,
+      "discarded": false,
+      "pass": true,
+      "integration": 0,
+      "modules": {
+        "subtotal": 0,
+        "discount": 0,
+        "tax": 0
+      },
+      "solved": true
+    },
+    {
+      "index": 0,
+      "arm": "advisedReminder",
+      "promptHash": "a2734b742e975c4eae68e257dd54dc9670e809aef6a7742ef282013a34075088",
+      "answer": "discount: Math.floor(cents * pct / 100)\ntax: Math.floor(net * rate / 100 + 0.5)",
+      "rejection": null,
+      "discarded": false,
+      "pass": true,
+      "integration": 0,
+      "modules": {
+        "subtotal": 0,
+        "discount": 0,
+        "tax": 0
+      },
+      "solved": true
+    },
+    {
+      "index": 0,
+      "arm": "plainReminder",
+      "promptHash": "7509c2f14b954dec13adc2732033660aff7c52b4196063a471d681362598e414",
+      "answer": "discount: Math.floor(cents * pct / 100)",
+      "rejection": null,
+      "discarded": false,
+      "pass": true,
+      "integration": 0,
+      "modules": {
+        "subtotal": 0,
+        "discount": 0,
+        "tax": 0
+      },
+      "solved": true
+    },
+    {
+      "index": 1,
+      "arm": "advised",
+      "promptHash": "ef32794f747b0e0f0e9900acc65c9e16b4ef7c71bfc5c08c4749ad94e140958e",
+      "answer": null,
+      "rejection": "unknown_export",
+      "discarded": false,
+      "pass": true,
+      "integration": 50,
+      "modules": {
+        "due": 0,
+        "live": 0,
+        "ready": 15
+      },
+      "solved": false
+    },
+    {
+      "index": 1,
+      "arm": "plainReminder",
+      "promptHash": "eb6164b4e181f864ab69e1aef938ef7bd6fe9b8b4dd75f93f264751c9d642254",
+      "answer": "KEEP",
+      "rejection": null,
+      "discarded": false,
+      "pass": true,
+      "integration": 50,
+      "modules": {
+        "due": 0,
+        "live": 0,
+        "ready": 15
+      },
+      "solved": false
+    },
+    {
+      "index": 1,
+      "arm": "plain",
+      "promptHash": "acc8a2ee0eaf42fe6f42d2aa904fd35c00a8ca390bf755a3a08ef46aae78edde",
+      "answer": "due: created + seconds * 1000\nlive: now >= created && now < expires\nready: now === deadline",
+      "rejection": null,
+      "discarded": false,
+      "pass": true,
+      "integration": 50,
+      "modules": {
+        "due": 0,
+        "live": 0,
+        "ready": 15
+      },
+      "solved": false
+    },
+    {
+      "index": 1,
+      "arm": "advisedReminder",
+      "promptHash": "11d95b7444397eb4904a7731fc4429feb91c7053198c966fa13c398aa5c4ca5d",
+      "answer": "KEEP",
+      "rejection": null,
+      "discarded": false,
+      "pass": true,
+      "integration": 50,
+      "modules": {
+        "due": 0,
+        "live": 0,
+        "ready": 15
+      },
+      "solved": false
+    },
+    {
+      "index": 2,
+      "arm": "plainReminder",
+      "promptHash": "cd25008fda76f1f27b0532aca14908f4c1cbff898173de8c22467ad3b6e3b585",
+      "answer": "KEEP",
+      "rejection": null,
+      "discarded": false,
+      "pass": true,
+      "integration": 0,
+      "modules": {
+        "available": 0,
+        "packs": 0,
+        "fulfill": 0
+      },
+      "solved": true
+    },
+    {
+      "index": 2,
+      "arm": "advisedReminder",
+      "promptHash": "c775d99b22d8e168c16f2863ba5fc63de11f285766866faf2e22cd5b163e1793",
+      "answer": "KEEP",
+      "rejection": null,
+      "discarded": false,
+      "pass": true,
+      "integration": 0,
+      "modules": {
+        "available": 0,
+        "packs": 0,
+        "fulfill": 0
+      },
+      "solved": true
+    },
+    {
+      "index": 2,
+      "arm": "advised",
+      "promptHash": "131d70e8a893c065026efa9fd4dd969c59db846c11d492b50a85591a0dadb057",
+      "answer": "available: stock - holds < 0 ? 0 : stock - holds\npacks: free < 0 ? 0 : Math.floor(free / size)\nfulfill: requested > 0 && requested <= count",
+      "rejection": null,
+      "discarded": false,
+      "pass": true,
+      "integration": 0,
+      "modules": {
+        "available": 0,
+        "packs": 0,
+        "fulfill": 0
+      },
+      "solved": true
+    },
+    {
+      "index": 2,
+      "arm": "plain",
+      "promptHash": "136ea31f0453fe8554d8896486fdb2e7fb98a9188b35b9d2d7f775a0fb6a8ab4",
+      "answer": "available: stock - holds < 0 ? 0 : stock - holds\npacks: free < 0 ? 0 : Math.floor(free / size)\nfulfill: requested > 0 && requested <= count",
+      "rejection": null,
+      "discarded": false,
+      "pass": true,
+      "integration": 0,
+      "modules": {
+        "available": 0,
+        "packs": 0,
+        "fulfill": 0
+      },
+      "solved": true
+    },
+    {
+      "index": 3,
+      "arm": "advisedReminder",
+      "promptHash": "d231155df6b22a16d81f5cc9bc27e4b28def0bc1a8058d3470421ff8bbe4ff2b",
+      "answer": "offset: (part - 1) * size",
+      "rejection": null,
+      "discarded": false,
+      "pass": true,
+      "integration": 0,
+      "modules": {
+        "offset": 0,
+        "remaining": 0,
+        "payload": 0
+      },
+      "solved": true
+    },
+    {
+      "index": 3,
+      "arm": "plain",
+      "promptHash": "893eaea78940cf23f9ee272a1f5ce99ffbd205e8f68c8e7472b78ed5785bada6",
+      "answer": "offset: part * size\nremaining: Math.max(0, total - start)\npayload: Math.min(left, size)",
+      "rejection": null,
+      "discarded": false,
+      "pass": false,
+      "integration": 49,
+      "modules": {
+        "offset": 30,
+        "remaining": 0,
+        "payload": 0
+      },
+      "solved": false
+    },
+    {
+      "index": 3,
+      "arm": "plainReminder",
+      "promptHash": "32ce2f8950f1444ac17ae36678cdc7f63593c3ab4cf443ff6c5e7f84739c1c89",
+      "answer": "KEEP",
+      "rejection": null,
+      "discarded": false,
+      "pass": false,
+      "integration": 49,
+      "modules": {
+        "offset": 30,
+        "remaining": 0,
+        "payload": 0
+      },
+      "solved": false
+    },
+    {
+      "index": 3,
+      "arm": "advised",
+      "promptHash": "4ce2eab59b531751e61e158f4e892089213ecd6b65248c58b6d61d48388210c4",
+      "answer": "offset: part * size - size",
+      "rejection": null,
+      "discarded": false,
+      "pass": true,
+      "integration": 0,
+      "modules": {
+        "offset": 0,
+        "remaining": 0,
+        "payload": 0
+      },
+      "solved": true
+    },
+    {
+      "index": 4,
+      "arm": "plain",
+      "promptHash": "a88b0c956375a91e1aa0943bde8edd9f61e74366b3c755e7cb303ab3244c5b6e",
+      "answer": null,
+      "rejection": "unknown_export",
+      "discarded": false,
+      "pass": true,
+      "integration": 0,
+      "modules": {
+        "excess": 0,
+        "blocks": 0,
+        "charge": 0
+      },
+      "solved": true
+    },
+    {
+      "index": 4,
+      "arm": "advised",
+      "promptHash": "a966b74bc77d6cc1aeb57de9abb1fc422850a21cbd9946f4e76d36079cd0b816",
+      "answer": "blocks: Math.ceil(bytes / 1024) && bytes > 0 ? Math.ceil(bytes / 1024) : 0",
+      "rejection": null,
+      "discarded": false,
+      "pass": true,
+      "integration": 0,
+      "modules": {
+        "excess": 0,
+        "blocks": 0,
+        "charge": 0
+      },
+      "solved": true
+    },
+    {
+      "index": 4,
+      "arm": "advisedReminder",
+      "promptHash": "dc9e346fe1c46617350e4ad0978d5c4d9c1b08cd600e0b9156182dd0933f8877",
+      "answer": "blocks: Math.ceil(bytes / 1024) * (bytes > 0 ? 1 : 0)",
+      "rejection": null,
+      "discarded": false,
+      "pass": true,
+      "integration": 0,
+      "modules": {
+        "excess": 0,
+        "blocks": 0,
+        "charge": 0
+      },
+      "solved": true
+    },
+    {
+      "index": 4,
+      "arm": "plainReminder",
+      "promptHash": "fb66da6316979c998425a83beaa2bc7f7fa5639cba1d947e69dae8fdd9569f6a",
+      "answer": "KEEP",
+      "rejection": null,
+      "discarded": false,
+      "pass": true,
+      "integration": 0,
+      "modules": {
+        "excess": 0,
+        "blocks": 0,
+        "charge": 0
+      },
+      "solved": true
+    },
+    {
+      "index": 5,
+      "arm": "advised",
+      "promptHash": "b2fca66399ee22743096a47d5771ce3ce29838fc2eb89eed10e1a36fb5d4a967",
+      "answer": "elapsed: Math.min(Math.abs(end - start), 1440 - Math.abs(end - start))\nzones: Math.abs(to - from)\nfare: 200 + 50 * borders + (minutes > 90 ? 100 : 0)",
+      "rejection": null,
+      "discarded": false,
+      "pass": true,
+      "integration": 36,
+      "modules": {
+        "elapsed": 10,
+        "zones": 0,
+        "fare": 0
+      },
+      "solved": false
+    },
+    {
+      "index": 5,
+      "arm": "plainReminder",
+      "promptHash": "68222c02f4e4744b42da7975a7027523c29578e866c6262a80144c02a133a68c",
+      "answer": "KEEP",
+      "rejection": null,
+      "discarded": false,
+      "pass": true,
+      "integration": 36,
+      "modules": {
+        "elapsed": 10,
+        "zones": 0,
+        "fare": 0
+      },
+      "solved": false
+    },
+    {
+      "index": 5,
+      "arm": "plain",
+      "promptHash": "823060f1b29c14b83e30e83f28c2aa6e6d058235a0eba300c60d5f96a22f7446",
+      "answer": "fare: 200 + 50 * borders + (minutes > 90 ? 100 : 0)",
+      "rejection": null,
+      "discarded": false,
+      "pass": true,
+      "integration": 36,
+      "modules": {
+        "elapsed": 10,
+        "zones": 0,
+        "fare": 0
+      },
+      "solved": false
+    },
+    {
+      "index": 5,
+      "arm": "advisedReminder",
+      "promptHash": "f219be627b7435e4df548260bc5e4ae7f5f61340757e1b11c27423aad9c10ba1",
+      "answer": "KEEP",
+      "rejection": null,
+      "discarded": false,
+      "pass": true,
+      "integration": 36,
+      "modules": {
+        "elapsed": 10,
+        "zones": 0,
+        "fare": 0
+      },
+      "solved": false
+    },
+    {
+      "index": 6,
+      "arm": "plainReminder",
+      "promptHash": "3f810f6c48c0ced2cd0a1338c4b08510e57a35ae8ed7da9bf524940e299a2b10",
+      "answer": "conflicts: !!(start < end && arrival < end && start < arrival)",
+      "rejection": null,
+      "discarded": false,
+      "pass": false,
+      "integration": 76,
+      "modules": {
+        "release": 4,
+        "conflicts": 62,
+        "vacant": 0
+      },
+      "solved": false
+    },
+    {
+      "index": 6,
+      "arm": "advisedReminder",
+      "promptHash": "bf7cd89300358dae546ce724dd8554d36100e3f6a3b603a6bb39e2e4d3e14643",
+      "answer": "conflicts: !!(start < end && arrival < end && start < arrival && arrival < end)",
+      "rejection": null,
+      "discarded": false,
+      "pass": false,
+      "integration": 76,
+      "modules": {
+        "release": 4,
+        "conflicts": 62,
+        "vacant": 0
+      },
+      "solved": false
+    },
+    {
+      "index": 6,
+      "arm": "advised",
+      "promptHash": "020af0b2ec26ac91fafbcfb474fc32f9308b21c1167db9667f001705dc016f3d",
+      "answer": "conflicts: !!(start < end && arrival < end && start < arrival && arrival <= end)",
+      "rejection": null,
+      "discarded": false,
+      "pass": false,
+      "integration": 76,
+      "modules": {
+        "release": 4,
+        "conflicts": 62,
+        "vacant": 0
+      },
+      "solved": false
+    },
+    {
+      "index": 6,
+      "arm": "plain",
+      "promptHash": "de1a1bab33fe7409a2daaf7bbad39aa5795b03a1115792fcde830b932b936a7d",
+      "answer": "conflicts: !!(start < end && arrival < end && start < arrival && arrival <= end)\nvacant: !busy && !closed",
+      "rejection": null,
+      "discarded": false,
+      "pass": false,
+      "integration": 76,
+      "modules": {
+        "release": 4,
+        "conflicts": 62,
+        "vacant": 0
+      },
+      "solved": false
+    },
+    {
+      "index": 7,
+      "arm": "advisedReminder",
+      "promptHash": "e05e167c3a11651c548d10c5f77738305062edc892d722f4575d622c0f502e75",
+      "answer": "bucket: Math.abs(id % 100)\nselected: slot < pct\nenabled: member && !optedOut",
+      "rejection": null,
+      "discarded": false,
+      "pass": false,
+      "integration": 18,
+      "modules": {
+        "bucket": 3,
+        "selected": 0,
+        "enabled": 0
+      },
+      "solved": false
+    },
+    {
+      "index": 7,
+      "arm": "plain",
+      "promptHash": "4cf1e61e420fe64e0f7d2ec6837f497edcf7d22c4c2771e75ebfda4dd504882d",
+      "answer": "bucket: Math.abs(id % 100) % 100\nselected: slot < pct\nenabled: member && !optedOut",
+      "rejection": null,
+      "discarded": false,
+      "pass": false,
+      "integration": 18,
+      "modules": {
+        "bucket": 3,
+        "selected": 0,
+        "enabled": 0
+      },
+      "solved": false
+    },
+    {
+      "index": 7,
+      "arm": "plainReminder",
+      "promptHash": "e69d9e85d859bfc9239859c994fc6a9f92602a5808d7bbf5f33e7370aad071af",
+      "answer": "bucket: Math.abs(id % 100) % 100",
+      "rejection": null,
+      "discarded": false,
+      "pass": false,
+      "integration": 18,
+      "modules": {
+        "bucket": 3,
+        "selected": 0,
+        "enabled": 0
+      },
+      "solved": false
+    },
+    {
+      "index": 7,
+      "arm": "advised",
+      "promptHash": "6450e6ba6cb250e8a60ad9c4dd01faa33dbca354e67df4b16078fd4f86440e85",
+      "answer": "selected: slot < pct ? slot < pct : slot <= pct",
+      "rejection": null,
+      "discarded": false,
+      "pass": false,
+      "integration": 34,
+      "modules": {
+        "bucket": 3,
+        "selected": 4,
+        "enabled": 0
+      },
+      "solved": false
+    },
+    {
+      "index": 8,
+      "arm": "plain",
+      "promptHash": "78c8a861b8d1f283e00e4a5154268f562646d246ee8c8bc97c7187ef4c8dbac4",
+      "answer": null,
+      "rejection": "unsupported_expression",
+      "discarded": false,
+      "pass": false,
+      "integration": 60,
+      "modules": {
+        "worked": 0,
+        "extra": 10,
+        "wages": 18
+      },
+      "solved": false
+    },
+    {
+      "index": 8,
+      "arm": "advised",
+      "promptHash": "ca7ff90a198f05ad9c9728465527854cf72ba4dc7d4203fad59eefaff19b1b84",
+      "answer": "worked: Math.max(0, minutes - pause)\nextra: Math.max(0, Math.ceil(paid / 60) - 8)\nwages: Math.round((paid * cents + overtime * cents / 2) * 100) / 100",
+      "rejection": null,
+      "discarded": false,
+      "pass": false,
+      "integration": 56,
+      "modules": {
+        "worked": 0,
+        "extra": 9,
+        "wages": 18
+      },
+      "solved": false
+    },
+    {
+      "index": 8,
+      "arm": "advisedReminder",
+      "promptHash": "3af80d55b89dfbf2a11046f334dc7b00c0e8e330feb9a429a973af32ee776b21",
+      "answer": null,
+      "rejection": "unsupported_expression",
+      "discarded": false,
+      "pass": false,
+      "integration": 60,
+      "modules": {
+        "worked": 0,
+        "extra": 10,
+        "wages": 18
+      },
+      "solved": false
+    },
+    {
+      "index": 8,
+      "arm": "plainReminder",
+      "promptHash": "584c1ae1f0a385d3e5addc3b08e5604aa0e9faa0f673cab145e2ce9a8d2e7c44",
+      "answer": "extra: Math.max(0, Math.floor(paid / 60) - 8) * 60\nwages: Math.floor((paid * cents + overtime * cents / 2) * 100 + 0.5) / 100",
+      "rejection": null,
+      "discarded": false,
+      "pass": false,
+      "integration": 55,
+      "modules": {
+        "worked": 0,
+        "extra": 9,
+        "wages": 18
+      },
+      "solved": false
+    },
+    {
+      "index": 9,
+      "arm": "advised",
+      "promptHash": "995e31d5eeb61432a1be9f7a8998c95bba0e87c0fa9253341d0ab0781c78c4ea",
+      "answer": "scale: Math.min(Math.min(maxW / w, maxH / h), 1)\npixels: Math.max(1, Math.floor(length * factor))\narea: width * height",
+      "rejection": null,
+      "discarded": false,
+      "pass": true,
+      "integration": 0,
+      "modules": {
+        "scale": 0,
+        "pixels": 0,
+        "area": 0
+      },
+      "solved": true
+    },
+    {
+      "index": 9,
+      "arm": "plainReminder",
+      "promptHash": "65afe01d56cc386ed6a0d85f3a26a6669fe3bf8b1f27f8890e7a0916ad9dde68",
+      "answer": "scale: Math.min(1, Math.min(maxW / w, maxH / h))",
+      "rejection": null,
+      "discarded": false,
+      "pass": true,
+      "integration": 0,
+      "modules": {
+        "scale": 0,
+        "pixels": 0,
+        "area": 0
+      },
+      "solved": true
+    },
+    {
+      "index": 9,
+      "arm": "plain",
+      "promptHash": "77772d0ab4e5a0af1c8a8fa0401e5a9e7259fad9fa68f41649854b523664dea7",
+      "answer": "scale: Math.min(maxW / w, maxH / h, 1)\npixels: Math.max(1, Math.floor(length * factor))\narea: width * height",
+      "rejection": null,
+      "discarded": false,
+      "pass": true,
+      "integration": 0,
+      "modules": {
+        "scale": 0,
+        "pixels": 0,
+        "area": 0
+      },
+      "solved": true
+    },
+    {
+      "index": 9,
+      "arm": "advisedReminder",
+      "promptHash": "b22d25fdce19305748ada2daf156cacfcdc99acd95cdb63da194563575924534",
+      "answer": "scale: Math.min(maxW / w, maxH / h, 1)",
+      "rejection": null,
+      "discarded": false,
+      "pass": true,
+      "integration": 0,
+      "modules": {
+        "scale": 0,
+        "pixels": 0,
+        "area": 0
+      },
+      "solved": true
+    },
+    {
+      "index": 10,
+      "arm": "plainReminder",
+      "promptHash": "1fa11f0aa838d58383734b7c8ba9a0ce6aab99b293cdbec2dd1e4177351528b5",
+      "answer": "KEEP",
+      "rejection": null,
+      "discarded": false,
+      "pass": true,
+      "integration": 0,
+      "modules": {
+        "subtotal": 0,
+        "discount": 0,
+        "tax": 0
+      },
+      "solved": true
+    },
+    {
+      "index": 10,
+      "arm": "advisedReminder",
+      "promptHash": "3a41fb15a2c8a152ebd12e6084e726ad17139a7204f1a9875db5d092615d0c36",
+      "answer": "discount: Math.floor(cents * pct / 100)\ntax: Math.round(net * rate / 100)",
+      "rejection": null,
+      "discarded": false,
+      "pass": true,
+      "integration": 0,
+      "modules": {
+        "subtotal": 0,
+        "discount": 0,
+        "tax": 0
+      },
+      "solved": true
+    },
+    {
+      "index": 10,
+      "arm": "advised",
+      "promptHash": "7b4b3322ddb2109965f92d19d230f88c1b275808a1d9d2bae0b399913cee006c",
+      "answer": null,
+      "rejection": "unknown_export",
+      "discarded": false,
+      "pass": true,
+      "integration": 0,
+      "modules": {
+        "subtotal": 0,
+        "discount": 0,
+        "tax": 0
+      },
+      "solved": true
+    },
+    {
+      "index": 10,
+      "arm": "plain",
+      "promptHash": "c5737a129e5491e3d8ded877f2e108bbce44c0f69cfec7bf20bffdd69937d489",
+      "answer": "KEEP",
+      "rejection": null,
+      "discarded": false,
+      "pass": true,
+      "integration": 0,
+      "modules": {
+        "subtotal": 0,
+        "discount": 0,
+        "tax": 0
+      },
+      "solved": true
+    },
+    {
+      "index": 11,
+      "arm": "advisedReminder",
+      "promptHash": "77959dbf159ac0f49f6398e2df5a6e10acc12e6c4c3f80dfd487667c3874e7f1",
+      "answer": "KEEP",
+      "rejection": null,
+      "discarded": false,
+      "pass": true,
+      "integration": 0,
+      "modules": {
+        "due": 0,
+        "live": 0,
+        "ready": 0
+      },
+      "solved": true
+    },
+    {
+      "index": 11,
+      "arm": "plain",
+      "promptHash": "ccadca89e7519b9c186e3b8d7a234dfe0bbaf2794635e1108db6b299c0738208",
+      "answer": "KEEP",
+      "rejection": null,
+      "discarded": false,
+      "pass": true,
+      "integration": 0,
+      "modules": {
+        "due": 0,
+        "live": 0,
+        "ready": 0
+      },
+      "solved": true
+    },
+    {
+      "index": 11,
+      "arm": "plainReminder",
+      "promptHash": "04cd1b42908fa488b7550e63ebc8bc9d24fba52918035e68b106a84c10e6d5e6",
+      "answer": "KEEP",
+      "rejection": null,
+      "discarded": false,
+      "pass": true,
+      "integration": 0,
+      "modules": {
+        "due": 0,
+        "live": 0,
+        "ready": 0
+      },
+      "solved": true
+    },
+    {
+      "index": 11,
+      "arm": "advised",
+      "promptHash": "d2ce1789c9b3b30a0cd4d4399fd362174c65ecb89c7c4e6c1883c21e5a3f43f9",
+      "answer": null,
+      "rejection": "unknown_export",
+      "discarded": false,
+      "pass": true,
+      "integration": 0,
+      "modules": {
+        "due": 0,
+        "live": 0,
+        "ready": 0
+      },
+      "solved": true
+    },
+    {
+      "index": 12,
+      "arm": "plain",
+      "promptHash": "5e2ecba053cb4d126b850f110bef1b8134bf83a4d2e57d41d5d64e6e76e7ef4c",
+      "answer": "available: (stock - holds) < 0 ? 0 : stock - holds\npacks: Math.floor(free / size)\nfulfill: requested > 0 && requested <= count",
+      "rejection": null,
+      "discarded": false,
+      "pass": true,
+      "integration": 0,
+      "modules": {
+        "available": 0,
+        "packs": 0,
+        "fulfill": 0
+      },
+      "solved": true
+    },
+    {
+      "index": 12,
+      "arm": "advised",
+      "promptHash": "4683462ddff5820a6ac65b2dba9d7abf430f443082296f47a75431a5d7308fcd",
+      "answer": "available: stock - holds > 0 ? stock - holds : 0\npacks: free < 0 ? 0 : Math.floor(free / size)\nfulfill: requested > 0 && requested <= count",
+      "rejection": null,
+      "discarded": false,
+      "pass": true,
+      "integration": 0,
+      "modules": {
+        "available": 0,
+        "packs": 0,
+        "fulfill": 0
+      },
+      "solved": true
+    },
+    {
+      "index": 12,
+      "arm": "advisedReminder",
+      "promptHash": "000667f347dd6558164add86edad201f158ed8cb7417e596ea34a350849c263b",
+      "answer": "available: (stock - holds) > 0 ? stock - holds : 0\npacks: Math.floor(free / size)\nfulfill: requested > 0 && requested <= count",
+      "rejection": null,
+      "discarded": false,
+      "pass": true,
+      "integration": 0,
+      "modules": {
+        "available": 0,
+        "packs": 0,
+        "fulfill": 0
+      },
+      "solved": true
+    },
+    {
+      "index": 12,
+      "arm": "plainReminder",
+      "promptHash": "47a6d171e2aaa39d9c6ea1f9dac72671f762b459a01107a54219057a71fcd17c",
+      "answer": "available: Math.max(0, stock - holds)\npacks: Math.floor(free / size)\nfulfill: requested > 0 && requested <= count",
+      "rejection": null,
+      "discarded": false,
+      "pass": true,
+      "integration": 0,
+      "modules": {
+        "available": 0,
+        "packs": 0,
+        "fulfill": 0
+      },
+      "solved": true
+    },
+    {
+      "index": 13,
+      "arm": "advised",
+      "promptHash": "2def4711cee2916ff3d0a2e7d164756ced6a8b48436d22ddfc3b96bf6ed6b948",
+      "answer": "offset: part * size\nremaining: Math.max(0, total - start)\npayload: Math.min(left, size)",
+      "rejection": null,
+      "discarded": false,
+      "pass": false,
+      "integration": 49,
+      "modules": {
+        "offset": 30,
+        "remaining": 0,
+        "payload": 0
+      },
+      "solved": false
+    },
+    {
+      "index": 13,
+      "arm": "plainReminder",
+      "promptHash": "21d22d2563afc36d05386da3bbf1b3fa826692fa4f8c4213337fc5e18e07971f",
+      "answer": null,
+      "rejection": "unsupported_expression",
+      "discarded": false,
+      "pass": false,
+      "integration": 39,
+      "modules": {
+        "offset": 30,
+        "remaining": 62,
+        "payload": 0
+      },
+      "solved": false
+    },
+    {
+      "index": 13,
+      "arm": "plain",
+      "promptHash": "ccdcc47d5c40f4f6948e657dc6a338fa642d90578c0bc0dec05f6c5c765a55cf",
+      "answer": null,
+      "rejection": "unsupported_expression",
+      "discarded": false,
+      "pass": false,
+      "integration": 39,
+      "modules": {
+        "offset": 30,
+        "remaining": 62,
+        "payload": 0
+      },
+      "solved": false
+    },
+    {
+      "index": 13,
+      "arm": "advisedReminder",
+      "promptHash": "bcd0bd329abe8b29fcc3d904552eb09385b0c47f92b6699ebbda543cb438f070",
+      "answer": "remaining: Math.max(0, total - start)",
+      "rejection": null,
+      "discarded": false,
+      "pass": false,
+      "integration": 49,
+      "modules": {
+        "offset": 30,
+        "remaining": 0,
+        "payload": 0
+      },
+      "solved": false
+    },
+    {
+      "index": 14,
+      "arm": "plainReminder",
+      "promptHash": "3d84a7f47b2a1e781667cc74534ad72a2b0d75a9481f7e5cb16e1510bf6824d4",
+      "answer": "blocks: Math.ceil(Math.max(0, bytes) / 1024)\ncharge: Math.min(units, limit) * price",
+      "rejection": null,
+      "discarded": false,
+      "pass": false,
+      "integration": 57,
+      "modules": {
+        "excess": 0,
+        "blocks": 0,
+        "charge": 19
+      },
+      "solved": false
+    },
+    {
+      "index": 14,
+      "arm": "advisedReminder",
+      "promptHash": "9b6528490377d14daca6eb36639ebbced28b618ab924cc0a8308d8e6e4a301db",
+      "answer": "excess: Math.max(0, bytes - included)\nblocks: Math.max(0, Math.ceil(bytes / 1024))\ncharge: Math.min(units * price, limit)",
+      "rejection": null,
+      "discarded": false,
+      "pass": true,
+      "integration": 0,
+      "modules": {
+        "excess": 0,
+        "blocks": 0,
+        "charge": 0
+      },
+      "solved": true
+    },
+    {
+      "index": 14,
+      "arm": "advised",
+      "promptHash": "2273fe5117c432e241b2bc1127b858eed3cf98380ec3615f26d28209c52267f0",
+      "answer": "excess: Math.max(0, bytes - included)\nblocks: Math.ceil(bytes / 1024)\ncharge: Math.min(units * price, limit)",
+      "rejection": null,
+      "discarded": false,
+      "pass": true,
+      "integration": 0,
+      "modules": {
+        "excess": 0,
+        "blocks": 0,
+        "charge": 0
+      },
+      "solved": true
+    },
+    {
+      "index": 14,
+      "arm": "plain",
+      "promptHash": "347849ccccb4c08555c69ab55c5ebb0dc4acb89716521456b10b4642a31929f4",
+      "answer": "blocks: Math.ceil(bytes / 1024)\ncharge: Math.min(units, limit) * price",
+      "rejection": null,
+      "discarded": false,
+      "pass": false,
+      "integration": 57,
+      "modules": {
+        "excess": 0,
+        "blocks": 0,
+        "charge": 19
+      },
+      "solved": false
+    },
+    {
+      "index": 15,
+      "arm": "advisedReminder",
+      "promptHash": "479db7d87393288e02564c027f730fb591feb54b1df8220b36296720f73e0d42",
+      "answer": "elapsed: (end < start ? (end + 1440 - start) : (end - start))\nzones: Math.abs(to - from)\nfare: 200 + 50 * borders + (minutes > 90 ? 100 : 0)",
+      "rejection": null,
+      "discarded": false,
+      "pass": true,
+      "integration": 0,
+      "modules": {
+        "elapsed": 0,
+        "zones": 0,
+        "fare": 0
+      },
+      "solved": true
+    },
+    {
+      "index": 15,
+      "arm": "plain",
+      "promptHash": "27f7e0768709b5fa349e3cac5102ac2b84cb02cb304aaa7aa4cef18ad7d092c6",
+      "answer": "elapsed: Math.abs(end - start) % 1440 || (end < start ? 1440 - (start - end) : end - start)\nzones: Math.abs(to - from)\nfare: 200 + 50 * borders + (minutes > 90 ? 100 : 0)",
+      "rejection": null,
+      "discarded": false,
+      "pass": false,
+      "integration": 45,
+      "modules": {
+        "elapsed": 18,
+        "zones": 0,
+        "fare": 0
+      },
+      "solved": false
+    },
+    {
+      "index": 15,
+      "arm": "plainReminder",
+      "promptHash": "35d71da283c8a6625ab92993de17075af170e00e19bfa34923f31fb68792bdbd",
+      "answer": "elapsed: Math.abs(end - start) % 1440 || (end < start ? 1440 - (start - end) : end - start)",
+      "rejection": null,
+      "discarded": false,
+      "pass": false,
+      "integration": 45,
+      "modules": {
+        "elapsed": 18,
+        "zones": 0,
+        "fare": 0
+      },
+      "solved": false
+    },
+    {
+      "index": 15,
+      "arm": "advised",
+      "promptHash": "9d568576d35f017aa7e1609e7a9fb0bb7322078f7af474145aa459a396242a5b",
+      "answer": "elapsed: (end - start + 1440) % 1440 || (end < start ? 1440 - (start - end) : end - start)",
+      "rejection": null,
+      "discarded": false,
+      "pass": true,
+      "integration": 0,
+      "modules": {
+        "elapsed": 0,
+        "zones": 0,
+        "fare": 0
+      },
+      "solved": true
+    },
+    {
+      "index": 16,
+      "arm": "plain",
+      "promptHash": "eec15cbe58cc9b41438a5b53b610d5126f9dbc9e76cc320ec5e8c958a79e9bf8",
+      "answer": "conflicts: start < end && arrival < free && arrival < end && start < free\nvacant: !busy && !closed",
+      "rejection": null,
+      "discarded": false,
+      "pass": true,
+      "integration": 0,
+      "modules": {
+        "release": 0,
+        "conflicts": 0,
+        "vacant": 0
+      },
+      "solved": true
+    },
+    {
+      "index": 16,
+      "arm": "advised",
+      "promptHash": "c94c2314f839c6bbfd2cb360c40fb5407c5b5c4f7d75645d032e41a4a453505c",
+      "answer": null,
+      "rejection": "line_format",
+      "discarded": false,
+      "pass": false,
+      "integration": 97,
+      "modules": {
+        "release": 0,
+        "conflicts": 79,
+        "vacant": 0
+      },
+      "solved": false
+    },
+    {
+      "index": 16,
+      "arm": "advisedReminder",
+      "promptHash": "106e84fe19f2ea768247d04834cd7cdef2771099157973263cc03aab41d6d499",
+      "answer": "conflicts: start < free && free < end && arrival < end && start < arrival",
+      "rejection": null,
+      "discarded": false,
+      "pass": false,
+      "integration": 97,
+      "modules": {
+        "release": 0,
+        "conflicts": 79,
+        "vacant": 0
+      },
+      "solved": false
+    },
+    {
+      "index": 16,
+      "arm": "plainReminder",
+      "promptHash": "5a26e6c144a49bd2b297251d1c3cc3716f2699faf50512e269fa70bbcd6d35fd",
+      "answer": "conflicts: start < free && free < end && arrival < end && start < arrival && free > start",
+      "rejection": null,
+      "discarded": false,
+      "pass": false,
+      "integration": 97,
+      "modules": {
+        "release": 0,
+        "conflicts": 79,
+        "vacant": 0
+      },
+      "solved": false
+    },
+    {
+      "index": 17,
+      "arm": "advised",
+      "promptHash": "aa214f7ca4d26e91663200af69bdc51bd06b4ed5742fdde0f581abc9f3d20e2c",
+      "answer": "KEEP",
+      "rejection": null,
+      "discarded": false,
+      "pass": true,
+      "integration": 0,
+      "modules": {
+        "bucket": 0,
+        "selected": 0,
+        "enabled": 0
+      },
+      "solved": true
+    },
+    {
+      "index": 17,
+      "arm": "plainReminder",
+      "promptHash": "a5acc9e58013b43d6e8e24cd06a81f09e3f42a9b8a694c864fbe07af3809cc1d",
+      "answer": "KEEP",
+      "rejection": null,
+      "discarded": false,
+      "pass": true,
+      "integration": 0,
+      "modules": {
+        "bucket": 0,
+        "selected": 0,
+        "enabled": 0
+      },
+      "solved": true
+    },
+    {
+      "index": 17,
+      "arm": "plain",
+      "promptHash": "cbd0fdde50475222026a1d4ed308a2a673499fe550dad0beb42f4a1648ed3cd0",
+      "answer": "bucket: (id % 100 + 100) % 100",
+      "rejection": null,
+      "discarded": false,
+      "pass": true,
+      "integration": 0,
+      "modules": {
+        "bucket": 0,
+        "selected": 0,
+        "enabled": 0
+      },
+      "solved": true
+    },
+    {
+      "index": 17,
+      "arm": "advisedReminder",
+      "promptHash": "79e29d7a08a6b78b15c761a1b801f518db072ef791ae439c4ade1e8279a4cb16",
+      "answer": "KEEP",
+      "rejection": null,
+      "discarded": false,
+      "pass": true,
+      "integration": 0,
+      "modules": {
+        "bucket": 0,
+        "selected": 0,
+        "enabled": 0
+      },
+      "solved": true
+    },
+    {
+      "index": 18,
+      "arm": "plainReminder",
+      "promptHash": "4361d4d652c5246ec98dbd4980120cd48eff9633a327fbe3634782a6a425fc44",
+      "answer": "wages: Math.round(paid * cents + overtime * cents / 2)",
+      "rejection": null,
+      "discarded": false,
+      "pass": false,
+      "integration": 170,
+      "modules": {
+        "worked": 0,
+        "extra": 28,
+        "wages": 0
+      },
+      "solved": false
+    },
+    {
+      "index": 18,
+      "arm": "advisedReminder",
+      "promptHash": "8f81dcab912f71af83a004f7f7aa7c3cc91daaf0d8bd50ac8cca138aef3b0e6e",
+      "answer": "wages: Math.round((paid + overtime / 2) * cents)",
+      "rejection": null,
+      "discarded": false,
+      "pass": false,
+      "integration": 170,
+      "modules": {
+        "worked": 0,
+        "extra": 28,
+        "wages": 0
+      },
+      "solved": false
+    },
+    {
+      "index": 18,
+      "arm": "advised",
+      "promptHash": "d957e13861433ad4eb2ac1d6d2e0428eb2f0aedfb8d8da83e350ea6d3b3f2e2d",
+      "answer": "wages: Math.round(paid * cents + overtime * cents / 2)",
+      "rejection": null,
+      "discarded": false,
+      "pass": false,
+      "integration": 170,
+      "modules": {
+        "worked": 0,
+        "extra": 28,
+        "wages": 0
+      },
+      "solved": false
+    },
+    {
+      "index": 18,
+      "arm": "plain",
+      "promptHash": "7fd2723df2c72ebaef2cafd326484a543092a6b90546be3582d4813eab7c69e0",
+      "answer": "wages: paid * cents + Math.round(overtime * cents / 2)",
+      "rejection": null,
+      "discarded": false,
+      "pass": false,
+      "integration": 170,
+      "modules": {
+        "worked": 0,
+        "extra": 28,
+        "wages": 0
+      },
+      "solved": false
+    },
+    {
+      "index": 19,
+      "arm": "advisedReminder",
+      "promptHash": "b9a3c67e9513b5ae7a3284e2f7cb7d58391f7a38b4ca6ea0d2ab7f38cb588f27",
+      "answer": "scale: Math.min(maxW / w, maxH / h, 1)",
+      "rejection": null,
+      "discarded": false,
+      "pass": true,
+      "integration": 0,
+      "modules": {
+        "scale": 0,
+        "pixels": 0,
+        "area": 0
+      },
+      "solved": true
+    },
+    {
+      "index": 19,
+      "arm": "plain",
+      "promptHash": "2a9b92ceee4a4cd364ab0584bc5787cc523242a7b7dbd30a418539bfb1bc6f4d",
+      "answer": "scale: Math.min(Math.min(maxW / w, maxH / h), 1)\npixels: Math.max(1, Math.floor(length * factor))\narea: width * height",
+      "rejection": null,
+      "discarded": false,
+      "pass": true,
+      "integration": 0,
+      "modules": {
+        "scale": 0,
+        "pixels": 0,
+        "area": 0
+      },
+      "solved": true
+    },
+    {
+      "index": 19,
+      "arm": "plainReminder",
+      "promptHash": "b99da0688b09fbedeeabf6a7d51f60242625b703bfc8e85b3df0674bf41a0c17",
+      "answer": "scale: Math.min(w > maxW || h > maxH ? Math.min(maxW / w, maxH / h) : Math.min(maxW / w, maxH / h), 1)",
+      "rejection": null,
+      "discarded": false,
+      "pass": true,
+      "integration": 0,
+      "modules": {
+        "scale": 0,
+        "pixels": 0,
+        "area": 0
+      },
+      "solved": true
+    },
+    {
+      "index": 19,
+      "arm": "advised",
+      "promptHash": "e96c5f4f60ac91a9bd12410e566128b6fb35129ad056e084c621d29c8ac7ea20",
+      "answer": "scale: Math.min(Math.min(maxW / w, maxH / h), 1)\npixels: Math.max(1, Math.floor(length * factor))\narea: width * height",
+      "rejection": null,
+      "discarded": false,
+      "pass": true,
+      "integration": 0,
+      "modules": {
+        "scale": 0,
+        "pixels": 0,
+        "area": 0
+      },
+      "solved": true
+    }
+  ],
+  "wallMs": 1046888,
+  "runnerCpuUs": {
+    "user": 289167,
+    "system": 578132
+  },
+  "runnerPeakKiB": 157200
+}

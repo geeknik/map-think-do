@@ -49,6 +49,28 @@ For a fresh run, use `node test/debug/run.js --model MODEL_ID` with a loaded loc
 
 </details>
 
+### Does repeating the output format help?
+
+**With MCP advice, repeating the patch instructions cut rejected replies from four to one. Both versions fixed the same 12 drafts.** We reused the 20 drafts above and asked Bonsai for four fresh reviews of each, varying the order. Both assisted reviews received the same MCP advice. The reminder repeated the required format at the end of the prompt.
+
+| Review              | Fully fixed | Rejected replies | `KEEP` replies |
+| ------------------- | ----------: | ---------------: | -------------: |
+| Plain               |       10/20 |                3 |              2 |
+| With MCP            |       12/20 |                4 |              1 |
+| Plain + reminder    |        9/20 |                1 |              8 |
+| With MCP + reminder |       12/20 |                1 |              5 |
+
+In both comparisons, assisted review fixed three drafts that plain review missed (resumed uploads, usage billing and overnight fares). Without the reminder, plain review also fixed a room reservation bug that assisted review missed. These 80 unseeded reviews reuse ten synthetic services, so the gains need testing on new cases.
+
+<details>
+<summary>Inspect rejection reasons and replay the scores</summary>
+
+Both `KEEP` and rejected replies preserve the draft. Without the reminder, three assisted replies named an unknown export and one used an invalid line format. With the reminder, the sole rejected assisted reply used an unsupported expression. The [runner](./test/debug/format.js) saves rejection categories and discards the rejected text. The earlier comparison recorded no categories, so its rejection causes remain unknown.
+
+After `npm ci`, run `node test/debug/format.js --smoke` and `node test/debug/format.js --verify` without a model. Replay checks the [frozen inputs](./test/debug/format-manifest.json), requests fresh MCP advice and recalculates the [saved scores](./test/debug/format-results.json). It cannot reclassify discarded text. Use `node test/debug/format.js --model MODEL_ID` for a fresh comparison.
+
+</details>
+
 ## Bug repair benchmark
 
 **Automatic advice showed no consistent improvement.** We ran two comparisons with Ternary Bonsai 27B. Each comparison used 12 synthetic JavaScript bugs twice per condition. A repair had to pass every test, including cases the model never saw.
