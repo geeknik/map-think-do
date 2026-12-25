@@ -2,7 +2,7 @@
   "schema": 1,
   "run": "retry-v1",
   "output": "test-results/retry-v1",
-  "source_commit": "pending",
+  "source_commit": "677f0e62e5346ede8969cd8ac55454e067a580fb",
   "hypothesis": "H12. Saved checks plus one targeted retry increase full passes over both keeping the original and unaided reconsideration. Ties fail. Rejected retries count as unsolved.",
   "scope": "All 39 plain recall-v1 replies across 13 tasks and three menu orders. No fresh first answers. Each earlier failed expression supplies only its first failing fixture input, in fixture order. This is retrospective.",
   "protocol": "Reconsider every answer once with public examples. Separately, keep a passing original or retry once after a veto. Test all choices and remove failures before the targeted retry. Alternate which retry goes first by trial index. Each chat starts fresh.",
