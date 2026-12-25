@@ -1269,9 +1269,14 @@ async function testAdviceUsesLatestTestResults(): Promise<void> {
   try {
     const first = await orchestrator.processThought(createMockThought({ thought: batch }));
     assert.ok(first.actionRanking.primary.signals.includes('test_mismatch'));
-    assert.match(first.actionRanking.primary.action, /check 2 of 2/i);
-    assert.match(first.recommendations[0], /boundaries/);
-    assert.ok(first.recommendations[0].includes(first.actionRanking.primary.action));
+    assert.strictEqual(first.recommendations[0], 'First failing check 2 of 2.');
+    assert.deepStrictEqual(first.actionRanking.primary.test_failures, {
+      first: 2,
+      count: 1,
+      total: 2,
+      checks: [2],
+    });
+    assert.strictEqual(first.recommendations[0], first.actionRanking.primary.action);
     assert.doesNotMatch(first.recommendations.join(' '), /private_label/);
 
     const retry = await orchestrator.processThought(
@@ -1280,14 +1285,14 @@ async function testAdviceUsesLatestTestResults(): Promise<void> {
         thought: batch + '\nRetry\nExpected: true\r\nReceived: false',
       })
     );
-    assert.match(retry.recommendations[0], /check 1 of 1/i);
-    assert.match(retry.recommendations[0], /condition/);
+    assert.strictEqual(retry.recommendations[0], 'First failing check 1 of 1.');
     assert.doesNotMatch(retry.recommendations.join(' '), /Top hypothesis|converge/);
 
     const mixed = await orchestrator.processThought(
       createMockThought({
         thought_number: 3,
         thought: 'expected false, got 0\nexpected 12, got 4',
+        repair_hints: true,
       })
     );
     assert.match(mixed.recommendations[0], /check 1 of 2.*return type/i);
@@ -1295,7 +1300,12 @@ async function testAdviceUsesLatestTestResults(): Promise<void> {
     const failing = '(0) expected 1, got NaN\n(1) expected 0, got Infinity';
     for (const thought_number of [4, 5]) {
       const result = await orchestrator.processThought(
-        createMockThought({ thought: failing, thought_number, total_thoughts: 10 })
+        createMockThought({
+          thought: failing,
+          thought_number,
+          total_thoughts: 10,
+          repair_hints: true,
+        })
       );
       assert.match(result.recommendations[0], /check 1 of 2.*non-finite/i);
       assert.strictEqual(
@@ -1322,12 +1332,44 @@ async function testAdviceUsesLatestTestResults(): Promise<void> {
   }
 }
 
+async function testFailureSummary(): Promise<void> {
+  const orchestrator = await createTestCognitiveOrchestrator();
+  const report = async (thought: string, thought_number: number) => {
+    const result = await orchestrator.processThought(
+      createMockThought({ thought, thought_number, next_thought_needed: false })
+    );
+    return result.actionRanking.primary;
+  };
+  try {
+    const failed = 'Expected: 1\nReceived: 0';
+    const rows = [failed, ...Array(30).fill('expected true, got true'), failed];
+    const full = await report(rows.join('\n'), 1);
+    assert.deepStrictEqual(full.test_failures, { first: 1, count: 2, total: 32, checks: [1, 32] });
+    const large = await report([...rows, failed].join('\n'), 2);
+    assert.deepStrictEqual(large.test_failures, { first: 1, count: 3, total: 33 });
+    assert.strictEqual(large.action, 'First failing check 1 of 33.');
+
+    const baseline = '(1) returned 0, expected 1, before 1.';
+    const multiple = await report(baseline + '\n(2) returned 1, expected 0, before 0.', 3);
+    assert.strictEqual(multiple.action, 'First failing check 1 of 2. Checks 1, 2 regressed.');
+    const mixed = await report(baseline + '\n(2) returned 1, expected 0.', 4);
+    assert.strictEqual(mixed.repair_comparison, undefined);
+    assert.deepStrictEqual(mixed.test_failures?.checks, [1, 2]);
+    assert.strictEqual(mixed.action, 'First failing check 1 of 2.');
+    const resolved = await report(baseline + '\nRetry\n(1) returned 1, expected 1, before 1.', 5);
+    assert.strictEqual(resolved.test_failures, undefined);
+    assert.strictEqual(resolved.repair_comparison, undefined);
+  } finally {
+    await orchestrator.dispose();
+  }
+}
+
 async function testRepairFeedback(): Promise<void> {
   const orchestrator = await createTestCognitiveOrchestrator();
   let step = 0;
   async function review(thought: string) {
     const result = await orchestrator.processThought(
-      createMockThought({ thought, thought_number: ++step, total_thoughts: 30 })
+      createMockThought({ thought, thought_number: ++step, total_thoughts: 30, repair_hints: true })
     );
     const primary = result.actionRanking.primary;
     assert.strictEqual(result.recommendations[0], primary.action);
@@ -1425,7 +1467,7 @@ async function testMismatchContext(): Promise<void> {
   let step = 0;
   async function advise(thought: string): Promise<string> {
     const result = await orchestrator.processThought(
-      createMockThought({ thought, thought_number: ++step, total_thoughts: 25 })
+      createMockThought({ thought, thought_number: ++step, total_thoughts: 25, repair_hints: true })
     );
     const primary = result.actionRanking.primary;
     assert.strictEqual(primary.signals[0], 'test_mismatch');
@@ -1896,6 +1938,10 @@ const tests = [
   {
     name: 'Advice prioritizes the latest failing test results',
     fn: testAdviceUsesLatestTestResults,
+  },
+  {
+    name: 'Failure summaries bound check lists and require complete baselines for regressions',
+    fn: testFailureSummary,
   },
   {
     name: 'Repair feedback distinguishes regressions from persistent failures',

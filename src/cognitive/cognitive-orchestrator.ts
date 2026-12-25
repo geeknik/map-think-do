@@ -84,6 +84,7 @@ export interface RankedAction {
   rationale: string;
   signals: string[];
   test_probes?: TestProbe[];
+  test_failures?: { first: number; count: number; total: number; checks?: number[] };
   repair_comparison?: RepairComparison;
   prediction_check?: { row: number; candidates: number; max_remaining: number };
 }
@@ -931,7 +932,7 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
     repeat: { step: number } | null,
     compareWith: number | undefined
   ): ActionRanking {
-    let test = this.rankTestResults(data.thought, data.next_thought_needed);
+    let test = this.rankTestResults(data);
     const split = data.prediction_groups;
     if (split !== undefined && !test?.signals.includes('test_mismatch')) {
       if (!split) return this.abstain('All candidates agree on every supplied check.');
@@ -1022,9 +1023,11 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
 
   // Only use the final contiguous block of scalar assertions. An old failure
   // in a pasted transcript must not override a later passing run or resolution.
-  private rankTestResults(thought: string, more: boolean): RankedAction | undefined {
+  private rankTestResults(data: ValidatedThoughtData): RankedAction | undefined {
+    const { thought, next_thought_needed: more, repair_hints } = data;
     const lines = thought.trimEnd().split(/\r?\n/);
     let count = 0;
+    let failed = 0;
     const checks: TestCheck[] = [];
     const examples: (number | boolean)[][] = [];
     let failure: { offset: number; check: TestCheck } | undefined;
@@ -1041,7 +1044,10 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
         break;
       }
       if (count < 32) checks.push(check);
-      if (check.failed) failure = { offset: count, check };
+      if (check.failed) {
+        failed++;
+        failure = { offset: count, check };
+      }
       count++;
     }
     if (!failure) {
@@ -1054,21 +1060,43 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
     }
     const block = checks.length === count ? checks.reverse() : [];
     const comparison = compareRepair(block);
-    const start = `Start with failing check ${count - failure.offset} of ${count}.`;
+    const first = count - failure.offset;
+    const facts = {
+      signals: ['test_mismatch'],
+      test_failures: {
+        first,
+        count: failed,
+        total: count,
+        // Never expose a partial list as if it covered the whole report.
+        ...(block.length > 0 && { checks: block.flatMap((c, i) => (c.failed ? [i + 1] : [])) }),
+      },
+      ...(comparison && { repair_comparison: comparison }),
+    };
+    if (repair_hints !== true) {
+      const regressions = comparison?.regressed ?? [];
+      const summary = regressions.length
+        ? ` ${regressions.length === 1 ? 'Check' : 'Checks'} ${regressions.join(', ')} regressed.`
+        : '';
+      return {
+        ...facts,
+        action: `First failing check ${first} of ${count}.${summary}`,
+        rationale: 'The reported output differs from the expected result.',
+      };
+    }
+    const start = `Start with failing check ${first} of ${count}.`;
     if (comparison) {
       return {
+        ...facts,
         action: `${start} ${repairHint(failure.check, block, comparison)} Rerun all checks after revising.`,
         rationale:
           'The comparison uses only the reported before and after results for these inputs.',
-        signals: ['test_mismatch'],
-        repair_comparison: comparison,
       };
     }
     const hint = mismatchHint(failure.check, block);
     return {
+      ...facts,
       action: `${start} ${hint} Derive the simplest rule from the specification and verify it against every example and one extra edge case.`,
       rationale: 'A concrete mismatch gives a reproducible starting point for the fix.',
-      signals: ['test_mismatch'],
     };
   }
 

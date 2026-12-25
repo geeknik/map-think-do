@@ -26,7 +26,7 @@ The server still accepts `code-reasoning` as an alias for `map-think-do` from ol
 
 For example, a patch for distributing coins gave the same answer on two inputs that needed different results. The server flagged this correctly. In round one, the assisted retry used absolute distance between players and passed both examples, but failed 574 of 3,780 inputs. The plain retry counted clockwise from the starting player and passed all 3,780.
 
-For this workflow, keep the measured results in the retry prompt. Use [`repair_comparison`](#debugging-a-patch) to inspect regressions separately. We tested appending the advice as prose. We have no evidence here that doing so improves repairs.
+For this workflow, keep the measured results in the retry prompt. Read [`test_failures`](#debugging-with-a-passing-example) and [`repair_comparison`](#debugging-a-patch) separately. **Repair hints are now opt-in.** The assisted column used the earlier advice, which you can request with `"repair_hints": true`. We have not measured model accuracy with the new default summary.
 
 <details>
 <summary>Paired retries, limitations and offline replay</summary>
@@ -37,7 +37,7 @@ Each pair started from the same specification, original code, failed expression 
 
 The [runner](./test/diagnostics/run.js) interpreted each accepted expression against the full fixture for its bug, covering 23,288 inputs across the 13 tasks. No hidden test results went into prompts. Invalid replies count as failures and their text was discarded. Chat time including CLI overhead totaled 149.3 seconds plain and 178.0 seconds assisted. Generating the 13 actions once took another 2.0 seconds.
 
-See the [manifest](./test/diagnostics/manifest.json) and [replies, actions and grades](./test/diagnostics/results.json). At the results commit, run `npm ci` and `node test/diagnostics/run.js --verify` to regenerate the advice, check prompt hashes and rescore the saved expressions offline. Run `node test/diagnostics/run.js --smoke` to check the protocol without sampling.
+See the [manifest](./test/diagnostics/manifest.json) and [replies, actions and grades](./test/diagnostics/results.json). At [950ad11](https://github.com/geeknik/map-think-do/commit/950ad11d69f173b2bcaa2d9229652809a1bcf9ee), run `npm ci` and `node test/diagnostics/run.js --verify` to regenerate the advice, check prompt hashes and rescore the saved expressions offline. Run `node test/diagnostics/run.js --smoke` to check the protocol without sampling.
 
 </details>
 
@@ -307,7 +307,7 @@ Each trial starts from one shared draft. A fresh chat sees that draft and its vi
 
 An invalid draft leaves the original code in place. Invalid revisions and revisions that break a visible pass leave the draft in place. The model submitted one invalid plain revision and five invalid advised revisions. Three of the selected revisions were invalid.
 
-The [frozen settings](./test/debug/manifest.json) record the source hashes, inputs and runtime. Replay checks the [saved decisions, advice and scores](./test/debug/results.json) without a model or API key.
+The [frozen settings](./test/debug/manifest.json) record the source hashes, inputs and runtime. Replay checks the [saved decisions, advice and scores](./test/debug/results.json) without a model or API key. Run these commands at [950ad11](https://github.com/geeknik/map-think-do/commit/950ad11d69f173b2bcaa2d9229652809a1bcf9ee) to reproduce the original default advice.
 
 ```bash
 npm ci
@@ -337,7 +337,7 @@ In both comparisons, assisted review fixed three drafts that plain review missed
 
 Both `KEEP` and rejected replies preserve the draft. Without the reminder, three assisted replies named an unknown export and one used an invalid line format. With the reminder, the sole rejected assisted reply used an unsupported expression. The [runner](./test/debug/format.js) saves rejection categories and discards the rejected text. The earlier comparison recorded no categories, so its rejection causes remain unknown.
 
-After `npm ci`, run `node test/debug/format.js --smoke` and `node test/debug/format.js --verify` without a model. Replay checks the [frozen inputs](./test/debug/format-manifest.json), requests fresh MCP advice and recalculates the [saved scores](./test/debug/format-results.json). It cannot reclassify discarded text. Use `node test/debug/format.js --model MODEL_ID` for a fresh comparison.
+At [950ad11](https://github.com/geeknik/map-think-do/commit/950ad11d69f173b2bcaa2d9229652809a1bcf9ee), run `npm ci`, `node test/debug/format.js --smoke` and `node test/debug/format.js --verify` without a model. Replay checks the [frozen inputs](./test/debug/format-manifest.json), requests fresh MCP advice and recalculates the [saved scores](./test/debug/format-results.json). It cannot reclassify discarded text. Use `node test/debug/format.js --model MODEL_ID` for a fresh comparison.
 
 </details>
 
@@ -724,9 +724,15 @@ above(8, 8) expected false, got true
 above(8, 7) expected true, got true
 ```
 
-Here only argument 2 changes. The output stays the same even though the expected result flips. The server suggests checking equality with argument 1 and trying values on either side. For this example, that means checking whether the comparison should use `>` instead of `>=`.
+The default `action_ranking.primary.action` is “First failing check 1 of 2.” Read `action_ranking.primary.test_failures` directly in a client.
 
-The server prioritizes the first mismatch in the final block and marks `action_ranking.primary.signals` with `test_mismatch`. A later passing block or trailing summary clears that priority. For comparisons, use up to 32 rows with the same function name (or omit it throughout) and up to eight numeric or boolean arguments in matching positions. Advice refers to checks and arguments by position. If several inputs change, the server may suggest varying them one at a time or fall back to the individual failure.
+```json
+{ "first": 1, "count": 1, "total": 2, "checks": [1] }
+```
+
+`first` and `checks` use one-based positions. `count` is the number of failures among `total` reported checks in the final block. For more than 32 checks the server omits the list and keeps the counts and first failure. A missing summary does not certify a pass.
+
+The server marks `action_ranking.primary.signals` with `test_mismatch`. A later passing block or trailing summary clears that priority. To request heuristic suggestions for this call only, set `"repair_hints": true` alongside `thought`. Here the hint suggests testing equality with argument 1 and values on either side. For comparisons, use up to 32 rows with the same function name (or omit it throughout) and up to eight numeric or boolean arguments in matching positions.
 
 Single results such as `(2) expected 10, got 9` and two-line `Expected: true` / `Received: false` reports also work. The actual result can be a number, a boolean, or the bare name `TypeError`, `RangeError` or `ReferenceError`. Leave out exception messages and stack traces.
 
@@ -739,11 +745,11 @@ Run the original and the patch on the same inputs. End `thought` with the patche
 (7,4,2) returned 3, expected 3, before 2.
 ```
 
-In this [metronome example](./test/prospective/cases.js), clicks occur at ticks 0, 4 and 6. Count only clicks strictly before the stop time in argument 1. The patch fixes check 2 but breaks check 1. The server points out that both now give the same output and only argument 1 changes. Trace how the calculation handles a stop exactly on a click. Adding or subtracting a constant would still leave both counts equal.
+In this [metronome example](./test/prospective/cases.js), clicks occur at ticks 0, 4 and 6. Count only clicks strictly before the stop time in argument 1. The patch fixes check 2 but breaks check 1. The default summary is “First failing check 1 of 2. Check 1 regressed.”
 
 On a mismatch, `action_ranking.primary.repair_comparison` groups one-based check numbers by outcome. Here `regressed` is `[1]` and `fixed` is `[2]`. The other groups are `still_passing`, `unchanged_failures` (same wrong output) and `changed_failures` (different wrong output).
 
-Use 1–32 distinct input tuples for one deterministic function, without function names. Keep the same 1–8 argument positions and types throughout. Use booleans or safe decimal integers throughout, excluding negative zero. The server distinguishes `false` from `0`. Omit `before` for ordinary mismatch advice. A missing comparison is never a pass. The server cannot verify the supplied results or diagnose a patch that produced no output.
+Use 1–32 distinct input tuples for one deterministic function, without function names. Keep the same 1–8 argument positions and types throughout. Use booleans or safe decimal integers throughout, excluding negative zero. The server distinguishes `false` from `0`. Omitting `before` on any row disables the comparison. A missing comparison is never a pass. The server cannot verify the supplied results or diagnose a patch that produced no output.
 
 ### Checking passing examples
 

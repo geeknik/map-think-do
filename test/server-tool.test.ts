@@ -116,6 +116,10 @@ function testToolSchemaMatchesRuntimeValidation(): void {
   assert.equal((schema.properties?.thought as Record<string, unknown>).type, 'string');
   assert.equal((schema.properties?.thought_number as Record<string, unknown>).type, 'integer');
   assert.equal((schema.properties?.next_thought_needed as Record<string, unknown>).type, 'boolean');
+  assert.equal((schema.properties?.repair_hints as Record<string, unknown>)?.type, 'boolean');
+  for (const repair_hints of ['true', 1, null, {}]) {
+    assert.throws(() => validateThoughtData({ ...validThought, repair_hints }));
+  }
   assert.equal((schema.properties?.candidate_decisions as Record<string, unknown>)?.maxItems, 8);
   assert.equal((schema.properties?.regression_key as Record<string, unknown>)?.maxLength, 96);
   assert.equal((schema.properties?.regression_results as Record<string, unknown>)?.maxItems, 8);
@@ -389,6 +393,40 @@ async function testOutcomeRecall(): Promise<void> {
     });
   let originalSession = '';
   try {
+    await run(async client => {
+      const thought = [
+        '(1) returned 0, expected false, before 0.',
+        '(2) returned false, expected true, before true.',
+        '(3) returned true, expected true, before false.',
+        '(4) returned 2, expected 1, before 3.',
+      ].join('\n');
+      const args = { thought, thought_number: 1, total_thoughts: 1, next_thought_needed: false };
+      const plain = await call(client, 'map-think-do', args);
+      const primary = plain.action_ranking.primary;
+      assert.deepEqual(primary.test_failures, { first: 1, count: 3, total: 4, checks: [1, 2, 4] });
+      assert.deepEqual(primary.repair_comparison, {
+        regressed: [2],
+        fixed: [3],
+        still_passing: [],
+        unchanged_failures: [1],
+        changed_failures: [4],
+      });
+      assert.equal(primary.action, 'First failing check 1 of 4. Check 2 regressed.');
+      assert.deepEqual(plain.ai_recommendations, [primary.action]);
+
+      const requested = await call(client, 'map-think-do', { ...args, repair_hints: true });
+      assert.match(requested.ai_recommendations[0], /return type/);
+      assert.deepEqual(requested.action_ranking.primary.test_failures, primary.test_failures);
+      assert.deepEqual(
+        requested.action_ranking.primary.repair_comparison,
+        primary.repair_comparison
+      );
+      for (const options of [{}, { repair_hints: false }]) {
+        const next = await call(client, 'map-think-do', { ...args, ...options });
+        assert.deepEqual(next.action_ranking.primary, primary);
+        assert.deepEqual(next.ai_recommendations, plain.ai_recommendations);
+      }
+    });
     await run(async client => {
       const initial = await step(client, problem + ' private_marker', true);
       assert.equal(initial.prior_outcomes, undefined);

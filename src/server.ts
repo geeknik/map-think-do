@@ -135,6 +135,7 @@ const ThoughtDataSchema = z
     branch_from_thought: z.number().int().positive().optional(),
     branch_id: z.string().trim().min(1).optional(),
     needs_more_thoughts: z.boolean().optional(),
+    repair_hints: z.boolean().optional(),
     regression_key: RegressionKey.optional(),
     regression_results: RegressionResults.optional(),
     candidate_decisions: z
@@ -266,6 +267,9 @@ to false to finish. The next ordinary step starts a new session.
 For debugging, end the thought with one test per line. Include a nearby passing case.
 (8, 8) expected false, got true
 (8, 7) expected true, got true
+On mismatch, primary.test_failures gives total, count, first and one-based failed checks
+for blocks of up to 32 rows. Larger blocks omit checks. Set repair_hints to true only
+to request heuristic repair suggestions for this step. By default you get a failure summary.
 
 To debug a patch, report its output and the original output on each distinct input, e.g.
 (6, 4) returned 3, expected 2, before 2.
