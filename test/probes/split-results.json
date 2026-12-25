@@ -62,5 +62,400 @@
       "entry": "229c5cbb99f2f1042dfaef3006281239b816ff03241c97abe32bce2b0c134ca5",
       "tree": "68db502e011228222feaed33771120b1d4c8aef612f07cdefc14dde9cd23ed68"
     }
-  }
+  },
+  "results": {
+    "tasks": 24,
+    "candidates": 82,
+    "wrong": 27,
+    "disagreements": 11,
+    "caught": { "boundary": 8, "probes": 4, "first": 18, "distinct": 18, "split": 18 },
+    "supported": false,
+    "rows": [
+      {
+        "study": "external",
+        "id": "move",
+        "ids": [1, 16],
+        "bad": [],
+        "partitions": 1,
+        "bound": 2,
+        "probeFallback": false,
+        "checks": {
+          "boundary": { "input": [1, -1], "caught": [] },
+          "probes": { "input": [1, -1], "caught": [] },
+          "first": { "input": [1, -1], "caught": [] },
+          "distinct": { "input": [1, -1], "caught": [] },
+          "split": { "input": [1, -1], "caught": [] }
+        }
+      },
+      {
+        "study": "external",
+        "id": "year",
+        "ids": [2, 18],
+        "bad": [2, 18],
+        "partitions": 1,
+        "bound": 2,
+        "probeFallback": false,
+        "checks": {
+          "boundary": { "input": [false, 2012, 9, 4], "caught": [] },
+          "probes": { "input": [false, 2012, 9, 4], "caught": [] },
+          "first": { "input": [false, 2012, 9, 4], "caught": [] },
+          "distinct": { "input": [false, 2012, 9, 4], "caught": [] },
+          "split": { "input": [false, 2012, 9, 4], "caught": [] }
+        }
+      },
+      {
+        "study": "external",
+        "id": "clamp",
+        "ids": [8, 9],
+        "bad": [],
+        "partitions": 1,
+        "bound": 2,
+        "probeFallback": false,
+        "checks": {
+          "boundary": { "input": [2, 2], "caught": [] },
+          "probes": { "input": [2, 2], "caught": [] },
+          "first": { "input": [2, 2], "caught": [] },
+          "distinct": { "input": [2, 2], "caught": [] },
+          "split": { "input": [2, 2], "caught": [] }
+        }
+      },
+      {
+        "study": "external",
+        "id": "splice",
+        "ids": [11, 26],
+        "bad": [26],
+        "partitions": 2,
+        "bound": 1,
+        "probeFallback": false,
+        "checks": {
+          "boundary": { "input": [0], "caught": [26] },
+          "probes": { "input": [0], "caught": [26] },
+          "first": { "input": [0], "caught": [26] },
+          "distinct": { "input": [0], "caught": [26] },
+          "split": { "input": [0], "caught": [26] }
+        }
+      },
+      {
+        "study": "external",
+        "id": "duration",
+        "ids": [14, 15],
+        "bad": [],
+        "partitions": 1,
+        "bound": 2,
+        "probeFallback": false,
+        "checks": {
+          "boundary": { "input": [-120, 52], "caught": [] },
+          "probes": { "input": [0, 52], "caught": [] },
+          "first": { "input": [-120, 52], "caught": [] },
+          "distinct": { "input": [-120, 52], "caught": [] },
+          "split": { "input": [-120, 52], "caught": [] }
+        }
+      },
+      {
+        "study": "comparison",
+        "id": "midpoint",
+        "ids": [3, 39],
+        "bad": [],
+        "partitions": 1,
+        "bound": 2,
+        "probeFallback": false,
+        "checks": {
+          "boundary": { "input": [0, 4294967295], "caught": [] },
+          "probes": { "input": [0, 4294967295], "caught": [] },
+          "first": { "input": [0, 4294967295], "caught": [] },
+          "distinct": { "input": [0, 4294967295], "caught": [] },
+          "split": { "input": [0, 4294967295], "caught": [] }
+        }
+      },
+      {
+        "study": "comparison",
+        "id": "padding",
+        "ids": [7, 24, 25, 26, 42],
+        "bad": [7, 25, 26, 42],
+        "partitions": 4,
+        "bound": 2,
+        "probeFallback": false,
+        "checks": {
+          "boundary": { "input": [-6, false], "caught": [7, 25, 42] },
+          "probes": { "input": [0, false], "caught": [] },
+          "first": { "input": [-6, false], "caught": [7, 25, 42] },
+          "distinct": { "input": [-6, false], "caught": [7, 25, 42] },
+          "split": { "input": [-6, false], "caught": [7, 25, 42] }
+        }
+      },
+      {
+        "study": "comparison",
+        "id": "units",
+        "ids": [9, 10, 11, 27, 28, 29, 45, 46, 47],
+        "bad": [9, 10, 11, 47],
+        "partitions": 2,
+        "bound": 5,
+        "probeFallback": false,
+        "checks": {
+          "boundary": { "input": [1, 1000, 2], "caught": [] },
+          "probes": { "input": [1000, 1024, 2], "caught": [] },
+          "first": { "input": [1000, 1000, 8], "caught": [9, 10, 11, 47] },
+          "distinct": { "input": [1000, 1000, 8], "caught": [9, 10, 11, 47] },
+          "split": { "input": [1000, 1000, 8], "caught": [9, 10, 11, 47] }
+        }
+      },
+      {
+        "study": "comparison",
+        "id": "resize",
+        "ids": [12, 14, 30, 31, 32, 48, 49, 50],
+        "bad": [12, 31, 32],
+        "partitions": 4,
+        "bound": 7,
+        "probeFallback": false,
+        "checks": {
+          "boundary": { "input": [1, -5], "caught": [12] },
+          "probes": { "input": [0, -5], "caught": [31] },
+          "first": { "input": [-1, 0], "caught": [32] },
+          "distinct": { "input": [-1, 0], "caught": [32] },
+          "split": { "input": [-1, 0], "caught": [32] }
+        }
+      },
+      {
+        "study": "comparison",
+        "id": "layout",
+        "ids": [15, 16],
+        "bad": [],
+        "partitions": 1,
+        "bound": 2,
+        "probeFallback": false,
+        "checks": {
+          "boundary": { "input": [64, 2], "caught": [] },
+          "probes": { "input": [0, 0], "caught": [] },
+          "first": { "input": [64, 2], "caught": [] },
+          "distinct": { "input": [64, 2], "caught": [] },
+          "split": { "input": [64, 2], "caught": [] }
+        }
+      },
+      {
+        "study": "history",
+        "id": "context",
+        "ids": [2, 18],
+        "bad": [],
+        "partitions": 1,
+        "bound": 2,
+        "probeFallback": false,
+        "checks": {
+          "boundary": { "input": [0, 5], "caught": [] },
+          "probes": { "input": [2, 1], "caught": [] },
+          "first": { "input": [0, 5], "caught": [] },
+          "distinct": { "input": [0, 5], "caught": [] },
+          "split": { "input": [0, 5], "caught": [] }
+        }
+      },
+      {
+        "study": "history",
+        "id": "notification",
+        "ids": [6, 7, 23],
+        "bad": [7, 23],
+        "partitions": 3,
+        "bound": 2,
+        "probeFallback": false,
+        "checks": {
+          "boundary": { "input": [false, 0, true, 1], "caught": [23] },
+          "probes": { "input": [false, 0, true, 1], "caught": [23] },
+          "first": { "input": [false, 0, false, 0], "caught": [7, 23] },
+          "distinct": { "input": [false, 0, false, 0], "caught": [7, 23] },
+          "split": { "input": [false, 0, false, 0], "caught": [7, 23] }
+        }
+      },
+      {
+        "study": "history",
+        "id": "health",
+        "ids": [10, 26, 27],
+        "bad": [10, 26, 27],
+        "partitions": 1,
+        "bound": 3,
+        "probeFallback": true,
+        "checks": {
+          "boundary": { "input": [true, 0, 0.8], "caught": [] },
+          "probes": { "input": [true, 0, 0.8], "caught": [] },
+          "first": { "input": [true, 0, 0.8], "caught": [] },
+          "distinct": { "input": [true, 0, 0.8], "caught": [] },
+          "split": { "input": [true, 0, 0.8], "caught": [] }
+        }
+      },
+      {
+        "study": "history",
+        "id": "reply",
+        "ids": [14, 15, 30],
+        "bad": [],
+        "partitions": 1,
+        "bound": 3,
+        "probeFallback": false,
+        "checks": {
+          "boundary": { "input": [true, false, 1, 1, 1, 0], "caught": [] },
+          "probes": { "input": [true, false, 1, 1, 1, 0], "caught": [] },
+          "first": { "input": [true, false, 1, 1, 1, 0], "caught": [] },
+          "distinct": { "input": [true, false, 1, 1, 1, 0], "caught": [] },
+          "split": { "input": [true, false, 1, 1, 1, 0], "caught": [] }
+        }
+      },
+      {
+        "study": "repair",
+        "id": "pages",
+        "ids": [0, 1, 24, 25],
+        "bad": [1],
+        "partitions": 2,
+        "bound": 3,
+        "probeFallback": false,
+        "checks": {
+          "boundary": { "input": [0, 4], "caught": [1] },
+          "probes": { "input": [8, 1], "caught": [] },
+          "first": { "input": [0, 1], "caught": [1] },
+          "distinct": { "input": [0, 1], "caught": [1] },
+          "split": { "input": [0, 1], "caught": [1] }
+        }
+      },
+      {
+        "study": "repair",
+        "id": "wrap",
+        "ids": [2, 27],
+        "bad": [27],
+        "partitions": 2,
+        "bound": 1,
+        "probeFallback": false,
+        "checks": {
+          "boundary": { "input": [3, -1, 4], "caught": [] },
+          "probes": { "input": [0, -1, 1], "caught": [] },
+          "first": { "input": [0, -25, 3], "caught": [27] },
+          "distinct": { "input": [0, -25, 3], "caught": [27] },
+          "split": { "input": [0, -25, 3], "caught": [27] }
+        }
+      },
+      {
+        "study": "repair",
+        "id": "overlap",
+        "ids": [4, 5, 28, 29],
+        "bad": [5],
+        "partitions": 2,
+        "bound": 3,
+        "probeFallback": false,
+        "checks": {
+          "boundary": { "input": [0, 3, 3, 5], "caught": [] },
+          "probes": { "input": [0, 3, 3, 5], "caught": [] },
+          "first": { "input": [0, 2, 1, 1], "caught": [5] },
+          "distinct": { "input": [0, 2, 1, 1], "caught": [5] },
+          "split": { "input": [0, 2, 1, 1], "caught": [5] }
+        }
+      },
+      {
+        "study": "repair",
+        "id": "quiet",
+        "ids": [6, 7, 30, 31],
+        "bad": [6, 7],
+        "partitions": 3,
+        "bound": 2,
+        "probeFallback": false,
+        "checks": {
+          "boundary": { "input": [0, 22, 6], "caught": [] },
+          "probes": { "input": [0, 22, 6], "caught": [] },
+          "first": { "input": [0, 0, 0], "caught": [6, 7] },
+          "distinct": { "input": [0, 0, 0], "caught": [6, 7] },
+          "split": { "input": [0, 0, 0], "caught": [6, 7] }
+        }
+      },
+      {
+        "study": "repair",
+        "id": "shipping",
+        "ids": [8, 9, 32, 33],
+        "bad": [8, 9],
+        "partitions": 3,
+        "bound": 3,
+        "probeFallback": false,
+        "checks": {
+          "boundary": { "input": [0], "caught": [9] },
+          "probes": { "input": [0], "caught": [9] },
+          "first": { "input": [0], "caught": [9] },
+          "distinct": { "input": [0], "caught": [9] },
+          "split": { "input": [0], "caught": [9] }
+        }
+      },
+      {
+        "study": "repair",
+        "id": "year",
+        "ids": [10, 35],
+        "bad": [],
+        "partitions": 1,
+        "bound": 2,
+        "probeFallback": false,
+        "checks": {
+          "boundary": { "input": [1600], "caught": [] },
+          "probes": { "input": [1600], "caught": [] },
+          "first": { "input": [1600], "caught": [] },
+          "distinct": { "input": [1600], "caught": [] },
+          "split": { "input": [1600], "caught": [] }
+        }
+      },
+      {
+        "study": "repair",
+        "id": "tiles",
+        "ids": [12, 36, 37],
+        "bad": [12],
+        "partitions": 2,
+        "bound": 2,
+        "probeFallback": false,
+        "checks": {
+          "boundary": { "input": [0, 5, 4], "caught": [] },
+          "probes": { "input": [3, 5, 1], "caught": [] },
+          "first": { "input": [1, 2, 2], "caught": [12] },
+          "distinct": { "input": [1, 2, 2], "caught": [12] },
+          "split": { "input": [1, 2, 2], "caught": [12] }
+        }
+      },
+      {
+        "study": "repair",
+        "id": "quota",
+        "ids": [18, 19, 42, 43],
+        "bad": [],
+        "partitions": 1,
+        "bound": 4,
+        "probeFallback": false,
+        "checks": {
+          "boundary": { "input": [0, 3, 2], "caught": [] },
+          "probes": { "input": [0, 3, 2], "caught": [] },
+          "first": { "input": [0, 3, 2], "caught": [] },
+          "distinct": { "input": [0, 3, 2], "caught": [] },
+          "split": { "input": [0, 3, 2], "caught": [] }
+        }
+      },
+      {
+        "study": "repair",
+        "id": "median",
+        "ids": [20, 21, 44, 45],
+        "bad": [],
+        "partitions": 1,
+        "bound": 4,
+        "probeFallback": false,
+        "checks": {
+          "boundary": { "input": [-3, 1, 2], "caught": [] },
+          "probes": { "input": [9, 1, 0], "caught": [] },
+          "first": { "input": [-3, 1, 2], "caught": [] },
+          "distinct": { "input": [-3, 1, 2], "caught": [] },
+          "split": { "input": [-3, 1, 2], "caught": [] }
+        }
+      },
+      {
+        "study": "repair",
+        "id": "multiples",
+        "ids": [22, 23, 46, 47],
+        "bad": [],
+        "partitions": 1,
+        "bound": 4,
+        "probeFallback": false,
+        "checks": {
+          "boundary": { "input": [-8, 5, 3], "caught": [] },
+          "probes": { "input": [1, 5, 1], "caught": [] },
+          "first": { "input": [-8, 5, 3], "caught": [] },
+          "distinct": { "input": [-8, 5, 3], "caught": [] },
+          "split": { "input": [-8, 5, 3], "caught": [] }
+        }
+      }
+    ]
+  },
+  "digest": "e6db5810c1398c0dd686cb9abf576841f3a2bbf2fb2ab42b077620fc26a0f425"
 }

@@ -13,7 +13,32 @@ The server advertises two tools over stdio.
 
 The server still accepts `code-reasoning` as an alias for `map-think-do` from older clients. Only the two advertised names appear in `tools/list`.
 
-[Installation](#installation) · [Historical bugs](#historical-bug-benchmark) · [Multi-file debugging](#multi-file-debugging-benchmark) · [Bug repair](#bug-repair-benchmark) · [Repeat detection](#benchmark-for-spotting-repeated-work)
+[Installation](#installation) · [Choosing one test](#which-test-is-worth-running-first) · [Historical bugs](#historical-bug-benchmark) · [Multi-file debugging](#multi-file-debugging-benchmark) · [Bug repair](#bug-repair-benchmark) · [Repeat detection](#benchmark-for-spotting-repeated-work)
+
+## Which test is worth running first?
+
+**If several patches pass the examples, check an input where they disagree.** With one trusted answer per task, this caught 18 of 27 bad patches. A local script that took the first disagreement picked exactly the same inputs as the server on all 24 tasks. If you already have that script, this study gives you no reason to replace it.
+
+| How the client chose one extra input                                          | Bad patches caught |
+| ----------------------------------------------------------------------------- | -----------------: |
+| First legal local boundary check                                              |               8/27 |
+| First legal MCP probe from passing examples                                   |               4/27 |
+| First disagreement, locally                                                   |              18/27 |
+| Most distinct predictions, locally                                            |              18/27 |
+| [Smallest worst-case group, via MCP](#choosing-between-competing-predictions) |              18/27 |
+
+For example, nine patches for unit rollover passed the visible tests. Checking what happens at the **highest** unit index exposed four wrong patches at once. Both boundary methods missed all four. On 13 tasks every patch agreed across the whole input pool. Those tasks still contained five bad patches. Agreement alone cannot establish correctness.
+
+<details>
+<summary>What the comparison measures and how to replay it</summary>
+
+We reused archived replies from the external, comparison, history and repair studies. We kept every task with at least two distinct expressions passing the visible examples, ignoring spaces. Of 82 expressions, 55 passed every check. This is a retrospective test of detection. We generated no new patches and measured no change in model accuracy.
+
+Each method got one trusted result per task to check all its patches. The first two methods used visible examples and legal input ranges. The last three also evaluated each candidate on **every** unseen input without looking up expected results. That extra work makes sense when predictions are cheap and a trusted answer is expensive. The MCP client sent only one representative per distinct grouping. Ties followed fixture order. When all predictions agreed or no probe applied, the client used the local boundary check, falling back to the first unseen input if needed.
+
+The [frozen criterion](https://github.com/geeknik/map-think-do/commit/2520643b26c04daff78b766f03a3f975292fe737) required the server to beat both local disagreement rules. It failed. The [runner](./test/probes/split.js) independently checks the worst-case bound over the uncompressed pool, then scores the chosen inputs against the reference functions. The [results](./test/probes/split-results.json) include each input and zero-based source reply indexes. After `npm ci`, run `node test/probes/split.js --smoke` for the MCP contract and `node test/probes/split.js --verify` to replay the pinned study offline.
+
+</details>
 
 ## Historical bug benchmark
 
@@ -453,7 +478,7 @@ Treat `action_ranking.fallback` and `action_ranking.do_not_do_yet` as optional. 
 
 **Client migration.** `cognitive_state` now contains only `thought_count`. Remove dependencies on `cognitive_insights`, intervention prose, confidence updates, priority and impact scores, bias severity, tool scores and the former top-level fields `metacognitive_awareness`, `creative_pressure`, `breakthrough_likelihood`, `cognitive_flexibility` and `insight_potential`. The feedback tool still accepts and returns the score you supply.
 
-The default server no longer runs the Phase 5 simulation, randomized metacognitive prompts or the automatic math and creative plugin, which could substitute placeholder inputs. Legacy internal state still uses numeric defaults. These do not measure correctness. The benchmark results above describe earlier versions.
+The default server no longer runs the Phase 5 simulation, randomized metacognitive prompts or the automatic math and creative plugin, which could substitute placeholder inputs. Legacy internal state still uses numeric defaults. These do not measure correctness. The model trials above describe earlier versions.
 
 ### Debugging with a passing example
 
@@ -488,6 +513,26 @@ For automation, `action_ranking.primary.test_probes` can contain up to 32 propos
 ```
 
 Apply each proposal independently. Numeric operations are `zero`, `negate`, `increment` and `decrement` (by one), plus `minimum` and `maximum` for the legal bounds with all other arguments fixed. Use `toggle` for booleans. Skip unknown operations, unavailable bounds, invalid inputs and duplicates. In the pagination example, a page size of zero is invalid even though zero items is valid. If a check fails, send the mismatch with the passing examples and ask for a correction.
+
+### Choosing between competing predictions
+
+Use this when you have several explanations or implementations and can afford one independent check. For example, four candidates predict three identical outcomes and one different outcome for the first test. For the second test they split two against two. Send the following arguments to `map-think-do`.
+
+```json
+{
+  "thought": "Which test best separates the four proposed fixes?",
+  "thought_number": 1,
+  "total_thoughts": 2,
+  "next_thought_needed": true,
+  "prediction_groups": ["AAAB", "ABAB"]
+}
+```
+
+Each string represents one test. Keep the same candidate order throughout. Within a row, use the same letter exactly when two candidates predict the same outcome. Letters can change meaning between rows. Use 1–256 rows and 2–16 candidates, with uppercase letters A–P. Keep actual inputs and predictions on the client. The server reduces the labels to a selection and counts before recording the step. The thought itself is still saved.
+
+Look for `prediction_split` in `action_ranking.primary.signals`. Here `primary.prediction_check` is `{ "row": 2, "candidates": 4, "max_remaining": 2 }`. Check the second row against the specification or a trusted observation. At most two candidates can match, and all four could be wrong. The server minimizes this upper bound and takes the first tie, so put cheaper checks first.
+
+Use only deterministic predictions with mutually exclusive outcomes. If all candidates agree on every row, the server abstains. A reported failing assertion takes priority. Submit linked evidence in a separate step.
 
 ## Running and storage
 
