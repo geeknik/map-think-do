@@ -13,6 +13,7 @@ import Database from 'better-sqlite3';
 import path from 'path';
 import fs from 'fs';
 import crypto from 'crypto';
+import { selectPriorOutcomes, type OutcomeCandidate, type PriorOutcome } from './outcome-recall.js';
 import {
   MemoryStore,
   StoredThought,
@@ -31,6 +32,7 @@ export interface OutcomeRecord {
   actual_outcome: 'success' | 'failure' | 'partial' | 'unknown';
   outcome_score: number; // 0-1
   feedback?: string;
+  reusable_decision?: string;
   recorded_at: Date;
   domain?: string;
   context_hash?: string;
@@ -128,7 +130,8 @@ export class SQLiteStore extends MemoryStore {
       !this.tableExists('thoughts_fts');
 
     this.createTables();
-    this.migrateLegacySchema();
+    // Serialize the column check and ALTER when two clients upgrade together.
+    this.db.transaction(() => this.migrateLegacySchema()).immediate();
     this.createIndexes();
     this.ensureFullTextSearchArtifacts(needsFtsRebuild);
     this.db.pragma(`user_version = ${SQLiteStore.CURRENT_SCHEMA_VERSION}`);
@@ -205,6 +208,7 @@ export class SQLiteStore extends MemoryStore {
         actual_outcome TEXT NOT NULL,
         outcome_score REAL NOT NULL,
         feedback TEXT,
+        reusable_decision TEXT,
         recorded_at TEXT NOT NULL,
         domain TEXT,
         context_hash TEXT,
@@ -249,6 +253,7 @@ export class SQLiteStore extends MemoryStore {
   private migrateLegacySchema(): void {
     this.ensureColumns('thoughts', SQLiteStore.LEGACY_THOUGHT_COLUMN_MIGRATIONS);
     this.ensureColumns('sessions', SQLiteStore.LEGACY_SESSION_COLUMN_MIGRATIONS);
+    this.ensureColumns('outcomes', { reusable_decision: 'TEXT' });
   }
 
   private ensureColumns(tableName: string, columnDefinitions: Record<string, string>): void {
@@ -325,8 +330,9 @@ export class SQLiteStore extends MemoryStore {
   // ============================================================================
 
   async storeThought(thought: StoredThought): Promise<void> {
-    // Commit the thought and the session count together.
-    this.db.transaction(() => this.writeThought(thought))();
+    // Reserve the write before preparing statements that touch the FTS
+    // triggers. Concurrent clients can otherwise race to upgrade a read lock.
+    this.db.transaction(() => this.writeThought(thought)).immediate();
   }
 
   private writeThought(thought: StoredThought): void {
@@ -698,20 +704,50 @@ export class SQLiteStore extends MemoryStore {
   // Outcome Tracking - REAL Implementation
   // ============================================================================
 
+  recallOutcomes(thought: string, currentSession: string): PriorOutcome[] {
+    // Limit before joining. Never fetch feedback comments, generated plugin
+    // output or entire sessions. A correction supersedes an earlier report.
+    const rows = () =>
+      this.db
+        .prepare<[string], OutcomeCandidate>(
+          `
+      WITH recent AS (
+        SELECT rowid AS seq, session_id, thought_id, actual_outcome, reusable_decision
+        FROM outcomes ORDER BY rowid DESC LIMIT 128
+      )
+      SELECT r.session_id, r.actual_outcome,
+        CASE WHEN length(r.reusable_decision) <= 240 THEN r.reusable_decision END AS reusable_decision,
+        CASE WHEN length(t.thought) <= 2048 THEN t.thought END AS thought,
+        CASE WHEN r.reusable_decision IS NOT NULL AND t.thought_number > 1 THEN (
+          SELECT CASE WHEN first.thought_number = 1 AND length(first.thought) <= 2048
+                      THEN first.thought END
+          FROM thoughts AS first WHERE first.session_id = t.session_id
+          ORDER BY first.rowid LIMIT 1
+        ) END AS opening
+      FROM recent AS r
+      LEFT JOIN thoughts AS t ON t.id = r.thought_id AND t.session_id = r.session_id
+      WHERE r.session_id <> ?
+      ORDER BY r.seq DESC
+    `
+        )
+        .iterate(currentSession);
+    return selectPriorOutcomes(thought, rows);
+  }
+
   /**
    * Record an outcome for a thought/prediction
    */
   recordOutcome(outcome: OutcomeRecord): void {
     // A failed update must not leave an outcome or calibration sample behind.
-    this.db.transaction(() => this.writeOutcome(outcome))();
+    this.db.transaction(() => this.writeOutcome(outcome)).immediate();
   }
 
   private writeOutcome(outcome: OutcomeRecord): void {
     const stmt = this.db.prepare(`
       INSERT INTO outcomes (
         id, thought_id, session_id, prediction, predicted_confidence,
-        actual_outcome, outcome_score, feedback, recorded_at, domain, context_hash
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        actual_outcome, outcome_score, feedback, recorded_at, domain, context_hash, reusable_decision
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
 
     stmt.run(
@@ -725,7 +761,8 @@ export class SQLiteStore extends MemoryStore {
       outcome.feedback ?? null,
       outcome.recorded_at.toISOString(),
       outcome.domain ?? null,
-      outcome.context_hash ?? null
+      outcome.context_hash ?? null,
+      outcome.reusable_decision ?? null
     );
 
     // Update thought success status

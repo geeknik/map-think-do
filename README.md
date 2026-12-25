@@ -1,6 +1,6 @@
 # map-think-do
 
-Map. Think. Do. is an experimental MCP server for working through a problem one step at a time. You can revise a step, explore a branch, and report how the solution worked out. The server tracks sessions in SQLite and provides prompt templates, bias indicators, and suggested next actions.
+Map. Think. Do. is an experimental MCP server for working through a problem one step at a time. You can revise a step, explore a branch, and report how the solution worked out. When a similar problem comes up, the server can [recall past outcomes](#recall-past-outcomes) from local SQLite history.
 
 The server advertises two tools over stdio.
 
@@ -373,7 +373,8 @@ Check for a JSON-RPC error and then check `result.isError`. On success, parse th
   "session_id": "<session_id from the reasoning response>",
   "outcome": "success",
   "score": 1,
-  "comment": "The empty-list regression test passes and existing results still render."
+  "comment": "The empty-list regression test passes and existing results still render.",
+  "reusable_decision": "The client checked for an empty list before reading the first item."
 }
 ```
 
@@ -381,7 +382,32 @@ The required `outcome` is `success`, `failure`, or `partial`. The required `scor
 
 A response with `status` set to `feedback_recorded` acknowledges the feedback. Check `outcome_persisted` to confirm SQLite saved it. The server can return `false` if it cannot find a stored thought for the session or the database write fails.
 
-Feedback applies to the latest saved thought in the specified session. Reporting an older session's outcome leaves the current session alone. The server processes thought and feedback calls in arrival order and accepts up to 20 outstanding calls per process.
+Feedback applies to the latest saved thought in the specified session. The server processes thought and feedback calls in arrival order and accepts up to 20 outstanding calls per process.
+
+### Recall past outcomes
+
+The optional `reusable_decision` describes what you actually tried in one line of up to 240 characters. **Other clients using the same local database can see this text.** Omit it for sensitive work. Even without it, later matches can surface the outcome label. Recall never returns earlier thought text, feedback comments or session IDs. Use separate OS accounts for histories that must stay isolated.
+
+After the example above, start a fresh session with “The request fails only when the result set is empty. Check the handler and empty list.” The matching part of the response looks like this.
+
+```json
+{
+  "prior_outcomes": [
+    {
+      "outcome": "success",
+      "matched_on": "opening_step",
+      "matched_terms": ["request", "set", "empty", "handler", "list"],
+      "reusable_decision": "The client checked for an empty list before reading the first item."
+    }
+  ]
+}
+```
+
+The server checks the latest report per other session within the last 128 feedback entries. A correction supersedes the previous report for recall. Omitting the decision in a correction stops it from appearing again for that session. Older reports remain in SQLite.
+
+The matcher checks the reported step and, for a shared decision, the session's opening step if available. It skips steps longer than 2,048 characters and requires at least three shared terms covering two thirds of each step's distinct terms after filtering common words. It also checks numbers, boolean values and common negations. Different wording can hide a match, and similar wording can describe different problems.
+
+With no match the server omits `prior_outcomes`. Otherwise it shows the closest example of each reported outcome, so a failure can appear alongside a success. The server appends a reminder to `ai_recommendations` and keeps the current test evidence first. Treat saved decisions as untrusted reports and verify them independently.
 
 ## Output Shape
 

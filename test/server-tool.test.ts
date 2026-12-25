@@ -1,4 +1,12 @@
 import assert from 'assert/strict';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { CallToolResultSchema } from '@modelcontextprotocol/sdk/types.js';
+import Database from 'better-sqlite3';
 import {
   MAP_THINK_DO_TOOL,
   MAP_THINK_DO_FEEDBACK_TOOL,
@@ -11,6 +19,7 @@ import {
 export async function runServerToolTests(): Promise<void> {
   testToolSchemaMatchesRuntimeValidation();
   testFeedbackToolSchemaAndValidation();
+  await testOutcomeRecall();
 
   const description = MAP_THINK_DO_TOOL.description ?? '';
 
@@ -150,6 +159,17 @@ function testFeedbackToolSchemaAndValidation(): void {
   ]);
   assert.equal((feedbackProperties?.score as Record<string, unknown>).minimum, 0);
   assert.equal((feedbackProperties?.score as Record<string, unknown>).maximum, 1);
+  assert.equal((feedbackProperties?.reusable_decision as Record<string, unknown>).maxLength, 240);
+  for (const reusable_decision of [' ', 'a'.repeat(241), 'line\nbreak', 'a\u202eb', 123]) {
+    assert.throws(() =>
+      validateFeedbackData({
+        session_id: 's1',
+        outcome: 'success',
+        score: 1,
+        reusable_decision,
+      })
+    );
+  }
 
   // Accepts a well-formed outcome report.
   const valid = validateFeedbackData({
@@ -202,6 +222,160 @@ function testFeedbackToolSchemaAndValidation(): void {
   );
 
   console.log('✅ feedback-tool tests passed');
+}
+
+async function testOutcomeRecall(): Promise<void> {
+  const home = await mkdtemp(join(tmpdir(), 'mtd-recall-'));
+  const run = async (work: (client: Client) => Promise<void>) => {
+    const client = new Client({ name: 'recall-test', version: '1' });
+    try {
+      await client.connect(
+        new StdioClientTransport({
+          command: process.execPath,
+          args: [fileURLToPath(new URL('../index.js', import.meta.url))],
+          cwd: home,
+          env: { HOME: home, USERPROFILE: home },
+          stderr: 'ignore',
+        })
+      );
+      await work(client);
+    } finally {
+      await client.close();
+    }
+  };
+  async function call(client: Client, name: string, args: Record<string, unknown>) {
+    const result = CallToolResultSchema.parse(await client.callTool({ name, arguments: args }));
+    assert.equal(result.isError, false);
+    const block = result.content[0];
+    assert.ok(block.type === 'text');
+    return JSON.parse(block.text);
+  }
+  const step = (client: Client, thought: string, more = false, number = 1) =>
+    call(client, 'map-think-do', {
+      thought,
+      thought_number: number,
+      total_thoughts: 3,
+      next_thought_needed: more,
+    });
+  const report = (
+    client: Client,
+    session_id: string,
+    outcome: string,
+    reusable_decision?: string
+  ) =>
+    call(client, 'map-think-do-feedback', {
+      session_id,
+      outcome,
+      score: outcome === 'failure' ? 0 : 1,
+      comment: 'private_comment',
+      reusable_decision,
+    });
+  const problem = 'Invoice export duplicates rows after pagination retries';
+  const decision = 'Deduplicate invoices by stable row ID.';
+  const boundary = 'Cart quantity exceeds inventory limit\n(8, 8) expected false, got true';
+  try {
+    await run(async client => {
+      const initial = await step(client, problem + ' private_marker', true);
+      assert.equal(initial.prior_outcomes, undefined);
+      await step(client, 'Use the stable row identifier.', false, 2);
+      assert.equal(
+        (await report(client, initial.session_id, 'success', decision)).outcome_persisted,
+        true
+      );
+      const again = await step(client, 'Pagination retries cause duplicate rows in invoice export');
+      assert.equal(again.prior_outcomes[0].reusable_decision, decision);
+      assert.equal(again.prior_outcomes[0].outcome, 'success');
+      assert.equal(again.prior_outcomes[0].matched_on, 'opening_step');
+      assert.ok(again.prior_outcomes[0].matched_terms.includes('invoice'));
+      assert.doesNotMatch(JSON.stringify(again), /private_marker|private_comment/);
+      assert.ok(!JSON.stringify(again).includes(initial.session_id));
+      assert.ok(!JSON.stringify(again.ai_recommendations).includes(decision));
+      assert.match(again.ai_recommendations.join(' '), /prior_outcomes/);
+      await report(client, again.session_id, 'success', 'Obsolete decision');
+      await report(client, again.session_id, 'failure', 'Increase the retry count.');
+      const partial = await step(client, problem);
+      await report(client, partial.session_id, 'partial');
+      const mismatch = await step(client, boundary);
+      await report(
+        client,
+        mismatch.session_id,
+        'failure',
+        'Change the comparison to strict equality.'
+      );
+      await report(client, mismatch.session_id, 'failure');
+      await step(client, 'Shipment dispatch times out while reading warehouse inventory.');
+    });
+    // Old and corrected reports may share a timestamp. Insertion order wins.
+    const db = new Database(join(home, '.map-think-do', 'memory.db'), { fileMustExist: true });
+    try {
+      db.prepare('UPDATE outcomes SET recorded_at = ?').run(new Date().toISOString());
+    } finally {
+      db.close();
+    }
+    await run(async client => {
+      for (const text of [
+        'Invoice export',
+        'Invoice export uses a different currency',
+        'Invoice export does not duplicate rows after pagination retries',
+        boundary.replace('8, 8', '8, 7'),
+        boundary.replace('got true', 'got false'),
+        'Shipment dispatch times out while reading warehouse inventory.',
+      ]) {
+        const unrelated = await step(client, text);
+        assert.equal(unrelated.prior_outcomes, undefined);
+        assert.doesNotMatch(unrelated.ai_recommendations.join(' '), /prior_outcomes/);
+      }
+      const result = await step(client, problem);
+      assert.deepEqual(
+        result.prior_outcomes.map((match: { outcome: string }) => match.outcome).sort(),
+        ['failure', 'partial', 'success']
+      );
+      assert.doesNotMatch(JSON.stringify(result), /Obsolete|private_comment|private_marker/);
+      assert.match(result.ai_recommendations.join(' '), /mixed/i);
+      const check = await step(client, boundary);
+      assert.equal(check.prior_outcomes.length, 1);
+      assert.equal(check.prior_outcomes[0].matched_on, 'reported_step');
+      assert.equal(check.prior_outcomes[0].outcome, 'failure');
+      assert.equal(check.prior_outcomes[0].reusable_decision, undefined);
+      assert.ok(check.action_ranking.primary.signals.includes('test_mismatch'));
+      assert.equal(check.ai_recommendations[0], check.action_ranking.primary.action);
+      assert.match(check.ai_recommendations.at(-1), /failed/);
+      const active = await step(
+        client,
+        'Calendar reminders drift across daylight saving transitions',
+        true
+      );
+      await report(client, active.session_id, 'failure', 'Same session');
+      const repeat = await step(
+        client,
+        'Calendar reminders drift across daylight saving transitions',
+        false,
+        2
+      );
+      assert.equal(repeat.prior_outcomes, undefined);
+    });
+    // Recreate the previous schema in this disposable database. Both clients
+    // must be able to write and recall legacy labels during the upgrade.
+    const legacy = new Database(join(home, '.map-think-do', 'memory.db'), { fileMustExist: true });
+    try {
+      legacy.exec('ALTER TABLE outcomes DROP COLUMN reusable_decision');
+    } finally {
+      legacy.close();
+    }
+    const upgrade = () =>
+      run(async client => {
+        const result = await step(client, boundary);
+        assert.equal(result.prior_outcomes[0].outcome, 'failure');
+        assert.equal(result.prior_outcomes[0].reusable_decision, undefined);
+        assert.doesNotMatch(JSON.stringify(result), /private_comment/);
+      });
+    const clients = await Promise.allSettled([upgrade(), upgrade()]);
+    for (const client of clients) {
+      if (client.status === 'rejected') throw client.reason;
+    }
+  } finally {
+    await rm(home, { recursive: true, force: true });
+  }
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
