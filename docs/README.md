@@ -12,6 +12,7 @@ Older clients can still call `code-reasoning` as an alias for `map-think-do`. It
 ## Guides
 
 - [Quick start and tool arguments](../README.md) includes a reasoning example and its follow-up.
+- [Privacy policy](../PRIVACY.md) explains what stays on disk, what other clients can see, and how to delete local data.
 - [Configuration](./configuration.md) covers client setup, CLI flags, local storage, and legacy prompt files.
 - [Examples](./examples.md) shows ways to structure reasoning tasks.
 - [Prompts](./prompts.md) describes prompt templates and saved arguments.

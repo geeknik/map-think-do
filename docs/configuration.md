@@ -24,7 +24,7 @@ If the client can find the globally installed `map-think-do` executable, set `co
 | `--help`, `-h` | Print usage and exit without starting the server.                           |
 | `--debug`      | Increase diagnostic detail while keeping request-content redaction enabled. |
 
-During an MCP session, the server reserves stdout for JSON-RPC and writes diagnostics to stderr. Treat diagnostics as sensitive, even with redaction. Closing stdin ends the server session.
+During an MCP session, the server reserves stdout for JSON-RPC and writes diagnostics to stderr. Even with redaction, diagnostics can include session IDs, paths, and prompt and argument names. Closing stdin ends the server session.
 
 The server keeps runtime flags [in memory](../src/utils/config-manager.ts). Prompts are enabled by default. There is no `--config-dir` flag. The default settings are defined in code.
 
@@ -40,7 +40,7 @@ The server keeps runtime flags [in memory](../src/utils/config-manager.ts). Prom
 
 ## Local files
 
-The server uses the home directory of the account running the process. Under `~/.map-think-do/` it uses these paths by default.
+The server uses the home directory of the account running the process. See the [privacy policy](../PRIVACY.md) for how clients share data and how to clear it. Under `~/.map-think-do/` the server uses these paths by default.
 
 | Path                 | Purpose                                                                    |
 | -------------------- | -------------------------------------------------------------------------- |

@@ -2,6 +2,8 @@
 
 Map. Think. Do. is an experimental MCP server for working through a problem one step at a time. You can revise a step, explore a branch, and report how the solution worked out. When a similar problem comes up, the server can [recall past outcomes](#recall-past-outcomes) from local SQLite history.
 
+**Privacy.** The server saves thoughts and feedback locally in an unencrypted database. It sends no telemetry to the maintainers. Read the [privacy policy](./PRIVACY.md) for what other clients can see and how to clear your history.
+
 The server advertises two tools over stdio.
 
 | Tool                    | When to call it                                                          |
@@ -493,9 +495,9 @@ Apply each proposal independently. Numeric operations are `zero`, `negate`, `inc
 node dist/index.js --debug
 ```
 
-The server waits for JSON-RPC messages on stdin. Diagnostics go to stderr. Debug mode keeps request-content redaction enabled. Use `--help` or `-h` to print usage and exit.
+The server waits for JSON-RPC messages on stdin. Diagnostics go to stderr and can include local paths and session IDs even with redaction enabled. Use `--help` or `-h` to print usage and exit.
 
-**Thoughts and feedback persist across restarts** in `~/.map-think-do/memory.db`. The server also saves prompt values locally. Keep secrets out of these inputs. Review [storage, retention, and legacy prompt migration](./docs/configuration.md) before using an existing `~/.code-reasoning` directory.
+**Thoughts and feedback persist across restarts** in `~/.map-think-do/memory.db`. The server also saves prompt values locally. Keep secrets out of these inputs. See [retention and deletion](./PRIVACY.md#retention-and-deletion) and [legacy prompt migration](./docs/configuration.md#legacy-prompts).
 
 ## Testing
 

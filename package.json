@@ -34,7 +34,8 @@
     "map-think-do": "dist/index.js"
   },
   "files": [
-    "dist"
+    "dist",
+    "PRIVACY.md"
   ],
   "main": "dist/index.js",
   "scripts": {

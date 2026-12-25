@@ -1,0 +1,35 @@
+# Map. Think. Do. privacy policy
+
+Last updated December 24, 2026
+
+**We don’t collect data from your use of the local MCP server.** The default server sends no usage analytics, crash reports, or conversation content to the maintainers. It runs locally and exchanges requests and responses with your MCP client over standard input and output.
+
+**The server saves data on the machine running it.** It does not encrypt its SQLite database or saved prompt values. Avoid including secrets or personal information in your inputs.
+
+## What the server saves
+
+The default location is `~/.map-think-do/` in the home directory of the account running the server.
+
+- **Reasoning history.** `memory.db` stores the text submitted as each thought, including any code, test results, or observations you include. It also stores session IDs, timestamps, step numbers, branch and revision details, generated output, recent context, and analysis metadata. The server uses this history to track steps and detect repeated work.
+- **Feedback.** The same database stores reported outcomes, scores, optional comments, and optional `reusable_decision` text. The server uses these records for local summaries and to recall similar cases.
+- **Prompt defaults.** `prompt_values.json` can save `working_directory` across prompts and `language` per prompt. Later clients can receive these values in prompt completions and rendered prompts. Older installations may also have prompt files under `~/.code-reasoning/`.
+
+## Who can see it
+
+Anyone who can read these files can read their contents. **Starting a new session does not isolate your data.** A client using the same database can receive a previous outcome, matching terms, and any shared decision in `prior_outcomes`. Recall excludes earlier thought text, feedback comments, and session IDs. Omit `reusable_decision` to keep the decision out of recall. Use separate operating system accounts for separate histories.
+
+Your MCP client receives the server’s replies and may log them or forward them to a model provider. Diagnostics go to standard error and can include local paths, session IDs, prompt and argument names, timing, and errors. Review logs before sharing them, even with redaction enabled.
+
+The default external server list is empty. The server automatically starts programs configured in `mcp-servers.json` and loads code from `plugins/`. These additions can access data or contact other services. Only install integrations you trust.
+
+## Retention and deletion
+
+Closing the client or uninstalling the package leaves local history in place. At startup and every 100 processed thoughts, the server keeps the newest 10,000 thoughts and removes eligible older ones. It also keeps older thoughts linked to outcomes, marked successful, or rated at least 0.7 for effectiveness. Sessions, feedback, and saved prompt defaults have no automatic expiration. Correcting feedback changes what recall uses but leaves earlier reports in the database.
+
+To clear local data, stop all server instances using that home directory first.
+
+1. To erase history and feedback, delete `memory.db` and any `memory.db-wal` and `memory.db-shm` files beside it. This affects every client sharing that database.
+2. To clear prompt defaults, delete `prompt_values.json`. Check the legacy directory too. You can keep your custom prompts, plugins, and server configuration.
+3. Check client logs, backups, synced folders, and model provider histories separately. Deleting local files does not remove those copies.
+
+We have no remote copy of your local history to retrieve or delete. If you choose to [report a problem on GitHub](https://github.com/geeknik/map-think-do/issues), we can see what you submit. Public issues are visible to everyone. Use [private vulnerability reporting](https://github.com/geeknik/map-think-do/security/advisories/new) for sensitive security reports. Please use synthetic examples and leave out database files and private logs.
