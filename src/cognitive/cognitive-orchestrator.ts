@@ -81,6 +81,25 @@ export interface RankedAction {
   rationale: string;
   signals: string[];
   test_probes?: TestProbe[];
+  prediction_check?: { row: number; candidates: number; max_remaining: number };
+}
+
+// Each letter groups candidates predicting the same outcome for just this row.
+// Minimize the worst case without assuming any candidate is correct. Keep the
+// first tie so the caller can put cheaper checks first.
+export function selectPredictionCheck(
+  rows: string[]
+): NonNullable<RankedAction['prediction_check']> | null {
+  let best = null;
+  for (const [index, row] of rows.entries()) {
+    const counts = new Map<string, number>();
+    for (const label of row) counts.set(label, (counts.get(label) ?? 0) + 1);
+    const largest = Math.max(...counts.values());
+    if (largest < row.length && (!best || largest < best.max_remaining)) {
+      best = { row: index + 1, candidates: row.length, max_remaining: largest };
+    }
+  }
+  return best;
 }
 
 export interface ActionRanking {
@@ -908,7 +927,17 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
     repeat: { step: number } | null,
     compareWith: number | undefined
   ): ActionRanking {
-    const test = this.rankTestResults(data.thought, data.next_thought_needed);
+    let test = this.rankTestResults(data.thought, data.next_thought_needed);
+    const split = data.prediction_groups;
+    if (split !== undefined && !test?.signals.includes('test_mismatch')) {
+      if (!split) return this.abstain('All candidates agree on every supplied check.');
+      test = {
+        action: `Verify row ${split.row} against an independent source. Keep only candidates that predict the observed result.`,
+        rationale: `With one exact outcome, at most ${split.max_remaining} of ${split.candidates} candidates can remain. Passing one check does not prove correctness.`,
+        signals: ['prediction_split'],
+        prediction_check: split,
+      };
+    }
     const observed =
       claims.find(entry => entry.contradicting_evidence.length) ??
       claims.find(entry => entry.supporting_evidence.length);

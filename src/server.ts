@@ -73,7 +73,11 @@ import {
   MAX_PREVIOUS_THOUGHTS_CONTEXT,
   CUSTOM_PROMPTS_DIR,
 } from './utils/config.js';
-import { CognitiveOrchestrator, InvalidEvidenceError } from './cognitive/cognitive-orchestrator.js';
+import {
+  CognitiveOrchestrator,
+  InvalidEvidenceError,
+  selectPredictionCheck,
+} from './cognitive/cognitive-orchestrator.js';
 import { createCognitiveOrchestrator } from './cognitive/cognitive-orchestrator-factory.js';
 import { Mutex } from './utils/mutex.js';
 import { StoredThought, ReasoningSession } from './memory/memory-store.js';
@@ -121,6 +125,16 @@ const ThoughtDataSchema = z
     branch_from_thought: z.number().int().positive().optional(),
     branch_id: z.string().trim().min(1).optional(),
     needs_more_thoughts: z.boolean().optional(),
+    // Reduce to a row number and counts before history, plugins or storage see the step.
+    prediction_groups: z
+      .array(z.string().regex(/^[A-P]{2,16}$/))
+      .min(1)
+      .max(256)
+      .refine(rows => rows.every(row => row.length === rows[0].length), {
+        message: 'Use the same number of candidates for every check.',
+      })
+      .transform(selectPredictionCheck)
+      .optional(),
     evidence: z
       .strictObject({
         hypothesis_id: z.uuid(),
@@ -129,6 +143,9 @@ const ThoughtDataSchema = z
       .optional(),
   })
   .strict()
+  .refine(d => d.prediction_groups === undefined || (d.next_thought_needed && !d.evidence), {
+    message: 'Compare predictions in an ongoing step separate from an evidence report.',
+  })
   .refine(
     d => !d.evidence || (!d.is_revision && !d.branch_from_thought && d.thought.length <= 500),
     {
@@ -211,6 +228,10 @@ to false to finish. The next ordinary step starts a new session.
 For debugging, end the thought with one test per line. Include a nearby passing case.
 (8, 8) expected false, got true
 (8, 7) expected true, got true
+
+To choose one test among competing predictions, set prediction_groups to one string per test,
+e.g. ["AAAB","ABAB"]. Use the same candidate order and equal letters for equal outcomes within
+each row. Supply only deterministic predictions. Read primary.prediction_check.row (one-based).
 
 Check action_ranking.status. For "recommended", read primary.action, rationale and any test_probes.
 For "abstained", the step was saved but the server has no supported check to suggest.

@@ -1,0 +1,66 @@
+{
+  "manifest": {
+    "schema": 1,
+    "run": "split-v1",
+    "source_commit": "pending",
+    "hypothesis": "H10",
+    "criterion": "In the archived tasks with two or more distinct visible passes, split must detect more flawed patches than both first and distinct. A tie fails.",
+    "arms": ["boundary", "probes", "first", "distinct", "split"],
+    "checks": 1,
+    "selection": "First legal boundary as fallback, then first unseen input if necessary. Use original fixture order. Keep first occurrence of each expression ignoring spaces.",
+    "grading": "Exact equality with the reference across all unseen inputs. Count each wrong expression once per task.",
+    "node": "v26.14.0",
+    "typescript": "5.8.3",
+    "seed": null,
+    "workers": 1,
+    "limits": {
+      "wallSeconds": 90,
+      "cpuSecondsPerProcess": 45,
+      "oldSpaceMiBPerProcess": 512,
+      "outputKiB": 4096
+    },
+    "output": "test-results/split-v1",
+    "counts": {
+      "external": {
+        "rejected": 15,
+        "duplicate": 6,
+        "empty": 2,
+        "single": 1,
+        "tasks": 5,
+        "candidates": 10,
+        "inputs": 2340
+      },
+      "comparison": {
+        "rejected": 20,
+        "duplicate": 8,
+        "empty": 1,
+        "single": 0,
+        "tasks": 5,
+        "candidates": 26,
+        "inputs": 6093
+      },
+      "history": {
+        "rejected": 13,
+        "duplicate": 6,
+        "empty": 2,
+        "single": 2,
+        "tasks": 4,
+        "candidates": 11,
+        "inputs": 902
+      },
+      "repair": {
+        "rejected": 9,
+        "duplicate": 3,
+        "empty": 1,
+        "single": 1,
+        "tasks": 10,
+        "candidates": 35,
+        "inputs": 7780
+      }
+    },
+    "source": {
+      "entry": "229c5cbb99f2f1042dfaef3006281239b816ff03241c97abe32bce2b0c134ca5",
+      "tree": "68db502e011228222feaed33771120b1d4c8aef612f07cdefc14dde9cd23ed68"
+    }
+  }
+}
