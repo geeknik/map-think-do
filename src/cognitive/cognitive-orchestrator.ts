@@ -259,7 +259,7 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
         method: 'processThought',
         input: { thoughtData, sessionContext },
       },
-      async (error, context) => {
+      async () => {
         // Fallback: return minimal safe response
         console.error('🚨 Cognitive processing failed, returning fallback response');
         return {
@@ -301,7 +301,7 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
         : await this.pluginBoundary.execute(
             () => this.orchestrateInterventions(context),
             { component: 'CognitiveOrchestrator', method: 'orchestrateInterventions' },
-            async error => {
+            async () => {
               console.error('🔌 Plugin orchestration failed, using fallback');
               return []; // Return empty interventions as fallback
             }
@@ -311,7 +311,7 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
       const insights = await this.generalBoundary.execute(
         () => this.detectInsights(context, interventions),
         { component: 'CognitiveOrchestrator', method: 'detectInsights' },
-        async error => {
+        async () => {
           console.error('🔍 Insight detection failed, using fallback');
           return []; // Return empty insights as fallback
         }
@@ -332,7 +332,7 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
             actionRanking
           ),
         { component: 'CognitiveOrchestrator', method: 'generateRecommendations' },
-        async error => {
+        async () => {
           console.error('💡 Recommendation generation failed, using fallback');
           return [
             'Cognitive processing completed with reduced functionality due to internal errors',
@@ -367,7 +367,7 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
       await this.generalBoundary.execute(
         () => this.learnAndAdapt(context, interventions, insights),
         { component: 'CognitiveOrchestrator', method: 'learnAndAdapt' },
-        async error => {
+        async () => {
           console.error('🧠 Learning adaptation failed, continuing without learning updates');
           // Continue without learning updates
         }
@@ -440,9 +440,6 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
 
       // Learn from feedback
       await this.learnFromFeedback(interventions, outcome, impact_score, context);
-
-      // Check for adaptation triggers
-      this.checkAdaptationTriggers(outcome, impact_score);
     } catch (error) {
       handleError('CognitiveOrchestrator', 'provideFeedback', error, ErrorSeverity.WARNING, {
         outcome,
@@ -2011,10 +2008,6 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
     this.learningManager.learnFromFeedback(interventions, outcome, impact_score, context);
   }
 
-  private checkAdaptationTriggers(outcome: string, impact_score: number): void {
-    // handled by LearningManager in this refactor
-  }
-
   private shouldAdapt(): boolean {
     return this.learningManager.shouldAdapt() && this.config.self_optimization_enabled;
   }
@@ -2029,10 +2022,7 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
   }
 
   private calculateCognitiveLoad(interventions: PluginIntervention[]): number {
-    return interventions.reduce((total, intervention) => {
-      // Estimate cognitive load based on intervention type and complexity
-      return total + 0.1; // Placeholder
-    }, 0);
+    return interventions.reduce(total => total + 0.1, 0);
   }
 
   private generateTags(
