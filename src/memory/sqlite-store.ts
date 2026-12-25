@@ -13,6 +13,7 @@ import Database from 'better-sqlite3';
 import path from 'path';
 import fs from 'fs';
 import crypto from 'crypto';
+import { z } from 'zod';
 import { selectPriorOutcomes, type OutcomeCandidate, type PriorOutcome } from './outcome-recall.js';
 import {
   MemoryStore,
@@ -22,6 +23,35 @@ import {
   MemoryStats,
   MemoryConfig,
 } from './memory-store.js';
+
+export const RegressionKey = z
+  .string()
+  .min(1)
+  .max(96)
+  .regex(/^[A-Za-z0-9][A-Za-z0-9._-]*$/);
+const Scalar = z.union([
+  z.boolean(),
+  z
+    .number()
+    .min(Number.MIN_SAFE_INTEGER)
+    .max(Number.MAX_SAFE_INTEGER)
+    .refine(n => !Object.is(n, -0)),
+]);
+export const Counterexample = z
+  .strictObject({
+    key: RegressionKey,
+    inputs: z.array(Scalar).min(1).max(8),
+    expected: Scalar,
+    actual: Scalar,
+  })
+  .refine(c => c.expected !== c.actual, { message: 'Expected and actual results must differ.' });
+
+type RegressionCase = Omit<z.infer<typeof Counterexample>, 'key'>;
+export interface RegressionChecks {
+  status: 'matched' | 'no_match' | 'conflict' | 'unavailable';
+  cases: RegressionCase[];
+  truncated?: boolean;
+}
 
 export interface OutcomeRecord {
   id: string;
@@ -33,6 +63,7 @@ export interface OutcomeRecord {
   outcome_score: number; // 0-1
   feedback?: string;
   reusable_decision?: string;
+  counterexample?: z.infer<typeof Counterexample>;
   recorded_at: Date;
   domain?: string;
   context_hash?: string;
@@ -209,6 +240,7 @@ export class SQLiteStore extends MemoryStore {
         outcome_score REAL NOT NULL,
         feedback TEXT,
         reusable_decision TEXT,
+        counterexample TEXT,
         recorded_at TEXT NOT NULL,
         domain TEXT,
         context_hash TEXT,
@@ -253,7 +285,7 @@ export class SQLiteStore extends MemoryStore {
   private migrateLegacySchema(): void {
     this.ensureColumns('thoughts', SQLiteStore.LEGACY_THOUGHT_COLUMN_MIGRATIONS);
     this.ensureColumns('sessions', SQLiteStore.LEGACY_SESSION_COLUMN_MIGRATIONS);
-    this.ensureColumns('outcomes', { reusable_decision: 'TEXT' });
+    this.ensureColumns('outcomes', { reusable_decision: 'TEXT', counterexample: 'TEXT' });
   }
 
   private ensureColumns(tableName: string, columnDefinitions: Record<string, string>): void {
@@ -738,6 +770,47 @@ export class SQLiteStore extends MemoryStore {
     return selectPriorOutcomes(thought, rows, candidates);
   }
 
+  recallRegressionChecks(key: string, currentSession: string): RegressionChecks {
+    // Resolve corrections before filtering by key or outcome. Bound the payload
+    // before parsing, including when another client wrote the database.
+    const rows = this.db
+      .prepare<[string], { counterexample: string }>(
+        `
+      WITH recent AS (
+        SELECT rowid AS seq, session_id FROM outcomes ORDER BY rowid DESC LIMIT 128
+      )
+      SELECT counterexample FROM outcomes
+      WHERE rowid IN (SELECT MAX(seq) FROM recent GROUP BY session_id)
+        AND session_id <> ? AND actual_outcome IN ('failure', 'partial')
+        AND typeof(counterexample) = 'text' AND length(CAST(counterexample AS BLOB)) <= 512
+      ORDER BY rowid DESC
+    `
+      )
+      .all(currentSession);
+
+    const cases = new Map<string, RegressionCase>();
+    for (const row of rows) {
+      let raw: unknown;
+      try {
+        raw = JSON.parse(row.counterexample);
+      } catch {
+        continue;
+      }
+      const parsed = Counterexample.safeParse(raw);
+      if (!parsed.success || parsed.data.key !== key) continue;
+      const { inputs, expected, actual } = parsed.data;
+      const id = JSON.stringify(inputs);
+      const previous = cases.get(id);
+      if (previous && previous.expected !== expected) return { status: 'conflict', cases: [] };
+      if (!previous) cases.set(id, { inputs, expected, actual });
+    }
+    return {
+      status: cases.size ? 'matched' : 'no_match',
+      cases: [...cases.values()].slice(0, 8),
+      ...(cases.size > 8 && { truncated: true }),
+    };
+  }
+
   /**
    * Record an outcome for a thought/prediction
    */
@@ -747,11 +820,19 @@ export class SQLiteStore extends MemoryStore {
   }
 
   private writeOutcome(outcome: OutcomeRecord): void {
+    let counterexample: string | null = null;
+    if (outcome.counterexample !== undefined) {
+      if (outcome.actual_outcome !== 'failure' && outcome.actual_outcome !== 'partial') {
+        throw new Error('Only failed or partial outcomes can include a counterexample.');
+      }
+      counterexample = JSON.stringify(Counterexample.parse(outcome.counterexample));
+    }
     const stmt = this.db.prepare(`
       INSERT INTO outcomes (
         id, thought_id, session_id, prediction, predicted_confidence,
-        actual_outcome, outcome_score, feedback, recorded_at, domain, context_hash, reusable_decision
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        actual_outcome, outcome_score, feedback, recorded_at, domain, context_hash, reusable_decision,
+        counterexample
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
 
     stmt.run(
@@ -766,7 +847,8 @@ export class SQLiteStore extends MemoryStore {
       outcome.recorded_at.toISOString(),
       outcome.domain ?? null,
       outcome.context_hash ?? null,
-      outcome.reusable_decision ?? null
+      outcome.reusable_decision ?? null,
+      counterexample
     );
 
     // Update thought success status

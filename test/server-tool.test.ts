@@ -117,6 +117,10 @@ function testToolSchemaMatchesRuntimeValidation(): void {
   assert.equal((schema.properties?.thought_number as Record<string, unknown>).type, 'integer');
   assert.equal((schema.properties?.next_thought_needed as Record<string, unknown>).type, 'boolean');
   assert.equal((schema.properties?.candidate_decisions as Record<string, unknown>)?.maxItems, 8);
+  assert.equal((schema.properties?.regression_key as Record<string, unknown>)?.maxLength, 96);
+  for (const regression_key of ['', 'bad key', 'x'.repeat(97), 1]) {
+    assert.throws(() => validateThoughtData({ ...validThought, regression_key }));
+  }
   for (const candidate_decisions of [
     [],
     [null],
@@ -172,6 +176,31 @@ function testFeedbackToolSchemaAndValidation(): void {
   assert.equal((feedbackProperties?.score as Record<string, unknown>).minimum, 0);
   assert.equal((feedbackProperties?.score as Record<string, unknown>).maximum, 1);
   assert.equal((feedbackProperties?.reusable_decision as Record<string, unknown>).maxLength, 240);
+  assert.equal(
+    (feedbackProperties?.counterexample as Record<string, unknown>)?.additionalProperties,
+    false
+  );
+  const failure = { session_id: 's1', outcome: 'failure', score: 0 };
+  const counterexample = { key: 'price.v1', inputs: [0, true], expected: 0.5, actual: false };
+  assert.doesNotThrow(() => validateFeedbackData({ ...failure, counterexample }));
+  assert.throws(() => validateFeedbackData({ ...failure, outcome: 'success', counterexample }));
+  for (const invalid of [
+    { key: '' },
+    { inputs: [] },
+    { inputs: Array(9).fill(true) },
+    { inputs: [[1]] },
+    { inputs: ['1'] },
+    { inputs: [Number.MAX_SAFE_INTEGER + 1] },
+    { expected: Infinity },
+    { actual: 0.5 },
+    { actual: null },
+    { actual: NaN },
+    { extra: 'ignored?' },
+  ]) {
+    assert.throws(() =>
+      validateFeedbackData({ ...failure, counterexample: { ...counterexample, ...invalid } })
+    );
+  }
   for (const reusable_decision of [' ', 'a'.repeat(241), 'line\nbreak', 'a\u202eb', 123]) {
     assert.throws(() =>
       validateFeedbackData({
@@ -295,6 +324,35 @@ async function testOutcomeRecall(): Promise<void> {
       next_thought_needed: false,
     });
   const boundary = 'Cart quantity exceeds inventory limit\n(8, 8) expected false, got true';
+  const key = 'calendar.year-setter.v1';
+  const testCase = { inputs: [true, 2000, 1, 29], expected: true, actual: false };
+  const lookup = (
+    client: Client,
+    regression_key = key,
+    thought = 'Check a different implementation.'
+  ) =>
+    call(client, 'map-think-do', {
+      thought,
+      regression_key,
+      candidate_decisions: ['Different solution'],
+      thought_number: 1,
+      total_thoughts: 2,
+      next_thought_needed: false,
+    });
+  const saveCase = (
+    client: Client,
+    session_id: string,
+    actual: boolean | number = false,
+    expected = true
+  ) =>
+    call(client, 'map-think-do-feedback', {
+      session_id,
+      outcome: 'failure',
+      score: 0,
+      comment: 'private_comment',
+      counterexample: { ...testCase, key, expected, actual },
+    });
+  let originalSession = '';
   try {
     await run(async client => {
       const initial = await step(client, problem + ' private_marker', true);
@@ -332,6 +390,10 @@ async function testOutcomeRecall(): Promise<void> {
       );
       await report(client, mismatch.session_id, 'failure');
       await step(client, 'Shipment dispatch times out while reading warehouse inventory.');
+      const original = await step(client, 'Calendar year setter leap day', true);
+      originalSession = original.session_id;
+      assert.equal((await saveCase(client, originalSession)).outcome_persisted, true);
+      assert.equal((await lookup(client)).regression_checks.status, 'no_match');
     });
     // Old and corrected reports may share a timestamp. Insertion order wins.
     const db = new Database(join(home, '.map-think-do', 'memory.db'), { fileMustExist: true });
@@ -433,13 +495,75 @@ async function testOutcomeRecall(): Promise<void> {
       const current = await compare(client, boundary, [retry]);
       assert.ok(current.action_ranking.primary.signals.includes('test_mismatch'));
       assert.match(current.ai_recommendations[1], /candidate/i);
+
+      const implicit = await step(client, 'Calendar year setter leap day');
+      assert.equal(implicit.regression_checks, undefined);
+      assert.doesNotMatch(JSON.stringify(implicit), /"inputs":\[true,2000,1,29\]/);
+      assert.equal((await lookup(client, key.toUpperCase())).regression_checks.status, 'no_match');
+      const replay = await lookup(client);
+      assert.equal(replay.decision_check, 'no_match');
+      assert.equal(replay.regression_checks.status, 'matched');
+      assert.deepEqual(replay.regression_checks.cases, [testCase]);
+      assert.ok(replay.action_ranking.primary.signals.includes('regression_checks'));
+      assert.ok(!JSON.stringify(replay).includes(originalSession));
+      assert.doesNotMatch(JSON.stringify(replay.ai_recommendations), /private_comment|2000/);
+      // Two distinct expressions from the leap-day study hard-coded 2012.
+      const [{ inputs, expected }] = replay.regression_checks.cases;
+      const [fullYear, year, month, day] = inputs;
+      const outputs = [
+        fullYear === true && year === 2012 && month === 1 && day === 29,
+        fullYear === true && month === 1 && day === 29 && year === 2012,
+        fullYear && month === 1 && day === 29,
+      ];
+      assert.deepEqual(
+        outputs.map(x => x === expected),
+        [false, false, true]
+      );
+      const duplicate = await lookup(client, key, boundary);
+      assert.ok(duplicate.action_ranking.primary.signals.includes('test_mismatch'));
+      assert.equal(duplicate.regression_checks.status, 'matched');
+      await saveCase(client, duplicate.session_id, 0);
+      const newer = await lookup(client);
+      assert.deepEqual(newer.regression_checks.cases, [{ ...testCase, actual: 0 }]);
+      await saveCase(client, newer.session_id, true, false);
+      const conflict = await lookup(client);
+      assert.equal(conflict.regression_checks.status, 'conflict');
+      assert.deepEqual(conflict.regression_checks.cases, []);
+      await report(client, newer.session_id, 'success');
+      await report(client, duplicate.session_id, 'failure');
+      assert.deepEqual((await lookup(client)).regression_checks.cases, [testCase]);
+      await report(client, originalSession, 'success');
+      assert.equal((await lookup(client)).regression_checks.status, 'no_match');
+
+      // Even a conflict outside the eight returned cases must block replay.
+      for (let i = 0; i <= 9; i++) {
+        const session = await step(client, 'Check another boundary.');
+        const result = await call(client, 'map-think-do-feedback', {
+          session_id: session.session_id,
+          outcome: 'partial',
+          score: 0.5,
+          counterexample: { key, inputs: [i % 9], expected: i !== 9, actual: i === 9 },
+        });
+        assert.equal(result.outcome_persisted, true);
+        if (i === 8) {
+          const limited = (await lookup(client)).regression_checks;
+          assert.equal(limited.truncated, true);
+          assert.deepEqual(
+            limited.cases.map((c: { inputs: number[] }) => c.inputs[0]),
+            [8, 7, 6, 5, 4, 3, 2, 1]
+          );
+        }
+      }
+      assert.deepEqual((await lookup(client)).regression_checks, { status: 'conflict', cases: [] });
     });
     // Recreate the previous schema in this disposable database. Both clients
     // must be able to write and recall legacy labels during the upgrade.
     const legacy = new Database(join(home, '.map-think-do', 'memory.db'), { fileMustExist: true });
     try {
       assert.ok(!legacy.serialize().includes('unsaved_option'));
+      assert.ok(!legacy.serialize().includes(key.toUpperCase()));
       legacy.exec('ALTER TABLE outcomes DROP COLUMN reusable_decision');
+      legacy.exec('ALTER TABLE outcomes DROP COLUMN counterexample');
     } finally {
       legacy.close();
     }
@@ -449,6 +573,7 @@ async function testOutcomeRecall(): Promise<void> {
         assert.equal(result.prior_outcomes[0].outcome, 'failure');
         assert.equal(result.prior_outcomes[0].reusable_decision, undefined);
         assert.doesNotMatch(JSON.stringify(result), /private_comment/);
+        assert.equal((await lookup(client)).regression_checks.status, 'no_match');
       });
     const clients = await Promise.allSettled([upgrade(), upgrade()]);
     for (const client of clients) {

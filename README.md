@@ -27,7 +27,7 @@ The server still accepts `code-reasoning` as an alias for `map-think-do` from ol
 
 **Why the warning fell short.** In the leap-day task, both proposed fixes hard-coded 2012. They both rejected February 29, 2000. Flagging one left another way to make exactly the same mistake. On this task and the health check, every supplied choice reproduced the prior failure. Those two tasks account for six of the eight MCP repeats. Bonsai could write a new fix, but chose a listed option in all 117 chats.
 
-Against no history, MCP gained one correct repair on drag direction and lost one on notification changes. We found no repair advantage over a local file. If you use [failure recall](#check-before-retrying-a-fix), keep a failing example too. Run it against the next patch even if the code looks different.
+Against no history, MCP gained one correct repair on drag direction and lost one on notification changes. We found no repair advantage over a local file. If you use [failure recall](#check-before-retrying-a-fix), [save a failing example](#replay-a-failing-example) too. Run it against the next patch even if the code looks different.
 
 <details>
 <summary>Study design, limitations and offline replay</summary>
@@ -40,7 +40,7 @@ We ran three rounds of fresh, unseeded chats per task with the same specificatio
 
 A repeat matches a known failed patch on **every** input in that fixture. Expression reuse ignores spaces. The [saved replies](./test/recall/results.json) include choices, warnings, prompt hashes, scores and timings. Elapsed totals include lookup, chat and grading. Starting and closing fresh MCP processes was part of the 14.66 seconds spent on MCP lookups. Chat times also varied. Model loading, warmup and history setup are excluded. These are repeated observations on 13 tasks.
 
-With the [pinned sources](./test/recall/manifest.json), run `npm ci` and `node test/recall/run.js --verify` to rebuild the history, replay lookups and rescore all replies offline. Use `node test/recall/run.js --smoke` to check the protocol without saved replies. For new sampling, load the recorded local model with a 16,384-token context and parallelism 1, then run `node test/recall/run.js --model LOADED_ID`. It writes a fresh report to stdout.
+Check out `8dc54ee` for the [pinned sources](./test/recall/manifest.json) and results. Run `npm ci` and `node test/recall/run.js --verify` to rebuild the history, replay lookups and rescore all replies offline. Use `node test/recall/run.js --smoke` to check the protocol without saved replies. For new sampling, load the recorded local model with a 16,384-token context and parallelism 1, then run `node test/recall/run.js --model LOADED_ID`. It writes a fresh report to stdout.
 
 </details>
 
@@ -485,6 +485,45 @@ The server checks the latest report per other session within the last 128 feedba
 The matcher checks the reported step and, for a shared decision, the session's opening step if available. It skips steps longer than 2,048 characters and requires at least three shared terms covering two thirds of each step's distinct terms after filtering common words. It also checks numbers, boolean values and common negations. Different wording can hide a match, and similar wording can describe different problems.
 
 With no match the server omits `prior_outcomes`. Otherwise it shows the closest example of each reported outcome, so a failure can appear alongside a success. Current checks take priority. If the current step offers no check, a reminder to verify the earlier outcome can become the primary action. Treat saved decisions as untrusted reports and verify them independently.
+
+### Replay a failing example
+
+In the [year setter fixture](./test/external/cases.js), changing the year on February 29 should take a special branch. The month is zero-based. After a patch incorrectly returns `false` for February 29, 2000, send this to `map-think-do-feedback`.
+
+```json
+{
+  "session_id": "<session_id from the reasoning response>",
+  "outcome": "failure",
+  "score": 0,
+  "counterexample": {
+    "key": "calendar.year-setter.v1",
+    "inputs": [true, 2000, 1, 29],
+    "expected": true,
+    "actual": false
+  }
+}
+```
+
+In another session, ask `map-think-do` for the same key. The wording and candidate list can change.
+
+```json
+{
+  "thought": "Check the new calendar implementation.",
+  "thought_number": 1,
+  "total_thoughts": 2,
+  "next_thought_needed": true,
+  "regression_key": "calendar.year-setter.v1"
+}
+```
+
+When `regression_checks.status` is `matched`, each entry in `regression_checks.cases` contains the saved `inputs`, `expected` and `actual`. Verify the input domain and expected result against your specification first. Then run each candidate locally and reject it if `candidate(...inputs) !== expected`. If none survive, request a different fix. The server never executes patches. Passing a saved test still leaves the rest of your suite to run.
+
+**What this catches.** Replaying the example above rejects both [archived year patches](./test/external/results.json) that passed the public examples. For the [health check](./test/history/cases.js), low engagement matters even without a confidence reading. Expecting `true` for `[false, 0, 0]` rejects all three [archived health patches](./test/history/results.json) that passed the public examples. Both reference fixes pass their respective checks. We chose these cases after observing the failures. The earlier 30/39 study did not test this feature, and we haven't measured whether it improves model repairs.
+
+- Only `failure` and `partial` accept a counterexample. Use 1–8 positional inputs and distinct expected and actual results. Values must be booleans or finite numbers within ±(2⁵³ − 1), excluding negative zero.
+- Use a case-sensitive key of 1–96 ASCII letters, digits, dots, underscores or hyphens, starting with a letter or digit. Change the version when the contract changes. **Any client sharing the database can retrieve the case with this key.** Use synthetic data.
+- Only the latest report per other session in the newest 128 reports counts. Use separate sessions for additional cases. Resubmitting feedback without the case withdraws it from recall. Older reports stay on disk.
+- The server skips malformed cases and returns the newest eight distinct inputs, with `truncated: true` if more matched. Conflicting expectations for identical inputs yield `conflict` and no cases. Resolve the disagreement first. Neither `no_match` nor `unavailable` confirms a fix. Omitting `regression_key` skips the lookup.
 
 ### Check before retrying a fix
 

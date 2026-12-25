@@ -1,6 +1,6 @@
 # Map. Think. Do. privacy policy
 
-Last updated December 24, 2026
+Last updated December 25, 2026
 
 **We don’t collect data from your use of the local MCP server.** The default server sends no usage analytics, crash reports, or conversation content to the maintainers. It runs locally and exchanges requests and responses with your MCP client over standard input and output.
 
@@ -12,11 +12,14 @@ The default location is `~/.map-think-do/` in the home directory of the account 
 
 - **Reasoning history.** `memory.db` stores the text submitted as each thought, including any code, test results, or observations you include. It also stores session IDs, timestamps, step numbers, branch and revision details, generated output, recent context, and analysis metadata. The server uses this history to track steps and detect repeated work.
 - **Feedback.** The same database stores reported outcomes, scores, optional comments, and optional `reusable_decision` text. The server uses these records for local summaries and to recall similar cases.
+- **Failing examples.** If you include a `counterexample` in feedback, the server saves its key, inputs, expected result and observed result in `memory.db`. It does not extract examples from thoughts or comments. A lookup alone does not save the `regression_key` in your thought history.
 - **Prompt defaults.** `prompt_values.json` can save `working_directory` across prompts and `language` per prompt. Later clients can receive these values in prompt completions and rendered prompts. Older installations may also have prompt files under `~/.code-reasoning/`.
 
 ## Who can see it
 
 Anyone who can read these files can read their contents. **Starting a new session does not isolate your data.** A client using the same database can receive a previous outcome, matching terms, and any shared decision in `prior_outcomes`. Recall excludes earlier thought text, feedback comments, and session IDs. Omit `reusable_decision` to keep the decision out of recall. Use separate operating system accounts for separate histories.
+
+Any client sharing the database can request saved examples with the matching `regression_key`. The key provides no access control. Use synthetic values or omit `counterexample` entirely. Correcting feedback can withdraw an example from recall while leaving the original values on disk.
 
 Your MCP client receives the server’s replies and may log them or forward them to a model provider. Diagnostics go to standard error and can include local paths, session IDs, prompt and argument names, timing, and errors. Review logs before sharing them, even with redaction enabled.
 
