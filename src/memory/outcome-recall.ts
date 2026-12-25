@@ -22,6 +22,7 @@ export interface PriorOutcome {
   matched_on: 'reported_step' | 'opening_step';
   matched_terms: string[];
   reusable_decision?: string;
+  candidate?: number;
 }
 
 // Common task instructions and assertion syntax are weak evidence of a shared problem.
@@ -68,7 +69,8 @@ function match(query: ReturnType<typeof describe>, text: string | null) {
 
 export function selectPriorOutcomes(
   thought: string,
-  rows: () => Iterable<OutcomeCandidate>
+  rows: () => Iterable<OutcomeCandidate>,
+  candidates?: readonly string[]
 ): PriorOutcome[] {
   // An unconsumed SQLite iterator blocks subsequent writes on this connection.
   // Only open it once we know we will iterate.
@@ -85,6 +87,10 @@ export function selectPriorOutcomes(
     if (outcome !== 'success' && outcome !== 'failure' && outcome !== 'partial') continue;
     const decision =
       row.reusable_decision && ReusableDecision.safeParse(row.reusable_decision).data;
+    // Filter after session deduplication. A correction may retract the exact
+    // approach being checked. Never infer a decision from private thought text.
+    const index = candidates && decision ? candidates.indexOf(decision) : -1;
+    if (candidates && index < 0) continue;
     const direct = match(query, row.thought);
     const opening = decision ? match(query, row.opening) : undefined;
     const best = opening && (!direct || opening.overlap > direct.overlap) ? opening : direct;
@@ -95,23 +101,42 @@ export function selectPriorOutcomes(
         outcome,
         matched_on: best === direct ? 'reported_step' : 'opening_step',
         matched_terms: best.shared.slice(0, 6),
-        ...(decision && { reusable_decision: decision }),
+        ...(candidates ? { candidate: index + 1 } : decision && { reusable_decision: decision }),
       },
     });
   }
 
-  // Keep the best example of each outcome so several successes cannot hide
-  // a relevant failure. Stable sorting keeps the newest on equal overlap.
+  // In a comparison, keep each outcome per candidate. Otherwise a newer
+  // failure for a different approach can hide an earlier failed attempt.
   matches.sort((a, b) => b.overlap - a.overlap);
   const selected: PriorOutcome[] = [];
   for (const { result } of matches) {
-    if (!selected.some(item => item.outcome === result.outcome)) selected.push(result);
+    if (
+      !selected.some(item => item.outcome === result.outcome && item.candidate === result.candidate)
+    )
+      selected.push(result);
   }
   return selected;
 }
 
 export function recallAdvice(matches: PriorOutcome[]): string | undefined {
   // Never interpolate historical text into instructions.
+  if (matches[0]?.candidate !== undefined) {
+    const failed = matches
+      .flatMap(m => (m.outcome === 'failure' && m.candidate !== undefined ? [m.candidate] : []))
+      .sort((a, b) => a - b);
+    if (!failed.length)
+      return 'Check the candidate reports in prior_outcomes against current conditions before relying on them.';
+    const mixed = failed.filter(i =>
+      matches.some(m => m.candidate === i && m.outcome !== 'failure')
+    );
+    const label = (ids: number[]) => `candidate${ids.length === 1 ? '' : 's'} ${ids.join(', ')}`;
+    return (
+      `Prior sessions reported failure on similar tasks for ${label(failed)}. ` +
+      (mixed.length ? `Reports are mixed for ${label(mixed)}. ` : '') +
+      'Before retrying, identify a changed condition and reproduce the failure on a small case.'
+    );
+  }
   if (matches.length > 1) {
     return 'Similar steps had mixed outcomes. Compare the reports in prior_outcomes and test one differing condition at a time.';
   }

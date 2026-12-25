@@ -116,6 +116,18 @@ function testToolSchemaMatchesRuntimeValidation(): void {
   assert.equal((schema.properties?.thought as Record<string, unknown>).type, 'string');
   assert.equal((schema.properties?.thought_number as Record<string, unknown>).type, 'integer');
   assert.equal((schema.properties?.next_thought_needed as Record<string, unknown>).type, 'boolean');
+  assert.equal((schema.properties?.candidate_decisions as Record<string, unknown>)?.maxItems, 8);
+  for (const candidate_decisions of [
+    [],
+    [null],
+    ['  '],
+    ['x'.repeat(241)],
+    ['a\nb'],
+    ['A', ' A '],
+    Array.from('123456789'),
+  ]) {
+    assert.throws(() => validateThoughtData({ ...validThought, candidate_decisions }));
+  }
 
   assert.equal(
     (MAP_THINK_DO_TOOL.inputSchema as Record<string, unknown>).additionalProperties,
@@ -272,6 +284,16 @@ async function testOutcomeRecall(): Promise<void> {
     });
   const problem = 'Invoice export duplicates rows after pagination retries';
   const decision = 'Deduplicate invoices by stable row ID.';
+  const retry = 'Increase the retry count.';
+  const alternative = 'Skip duplicate pages.';
+  const compare = (client: Client, thought: string, candidate_decisions: string[]) =>
+    call(client, 'map-think-do', {
+      thought,
+      candidate_decisions,
+      thought_number: 1,
+      total_thoughts: 2,
+      next_thought_needed: false,
+    });
   const boundary = 'Cart quantity exceeds inventory limit\n(8, 8) expected false, got true';
   try {
     await run(async client => {
@@ -296,7 +318,9 @@ async function testOutcomeRecall(): Promise<void> {
       assert.deepEqual(again.ai_recommendations, [again.action_ranking.primary.action]);
       assert.ok(!JSON.stringify(again.action_ranking).includes(decision));
       await report(client, again.session_id, 'success', 'Obsolete decision');
-      await report(client, again.session_id, 'failure', 'Increase the retry count.');
+      await report(client, again.session_id, 'failure', retry);
+      const newer = await step(client, problem);
+      await report(client, newer.session_id, 'failure', alternative);
       const partial = await step(client, problem);
       await report(client, partial.session_id, 'partial');
       const mismatch = await step(client, boundary);
@@ -358,11 +382,63 @@ async function testOutcomeRecall(): Promise<void> {
         2
       );
       assert.equal(repeat.prior_outcomes, undefined);
+
+      // A newer failure for a different decision masks the older one in general recall.
+      assert.equal(
+        result.prior_outcomes.find((r: { outcome: string }) => r.outcome === 'failure')
+          .reusable_decision,
+        alternative
+      );
+      const options = [decision, 'unsaved_option', retry, alternative, 'Obsolete decision'];
+      const review = await compare(client, problem, options);
+      assert.equal(review.decision_check, 'matched');
+      assert.deepEqual(
+        review.prior_outcomes
+          .map((r: { candidate: number; outcome: string }) => [r.candidate, r.outcome])
+          .sort(),
+        [
+          [1, 'success'],
+          [3, 'failure'],
+          [4, 'failure'],
+        ]
+      );
+      assert.ok(review.action_ranking.primary.signals.includes('prior_failure'));
+      assert.match(review.action_ranking.primary.action, /3, 4/);
+      for (const text of [...options, 'private_comment', 'private_marker']) {
+        assert.ok(!JSON.stringify(review).includes(text));
+      }
+      for (const [text, choices] of [
+        [problem, [retry.toLowerCase(), 'Obsolete decision']],
+        [problem + ' 12', options],
+        ['Unrelated carousel rotation wraparound', options],
+        [boundary, ['Change the comparison to strict equality.']],
+      ] as const) {
+        const miss = await compare(client, text, [...choices]);
+        assert.equal(miss.decision_check, 'no_match');
+        assert.equal(miss.prior_outcomes, undefined);
+      }
+      await report(client, review.session_id, 'success', retry);
+      const mixed = await compare(client, problem, [retry]);
+      assert.deepEqual(mixed.prior_outcomes.map((r: { outcome: string }) => r.outcome).sort(), [
+        'failure',
+        'success',
+      ]);
+      assert.match(mixed.ai_recommendations[0], /mixed/i);
+      await report(client, review.session_id, 'failure', retry);
+      const corrected = await compare(client, problem, [retry]);
+      assert.equal(corrected.prior_outcomes.length, 1);
+      assert.equal(corrected.prior_outcomes[0].outcome, 'failure');
+      const failing = await step(client, boundary);
+      await report(client, failing.session_id, 'failure', retry);
+      const current = await compare(client, boundary, [retry]);
+      assert.ok(current.action_ranking.primary.signals.includes('test_mismatch'));
+      assert.match(current.ai_recommendations[1], /candidate/i);
     });
     // Recreate the previous schema in this disposable database. Both clients
     // must be able to write and recall legacy labels during the upgrade.
     const legacy = new Database(join(home, '.map-think-do', 'memory.db'), { fileMustExist: true });
     try {
+      assert.ok(!legacy.serialize().includes('unsaved_option'));
       legacy.exec('ALTER TABLE outcomes DROP COLUMN reusable_decision');
     } finally {
       legacy.close();

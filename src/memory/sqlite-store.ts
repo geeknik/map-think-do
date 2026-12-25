@@ -704,7 +704,11 @@ export class SQLiteStore extends MemoryStore {
   // Outcome Tracking - REAL Implementation
   // ============================================================================
 
-  recallOutcomes(thought: string, currentSession: string): PriorOutcome[] {
+  recallOutcomes(
+    thought: string,
+    currentSession: string,
+    candidates?: readonly string[]
+  ): PriorOutcome[] {
     // Limit before joining. Never fetch feedback comments, generated plugin
     // output or entire sessions. A correction supersedes an earlier report.
     const rows = () =>
@@ -731,7 +735,7 @@ export class SQLiteStore extends MemoryStore {
     `
         )
         .iterate(currentSession);
-    return selectPriorOutcomes(thought, rows);
+    return selectPriorOutcomes(thought, rows, candidates);
   }
 
   /**

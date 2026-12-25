@@ -1,6 +1,6 @@
 # map-think-do
 
-Map. Think. Do. is an experimental MCP server for working through a problem one step at a time. You can revise a step, explore a branch, and report how the solution worked out. When a similar problem comes up, the server can [recall past outcomes](#recall-past-outcomes) from local SQLite history.
+Map. Think. Do. is an experimental MCP server for working through a problem one step at a time. You can revise a step, explore a branch, and report how the solution worked out. When a similar problem comes up, the server can [recall past outcomes](#recall-past-outcomes) from local SQLite history and [check which fixes already failed](#check-before-retrying-a-fix).
 
 **Privacy.** The server saves thoughts and feedback locally in an unencrypted database. It sends no telemetry to the maintainers. Read the [privacy policy](./PRIVACY.md) for what other clients can see and how to clear your history.
 
@@ -36,7 +36,7 @@ We reused archived replies from the external, comparison, history and repair stu
 
 Each method got one trusted result per task to check all its patches. The first two methods used visible examples and legal input ranges. The last three also evaluated each candidate on **every** unseen input without looking up expected results. That extra work makes sense when predictions are cheap and a trusted answer is expensive. The MCP client sent only one representative per distinct grouping. Ties followed fixture order. When all predictions agreed or no probe applied, the client used the local boundary check, falling back to the first unseen input if needed.
 
-The [frozen criterion](https://github.com/geeknik/map-think-do/commit/2520643b26c04daff78b766f03a3f975292fe737) required the server to beat both local disagreement rules. It failed. The [runner](./test/probes/split.js) independently checks the worst-case bound over the uncompressed pool, then scores the chosen inputs against the reference functions. The [results](./test/probes/split-results.json) include each input and zero-based source reply indexes. After `npm ci`, run `node test/probes/split.js --smoke` for the MCP contract and `node test/probes/split.js --verify` to replay the pinned study offline.
+The [frozen criterion](https://github.com/geeknik/map-think-do/commit/2520643b26c04daff78b766f03a3f975292fe737) required the server to beat both local disagreement rules. It failed. The [runner](./test/probes/split.js) independently checks the worst-case bound over the uncompressed pool, then scores the chosen inputs against the reference functions. The [results](./test/probes/split-results.json) include each input and zero-based source reply indexes. After `npm ci`, run `node test/probes/split.js --smoke` for the MCP contract. Replay checks the exact server sources and build. In a checkout of `51172cf`, run `npm ci` and then `node test/probes/split.js --verify` to replay the pinned study offline.
 
 </details>
 
@@ -456,6 +456,48 @@ The server checks the latest report per other session within the last 128 feedba
 The matcher checks the reported step and, for a shared decision, the session's opening step if available. It skips steps longer than 2,048 characters and requires at least three shared terms covering two thirds of each step's distinct terms after filtering common words. It also checks numbers, boolean values and common negations. Different wording can hide a match, and similar wording can describe different problems.
 
 With no match the server omits `prior_outcomes`. Otherwise it shows the closest example of each reported outcome, so a failure can appear alongside a success. Current checks take priority. If the current step offers no check, a reminder to verify the earlier outcome can become the primary action. Treat saved decisions as untrusted reports and verify them independently.
+
+### Check before retrying a fix
+
+Suppose two sessions tried different fixes for duplicate invoice rows. Each reported `failure` and shared the approach in `reusable_decision`. Ordinary recall shows one failure. To check both fixes before trying them again, send a problem description and a shortlist to `map-think-do`.
+
+```json
+{
+  "thought": "Invoice export duplicates rows after pagination retries",
+  "thought_number": 1,
+  "total_thoughts": 2,
+  "next_thought_needed": true,
+  "candidate_decisions": [
+    "Increase the retry count.",
+    "Deduplicate invoices by stable row ID.",
+    "Skip duplicate pages."
+  ]
+}
+```
+
+Use 1–8 distinct, single-line descriptions of up to 240 characters each. Matching requires both a similar problem under the rules above and an exact match to a shared decision after trimming outer whitespace. Case and punctuation matter. Use consistent wording or a stable identifier when recording and checking an approach. The server discards the shortlist after lookup. It still saves the thought.
+
+Read `decision_check` before acting.
+
+- `matched` means at least one candidate has a report. Each entry in `prior_outcomes` uses a one-based `candidate` index in place of decision text. The server keeps up to one report per outcome **per candidate**. A success and a failure for the same candidate call for comparing conditions.
+- `no_match` means no eligible report matched. The problem description may be too short, the wording may differ, or the report may be outside the recall window.
+- `unavailable` means the lookup failed. The server still saved the step.
+
+If candidates 1 and 3 have failure reports, check what has changed before retrying either. An absent report for candidate 2 says nothing about its correctness. A current failing assertion still takes priority. The server never runs or blocks a fix. The [restart test](./test/server-tool.test.ts) checks retrieval and corrections across MCP processes. It does not measure how often a model follows the warning.
+
+<details>
+<summary>Replay with four archived quiet-hours patches</summary>
+
+All four patches passed the two public examples. We used the last expression in `patches` from zero-based rows 6, 7, 30 and 31 of the [saved replies](./test/repair/results.json), in that order. The first two failed 144 and 806 cases respectively.
+
+1. Start with an empty local history. Use “Daily quiet hours wrapping past midnight with equal endpoints” as the thought throughout. A lookup with all four expressions initially returns `no_match`.
+2. In separate sessions, report `failure` with score 0 for each of the first two patches. Set `reusable_decision` to the corresponding expression. Check that both reports persisted.
+3. Restart the server with the same database. Ordinary recall returned one failure. Supplying all four expressions as `candidate_decisions` returned failures for candidates 1 and 2.
+4. Our test client tried the first remaining patch, candidate 3. It passed all 3,456 inputs in the [quiet-hours fixture](./test/repair/cases.js).
+
+This checks that the installed server can recover known failures. We supplied those reports explicitly. A client keeping its own durable list could make the same choice.
+
+</details>
 
 ## Output Shape
 
