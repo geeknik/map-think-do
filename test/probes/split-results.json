@@ -2,7 +2,7 @@
   "manifest": {
     "schema": 1,
     "run": "split-v1",
-    "source_commit": "pending",
+    "source_commit": "773a0212548bea6433ef2cd39d2a888a7d1f6475",
     "hypothesis": "H10",
     "criterion": "In the archived tasks with two or more distinct visible passes, split must detect more flawed patches than both first and distinct. A tie fails.",
     "arms": ["boundary", "probes", "first", "distinct", "split"],
