@@ -13,7 +13,34 @@ The server advertises two tools over stdio.
 
 The server still accepts `code-reasoning` as an alias for `map-think-do` from older clients. Only the two advertised names appear in `tools/list`.
 
-[Installation](#installation) · [Failure recall](#does-failure-recall-prevent-repeat-mistakes) · [Choosing one test](#which-test-is-worth-running-first) · [Historical bugs](#historical-bug-benchmark) · [Multi-file debugging](#multi-file-debugging-benchmark) · [Bug repair](#bug-repair-benchmark) · [Repeat detection](#benchmark-for-spotting-repeated-work)
+[Installation](#installation) · [Targeted retries](#does-replaying-a-failure-help) · [Failure recall](#does-failure-recall-prevent-repeat-mistakes) · [Choosing one test](#which-test-is-worth-running-first) · [Historical bugs](#historical-bug-benchmark) · [Multi-file debugging](#multi-file-debugging-benchmark) · [Bug repair](#bug-repair-benchmark) · [Repeat detection](#benchmark-for-spotting-repeated-work)
+
+## Does replaying a failure help?
+
+**Ternary Bonsai 27B went from 30 to 37 correct repairs out of 39 when the client tested proposed fixes against saved failures and retried only the ones that failed.** Asking it to reconsider every answer without those tests yielded 28 correct repairs.
+
+| What the client did                                                       | Full passes | Wrong patches returned | Patches withheld | Extra model calls |
+| ------------------------------------------------------------------------- | ----------: | ---------------------: | ---------------: | ----------------: |
+| Keep the original answer                                                  |       30/39 |                      9 |                0 |                 0 |
+| Ask for a second opinion using public examples                            |       28/39 |                     11 |                0 |                39 |
+| [Replay saved tests](#replay-a-failing-example) and retry once on failure |       37/39 |                      1 |                1 |                 8 |
+
+The client caught all eight repeats of known mistakes. It removed failing choices and showed Bonsai the failing input and expected result. Seven retries passed the full fixture, including all three leap-day repairs. One health-check retry failed a public example, so the client withheld it and scored it as unsolved. A different bug slipped through. The saved resize test covered a drag from the right edge. The patch passed it but failed all 257 centered drags.
+
+**What does installing MCP add?** A shared way to save and retrieve tests across sessions. A local JSON file returned the same tests in all 39 comparisons. Both clients produced identical retry prompts, so we used the same model reply for each pair. This shows the benefit of running saved tests on these tasks. It gives no evidence of higher accuracy from MCP over a file. Your client must run the tests and request the retry.
+
+<details>
+<summary>Paired comparison, costs and offline replay</summary>
+
+We [froze the protocol](https://github.com/geeknik/map-think-do/commit/de3c3ffd2a5fe16e4230b259d4ce53f7ea337bd0) before collecting second answers. Each policy started with the same 39 unaided answers from the [warning study](#does-failure-recall-prevent-repeat-mistakes) below. These are three rounds on 13 previously studied tasks. The seven gains came from three tasks (leap day, health and padding). We used the first failing fixture input for each of 17 earlier failed expressions, giving 14 distinct checks. Real clients would need to discover and verify those cases themselves.
+
+Each policy could use at most one additional chat per answer. Reconsideration kept the original if the second answer was invalid or failed a public example. The targeted retry had to pass both public and saved checks before the client returned it. When no listed choice survived, Bonsai had to write a new expression. The grader checked every input in the finite fixtures. The design combines filtering, feedback and retrying, so it cannot isolate their individual effects.
+
+The 39 second opinions took 194.0 seconds of chat time. The eight targeted retries took 41.3 seconds. These totals include CLI startup and exclude the original chats. Across 39 lookups, MCP took 9.36 seconds including starting and stopping a fresh process each time. Every JSON lookup rounded to zero milliseconds. A persistent server may have different costs.
+
+See the [manifest](./test/retry/manifest.json), [runner](./test/retry/run.js) and [trial results](./test/retry/results.json). At the results commit, run `npm ci` and `node test/retry/run.js --verify` to recreate both histories, check prompt hashes and rescore the saved replies offline. Run `node test/retry/run.js --smoke` to exercise the protocol without the saved retry replies.
+
+</details>
 
 ## Does failure recall prevent repeat mistakes?
 
@@ -518,7 +545,7 @@ In another session, ask `map-think-do` for the same key. The wording and candida
 
 When `regression_checks.status` is `matched`, each entry in `regression_checks.cases` contains the saved `inputs`, `expected` and `actual`. Verify the input domain and expected result against your specification first. Then run each candidate locally and reject it if `candidate(...inputs) !== expected`. If none survive, request a different fix. The server never executes patches. Passing a saved test still leaves the rest of your suite to run.
 
-**What this catches.** Replaying the example above rejects both [archived year patches](./test/external/results.json) that passed the public examples. For the [health check](./test/history/cases.js), low engagement matters even without a confidence reading. Expecting `true` for `[false, 0, 0]` rejects all three [archived health patches](./test/history/results.json) that passed the public examples. Both reference fixes pass their respective checks. We chose these cases after observing the failures. The earlier 30/39 study did not test this feature, and we haven't measured whether it improves model repairs.
+**What this catches.** Replaying the example above rejects both [archived year patches](./test/external/results.json) that passed the public examples. For the [health check](./test/history/cases.js), low engagement matters even without a confidence reading. Expecting `true` for `[false, 0, 0]` rejects all three [archived health patches](./test/history/results.json) that passed the public examples. Both reference fixes pass their respective checks. We chose these cases after observing the failures. See the [targeted retry results](#does-replaying-a-failure-help) for what happened when the client rejected those patches.
 
 - Only `failure` and `partial` accept a counterexample. Use 1–8 positional inputs and distinct expected and actual results. Values must be booleans or finite numbers within ±(2⁵³ − 1), excluding negative zero.
 - Use a case-sensitive key of 1–96 ASCII letters, digits, dots, underscores or hyphens, starting with a letter or digit. Change the version when the contract changes. **Any client sharing the database can retrieve the case with this key.** Use synthetic data.

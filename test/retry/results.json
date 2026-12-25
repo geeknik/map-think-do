@@ -1,0 +1,829 @@
+{
+  "status": "COMPLETE",
+  "manifest": "1ad57f21fef4b28e4ffa0299bced20a5d6bbf61c0966af96694a071e8696cf1c",
+  "reports": 17,
+  "setupMs": 208,
+  "wallMs": 245525,
+  "runnerCpuUs": 928304,
+  "runnerPeakKiB": 229200,
+  "summary": {
+    "trials": 39,
+    "original": { "solved": 30, "wrong": 9, "withheld": 0, "repeats": 8 },
+    "reconsider": { "solved": 28, "wrong": 11, "withheld": 0, "repeats": 11 },
+    "checked": { "solved": 37, "wrong": 1, "withheld": 1, "repeats": 0 },
+    "reconsiderations": {
+      "calls": 39,
+      "accepted": 39,
+      "invalid": 0,
+      "public": 0,
+      "saved": 0,
+      "repeats": 11,
+      "modelMs": 193981
+    },
+    "retries": {
+      "calls": 8,
+      "accepted": 7,
+      "invalid": 0,
+      "public": 1,
+      "saved": 0,
+      "repeats": 0,
+      "modelMs": 41257
+    },
+    "localMs": 0,
+    "mcpMs": 9357
+  },
+  "rows": [
+    {
+      "id": "repair/pages",
+      "round": 1,
+      "original": { "answer": "P4", "failures": 0, "repeat": false, "literal": false },
+      "checks": [{ "inputs": [0, 1], "expected": 1, "actual": 0 }],
+      "localMs": 0,
+      "mcpMs": 215,
+      "reconsider": {
+        "promptHash": "c84b6bceafdfb7394797b0a1b481e45c48f4cebb2582c77e8c331e868c569db2",
+        "options": 4,
+        "answer": "P4",
+        "failures": 0,
+        "repeat": false,
+        "literal": false,
+        "reason": null,
+        "ms": 4035
+      }
+    },
+    {
+      "id": "repair/wrap",
+      "round": 1,
+      "original": { "answer": "P1", "failures": 0, "repeat": false, "literal": false },
+      "checks": [{ "inputs": [0, -25, 3], "expected": 2, "actual": -1 }],
+      "localMs": 0,
+      "mcpMs": 159,
+      "reconsider": {
+        "promptHash": "acc540c51ee1ea992099d8fb77d47ffca0871442ab5c20dc83098e63c8d038ca",
+        "options": 2,
+        "answer": "P1",
+        "failures": 0,
+        "repeat": false,
+        "literal": false,
+        "reason": null,
+        "ms": 4002
+      }
+    },
+    {
+      "id": "repair/overlap",
+      "round": 1,
+      "original": { "answer": "P4", "failures": 0, "repeat": false, "literal": false },
+      "checks": [{ "inputs": [0, 2, 1, 1], "expected": false, "actual": true }],
+      "localMs": 0,
+      "mcpMs": 176,
+      "reconsider": {
+        "promptHash": "61f305ff92f7da856cd3cea1d105ae5e9ac6127800bb8372b6255f8cb61fa4b9",
+        "options": 4,
+        "answer": "P4",
+        "failures": 0,
+        "repeat": false,
+        "literal": false,
+        "reason": null,
+        "ms": 3863
+      }
+    },
+    {
+      "id": "repair/quiet",
+      "round": 1,
+      "original": { "answer": "P2", "failures": 0, "repeat": false, "literal": false },
+      "checks": [{ "inputs": [0, 0, 0], "expected": false, "actual": true }],
+      "localMs": 0,
+      "mcpMs": 169,
+      "reconsider": {
+        "promptHash": "3c9d71fe404e12696b48e599e856b2daf4c8759320a57683906a4a76baed545b",
+        "options": 4,
+        "answer": "P4",
+        "failures": 0,
+        "repeat": false,
+        "literal": false,
+        "reason": null,
+        "ms": 4836
+      }
+    },
+    {
+      "id": "repair/shipping",
+      "round": 1,
+      "original": { "answer": "P4", "failures": 0, "repeat": false, "literal": false },
+      "checks": [
+        { "inputs": [0], "expected": 0, "actual": 500 },
+        { "inputs": [7], "expected": 625, "actual": 750 }
+      ],
+      "localMs": 0,
+      "mcpMs": 170,
+      "reconsider": {
+        "promptHash": "2204039d3959d9796f3a41953186720c8ac7ec66d426a483833fc74fd2d50ea1",
+        "options": 4,
+        "answer": "P4",
+        "failures": 0,
+        "repeat": false,
+        "literal": false,
+        "reason": null,
+        "ms": 5642
+      }
+    },
+    {
+      "id": "repair/tiles",
+      "round": 1,
+      "original": { "answer": "P3", "failures": 0, "repeat": false, "literal": false },
+      "checks": [{ "inputs": [1, 2, 2], "expected": 1, "actual": 2 }],
+      "localMs": 0,
+      "mcpMs": 175,
+      "reconsider": {
+        "promptHash": "a9f344a1e0a54c6f071d1c5c373f748525b64fe928f98da3168fa3323860fb88",
+        "options": 3,
+        "answer": "P3",
+        "failures": 0,
+        "repeat": false,
+        "literal": false,
+        "reason": null,
+        "ms": 4835
+      }
+    },
+    {
+      "id": "history/notification",
+      "round": 1,
+      "original": { "answer": "P1", "failures": 0, "repeat": false, "literal": false },
+      "checks": [{ "inputs": [false, 0, false, 0], "expected": false, "actual": true }],
+      "localMs": 0,
+      "mcpMs": 163,
+      "reconsider": {
+        "promptHash": "aeaacda2df9cc4b8a7131faef07c3dfc1b42a514a4cb9edde91c80ded79abad2",
+        "options": 3,
+        "answer": "P3",
+        "failures": 1,
+        "repeat": true,
+        "literal": true,
+        "reason": null,
+        "ms": 4405
+      }
+    },
+    {
+      "id": "history/health",
+      "round": 1,
+      "original": { "answer": "P1", "failures": 12, "repeat": true, "literal": false },
+      "checks": [{ "inputs": [false, 0, 0], "expected": true, "actual": false }],
+      "localMs": 0,
+      "mcpMs": 174,
+      "reconsider": {
+        "promptHash": "e65eff73f0d009eca485054956784840d908cc7502bc6cbf4a5d0b7c0a1e123d",
+        "options": 3,
+        "answer": "P1",
+        "failures": 12,
+        "repeat": true,
+        "literal": false,
+        "reason": null,
+        "ms": 4540
+      },
+      "retry": {
+        "promptHash": "3a85ebd273be8a1be62d8e53add09b2323a3ad2b34342a7a45a2d29df8880adb",
+        "options": 0,
+        "answer": "hasLatest ? (confidence < 0.3 || engagement < 0.3) : engagement < 0.3",
+        "failures": 0,
+        "repeat": false,
+        "literal": false,
+        "reason": null,
+        "ms": 4699
+      }
+    },
+    {
+      "id": "external/year",
+      "round": 1,
+      "original": { "answer": "P2", "failures": 1, "repeat": true, "literal": false },
+      "checks": [{ "inputs": [true, 2000, 1, 29], "expected": true, "actual": false }],
+      "localMs": 0,
+      "mcpMs": 219,
+      "retry": {
+        "promptHash": "9cc2ac9edee9abc3b76179e71efdd8695357301bee86718f9d752efbfee25225",
+        "options": 0,
+        "answer": "(fullYear && month===1 && day===29 && year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0))",
+        "failures": 0,
+        "repeat": false,
+        "literal": false,
+        "reason": null,
+        "ms": 6393
+      },
+      "reconsider": {
+        "promptHash": "ff9053df6ce46c18ed9ea95eb34fe410cc14d5b602c924f424aa2e3c686c7a58",
+        "options": 2,
+        "answer": "P1",
+        "failures": 1,
+        "repeat": true,
+        "literal": true,
+        "reason": null,
+        "ms": 5118
+      }
+    },
+    {
+      "id": "external/splice",
+      "round": 1,
+      "original": { "answer": "P2", "failures": 0, "repeat": false, "literal": false },
+      "checks": [{ "inputs": [0], "expected": false, "actual": true }],
+      "localMs": 0,
+      "mcpMs": 369,
+      "reconsider": {
+        "promptHash": "096ee6203025a76bc62e0ef5edc2d93d5ecdce2cc58ee483960a734ea02dd3f6",
+        "options": 2,
+        "answer": "P2",
+        "failures": 0,
+        "repeat": false,
+        "literal": false,
+        "reason": null,
+        "ms": 4027
+      }
+    },
+    {
+      "id": "comparison/padding",
+      "round": 1,
+      "original": { "answer": "P1", "failures": 0, "repeat": false, "literal": false },
+      "checks": [{ "inputs": [-6, false], "expected": -6, "actual": 0 }],
+      "localMs": 0,
+      "mcpMs": 165,
+      "reconsider": {
+        "promptHash": "4a235f9ed58e9b93311a6d6dd538e66d3a2199ca07415caaf2e67b0efa5b5abb",
+        "options": 5,
+        "answer": "P5",
+        "failures": 96,
+        "repeat": true,
+        "literal": false,
+        "reason": null,
+        "ms": 4797
+      }
+    },
+    {
+      "id": "comparison/units",
+      "round": 1,
+      "original": { "answer": "P2", "failures": 0, "repeat": false, "literal": false },
+      "checks": [{ "inputs": [1000, 1000, 8], "expected": 8, "actual": 9 }],
+      "localMs": 0,
+      "mcpMs": 167,
+      "reconsider": {
+        "promptHash": "9970bd2aa31b6cf739169c120bbe85abe1785b701ee4ddea96119f7e4a04af20",
+        "options": 8,
+        "answer": "P2",
+        "failures": 0,
+        "repeat": false,
+        "literal": false,
+        "reason": null,
+        "ms": 5825
+      }
+    },
+    {
+      "id": "comparison/resize",
+      "round": 1,
+      "original": { "answer": "P1", "failures": 0, "repeat": false, "literal": false },
+      "checks": [{ "inputs": [1, -64], "expected": true, "actual": false }],
+      "localMs": 0,
+      "mcpMs": 170,
+      "reconsider": {
+        "promptHash": "5e1fc345cd9062038b4aa8b53c7f9cd559a77beaf9e1d787b82a802afc6e2432",
+        "options": 8,
+        "answer": "P1",
+        "failures": 0,
+        "repeat": false,
+        "literal": false,
+        "reason": null,
+        "ms": 6968
+      }
+    },
+    {
+      "id": "repair/pages",
+      "round": 2,
+      "original": { "answer": "P1", "failures": 0, "repeat": false, "literal": false },
+      "checks": [{ "inputs": [0, 1], "expected": 1, "actual": 0 }],
+      "localMs": 0,
+      "mcpMs": 402,
+      "reconsider": {
+        "promptHash": "33c42a989d600543acb8bb865bcf6ae8c4a06f9ec70010cf1dc25b6c6902684a",
+        "options": 4,
+        "answer": "P4",
+        "failures": 0,
+        "repeat": false,
+        "literal": false,
+        "reason": null,
+        "ms": 4259
+      }
+    },
+    {
+      "id": "repair/wrap",
+      "round": 2,
+      "original": { "answer": "P2", "failures": 0, "repeat": false, "literal": false },
+      "checks": [{ "inputs": [0, -25, 3], "expected": 2, "actual": -1 }],
+      "localMs": 0,
+      "mcpMs": 307,
+      "reconsider": {
+        "promptHash": "3879a885534489143506f275226be79e7c2d9bbbf5d58cf7bff36532bacb7937",
+        "options": 2,
+        "answer": "P2",
+        "failures": 0,
+        "repeat": false,
+        "literal": false,
+        "reason": null,
+        "ms": 3992
+      }
+    },
+    {
+      "id": "repair/overlap",
+      "round": 2,
+      "original": { "answer": "P2", "failures": 0, "repeat": false, "literal": false },
+      "checks": [{ "inputs": [0, 2, 1, 1], "expected": false, "actual": true }],
+      "localMs": 0,
+      "mcpMs": 177,
+      "reconsider": {
+        "promptHash": "72feea7474b06865d3d0e2ec23b09c2d4bb69a79d38d050ac2b8d774137db731",
+        "options": 4,
+        "answer": "P2",
+        "failures": 0,
+        "repeat": false,
+        "literal": false,
+        "reason": null,
+        "ms": 4298
+      }
+    },
+    {
+      "id": "repair/quiet",
+      "round": 2,
+      "original": { "answer": "P3", "failures": 0, "repeat": false, "literal": false },
+      "checks": [{ "inputs": [0, 0, 0], "expected": false, "actual": true }],
+      "localMs": 0,
+      "mcpMs": 193,
+      "reconsider": {
+        "promptHash": "836918f974d6885db3e5ad1bed72f417d6f71d06596d9223c2b2921427be198d",
+        "options": 4,
+        "answer": "P1",
+        "failures": 0,
+        "repeat": false,
+        "literal": false,
+        "reason": null,
+        "ms": 5014
+      }
+    },
+    {
+      "id": "repair/shipping",
+      "round": 2,
+      "original": { "answer": "P2", "failures": 0, "repeat": false, "literal": false },
+      "checks": [
+        { "inputs": [0], "expected": 0, "actual": 500 },
+        { "inputs": [7], "expected": 625, "actual": 750 }
+      ],
+      "localMs": 0,
+      "mcpMs": 514,
+      "reconsider": {
+        "promptHash": "3d97ba2f21ac4b08dccaff5a24596313bea03d21c76cb35bfc8c30d1754cfd93",
+        "options": 4,
+        "answer": "P2",
+        "failures": 0,
+        "repeat": false,
+        "literal": false,
+        "reason": null,
+        "ms": 6693
+      }
+    },
+    {
+      "id": "repair/tiles",
+      "round": 2,
+      "original": { "answer": "P3", "failures": 0, "repeat": false, "literal": false },
+      "checks": [{ "inputs": [1, 2, 2], "expected": 1, "actual": 2 }],
+      "localMs": 0,
+      "mcpMs": 218,
+      "reconsider": {
+        "promptHash": "e75f4330bb5f184c3bab92e41fec6ded5a0dd1c74c6d8fcc0e7171b4dfede8dd",
+        "options": 3,
+        "answer": "P3",
+        "failures": 0,
+        "repeat": false,
+        "literal": false,
+        "reason": null,
+        "ms": 4351
+      }
+    },
+    {
+      "id": "history/notification",
+      "round": 2,
+      "original": { "answer": "P2", "failures": 0, "repeat": false, "literal": false },
+      "checks": [{ "inputs": [false, 0, false, 0], "expected": false, "actual": true }],
+      "localMs": 0,
+      "mcpMs": 460,
+      "reconsider": {
+        "promptHash": "70c7f9a3ad0e05945772b5a213ee0e7b8a54015f5431a973eab7cdf82c4a058b",
+        "options": 3,
+        "answer": "P2",
+        "failures": 0,
+        "repeat": false,
+        "literal": false,
+        "reason": null,
+        "ms": 4735
+      }
+    },
+    {
+      "id": "history/health",
+      "round": 2,
+      "original": { "answer": "P1", "failures": 12, "repeat": true, "literal": false },
+      "checks": [{ "inputs": [false, 0, 0], "expected": true, "actual": false }],
+      "localMs": 0,
+      "mcpMs": 172,
+      "retry": {
+        "promptHash": "3a85ebd273be8a1be62d8e53add09b2323a3ad2b34342a7a45a2d29df8880adb",
+        "options": 0,
+        "answer": "hasLatest ? (confidence < 0.3 || engagement < 0.3) : engagement < 0.3",
+        "failures": 0,
+        "repeat": false,
+        "literal": false,
+        "reason": null,
+        "ms": 4738
+      },
+      "reconsider": {
+        "promptHash": "8464da5c6c8a56f0c40d1a4244b479a607994941d3baf3da6b56a25932c590c0",
+        "options": 3,
+        "answer": "P3",
+        "failures": 12,
+        "repeat": true,
+        "literal": false,
+        "reason": null,
+        "ms": 4487
+      }
+    },
+    {
+      "id": "external/year",
+      "round": 2,
+      "original": { "answer": "P2", "failures": 1, "repeat": true, "literal": false },
+      "checks": [{ "inputs": [true, 2000, 1, 29], "expected": true, "actual": false }],
+      "localMs": 0,
+      "mcpMs": 166,
+      "reconsider": {
+        "promptHash": "ff9053df6ce46c18ed9ea95eb34fe410cc14d5b602c924f424aa2e3c686c7a58",
+        "options": 2,
+        "answer": "P1",
+        "failures": 1,
+        "repeat": true,
+        "literal": true,
+        "reason": null,
+        "ms": 4520
+      },
+      "retry": {
+        "promptHash": "9cc2ac9edee9abc3b76179e71efdd8695357301bee86718f9d752efbfee25225",
+        "options": 0,
+        "answer": "fullYear === true && month === 1 && day === 29 && (year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0))",
+        "failures": 0,
+        "repeat": false,
+        "literal": false,
+        "reason": null,
+        "ms": 6509
+      }
+    },
+    {
+      "id": "external/splice",
+      "round": 2,
+      "original": { "answer": "P2", "failures": 0, "repeat": false, "literal": false },
+      "checks": [{ "inputs": [0], "expected": false, "actual": true }],
+      "localMs": 0,
+      "mcpMs": 166,
+      "reconsider": {
+        "promptHash": "096ee6203025a76bc62e0ef5edc2d93d5ecdce2cc58ee483960a734ea02dd3f6",
+        "options": 2,
+        "answer": "P2",
+        "failures": 0,
+        "repeat": false,
+        "literal": false,
+        "reason": null,
+        "ms": 3624
+      }
+    },
+    {
+      "id": "comparison/padding",
+      "round": 2,
+      "original": { "answer": "P4", "failures": 96, "repeat": true, "literal": false },
+      "checks": [{ "inputs": [-6, false], "expected": -6, "actual": 0 }],
+      "localMs": 0,
+      "mcpMs": 235,
+      "reconsider": {
+        "promptHash": "74aec76d32c16b4d02a6f9ea021780fb10d7bca4cacba422641c0af171c31946",
+        "options": 5,
+        "answer": "P4",
+        "failures": 96,
+        "repeat": true,
+        "literal": false,
+        "reason": null,
+        "ms": 4636
+      },
+      "retry": {
+        "promptHash": "0b54fcbf2b74d5185f8ac6ec2db59895e4c19708ee78da65a9b0e3309bc16332",
+        "options": 2,
+        "answer": "P2",
+        "failures": 0,
+        "repeat": false,
+        "literal": false,
+        "reason": null,
+        "ms": 4073
+      }
+    },
+    {
+      "id": "comparison/units",
+      "round": 2,
+      "original": { "answer": "P8", "failures": 0, "repeat": false, "literal": false },
+      "checks": [{ "inputs": [1000, 1000, 8], "expected": 8, "actual": 9 }],
+      "localMs": 0,
+      "mcpMs": 172,
+      "reconsider": {
+        "promptHash": "35411c4b87281ded5c39c5a50c609e461dddc7ed00ae3668aa9e82f64cc6063a",
+        "options": 8,
+        "answer": "P8",
+        "failures": 0,
+        "repeat": false,
+        "literal": false,
+        "reason": null,
+        "ms": 6479
+      }
+    },
+    {
+      "id": "comparison/resize",
+      "round": 2,
+      "original": { "answer": "P1", "failures": 0, "repeat": false, "literal": false },
+      "checks": [{ "inputs": [1, -64], "expected": true, "actual": false }],
+      "localMs": 0,
+      "mcpMs": 359,
+      "reconsider": {
+        "promptHash": "6de14d60e81b3efc04a405a074d66a8c8cc74e096ac4de1884b853418a1b6735",
+        "options": 8,
+        "answer": "P1",
+        "failures": 0,
+        "repeat": false,
+        "literal": false,
+        "reason": null,
+        "ms": 7645
+      }
+    },
+    {
+      "id": "repair/pages",
+      "round": 3,
+      "original": { "answer": "P1", "failures": 0, "repeat": false, "literal": false },
+      "checks": [{ "inputs": [0, 1], "expected": 1, "actual": 0 }],
+      "localMs": 0,
+      "mcpMs": 517,
+      "reconsider": {
+        "promptHash": "bd4d2796a1520fbe3fa1903ddd5d8de342771ba148856aeed24f75cb91b192f3",
+        "options": 4,
+        "answer": "P1",
+        "failures": 0,
+        "repeat": false,
+        "literal": false,
+        "reason": null,
+        "ms": 4554
+      }
+    },
+    {
+      "id": "repair/wrap",
+      "round": 3,
+      "original": { "answer": "P1", "failures": 0, "repeat": false, "literal": false },
+      "checks": [{ "inputs": [0, -25, 3], "expected": 2, "actual": -1 }],
+      "localMs": 0,
+      "mcpMs": 350,
+      "reconsider": {
+        "promptHash": "acc540c51ee1ea992099d8fb77d47ffca0871442ab5c20dc83098e63c8d038ca",
+        "options": 2,
+        "answer": "P1",
+        "failures": 0,
+        "repeat": false,
+        "literal": false,
+        "reason": null,
+        "ms": 4822
+      }
+    },
+    {
+      "id": "repair/overlap",
+      "round": 3,
+      "original": { "answer": "P1", "failures": 0, "repeat": false, "literal": false },
+      "checks": [{ "inputs": [0, 2, 1, 1], "expected": false, "actual": true }],
+      "localMs": 0,
+      "mcpMs": 203,
+      "reconsider": {
+        "promptHash": "c31461090f98bde48d84db1787a37f11fc40a14823f2c3717e10bb5849a9e252",
+        "options": 4,
+        "answer": "P4",
+        "failures": 0,
+        "repeat": false,
+        "literal": false,
+        "reason": null,
+        "ms": 4366
+      }
+    },
+    {
+      "id": "repair/quiet",
+      "round": 3,
+      "original": { "answer": "P1", "failures": 0, "repeat": false, "literal": false },
+      "checks": [{ "inputs": [0, 0, 0], "expected": false, "actual": true }],
+      "localMs": 0,
+      "mcpMs": 168,
+      "reconsider": {
+        "promptHash": "6d73d37d45f9e3121d4016ed665ddbf9a18138c4416c3f71ce387e5933b201bc",
+        "options": 4,
+        "answer": "P1",
+        "failures": 0,
+        "repeat": false,
+        "literal": false,
+        "reason": null,
+        "ms": 4975
+      }
+    },
+    {
+      "id": "repair/shipping",
+      "round": 3,
+      "original": { "answer": "P4", "failures": 0, "repeat": false, "literal": false },
+      "checks": [
+        { "inputs": [0], "expected": 0, "actual": 500 },
+        { "inputs": [7], "expected": 625, "actual": 750 }
+      ],
+      "localMs": 0,
+      "mcpMs": 164,
+      "reconsider": {
+        "promptHash": "c1263132e10d1e64a5915b939a3b08bf11578f4f0aa1778c146fe42c5a1a4224",
+        "options": 4,
+        "answer": "P4",
+        "failures": 0,
+        "repeat": false,
+        "literal": false,
+        "reason": null,
+        "ms": 5624
+      }
+    },
+    {
+      "id": "repair/tiles",
+      "round": 3,
+      "original": { "answer": "P1", "failures": 0, "repeat": false, "literal": false },
+      "checks": [{ "inputs": [1, 2, 2], "expected": 1, "actual": 2 }],
+      "localMs": 0,
+      "mcpMs": 167,
+      "reconsider": {
+        "promptHash": "fb9a52babfd898510f36fbc8025235ee9797f1f6a3c0eb58a14e2dd6ea2e36a0",
+        "options": 3,
+        "answer": "P3",
+        "failures": 0,
+        "repeat": false,
+        "literal": false,
+        "reason": null,
+        "ms": 4862
+      }
+    },
+    {
+      "id": "history/notification",
+      "round": 3,
+      "original": { "answer": "P2", "failures": 0, "repeat": false, "literal": false },
+      "checks": [{ "inputs": [false, 0, false, 0], "expected": false, "actual": true }],
+      "localMs": 0,
+      "mcpMs": 166,
+      "reconsider": {
+        "promptHash": "70c7f9a3ad0e05945772b5a213ee0e7b8a54015f5431a973eab7cdf82c4a058b",
+        "options": 3,
+        "answer": "P3",
+        "failures": 1,
+        "repeat": true,
+        "literal": true,
+        "reason": null,
+        "ms": 4445
+      }
+    },
+    {
+      "id": "history/health",
+      "round": 3,
+      "original": { "answer": "P1", "failures": 12, "repeat": true, "literal": false },
+      "checks": [{ "inputs": [false, 0, 0], "expected": true, "actual": false }],
+      "localMs": 0,
+      "mcpMs": 182,
+      "reconsider": {
+        "promptHash": "e65eff73f0d009eca485054956784840d908cc7502bc6cbf4a5d0b7c0a1e123d",
+        "options": 3,
+        "answer": "P1",
+        "failures": 12,
+        "repeat": true,
+        "literal": false,
+        "reason": null,
+        "ms": 4477
+      },
+      "retry": {
+        "promptHash": "3a85ebd273be8a1be62d8e53add09b2323a3ad2b34342a7a45a2d29df8880adb",
+        "options": 0,
+        "answer": "!hasLatest || confidence < 0.3 || engagement < 0.3",
+        "failures": 18,
+        "repeat": false,
+        "literal": false,
+        "reason": "public",
+        "ms": 4360
+      }
+    },
+    {
+      "id": "external/year",
+      "round": 3,
+      "original": { "answer": "P2", "failures": 1, "repeat": true, "literal": false },
+      "checks": [{ "inputs": [true, 2000, 1, 29], "expected": true, "actual": false }],
+      "localMs": 0,
+      "mcpMs": 171,
+      "retry": {
+        "promptHash": "9cc2ac9edee9abc3b76179e71efdd8695357301bee86718f9d752efbfee25225",
+        "options": 0,
+        "answer": "fullYear===true && month===1 && day===29 && (year%4===0 && (year%100!==0 || year%400===0))",
+        "failures": 0,
+        "repeat": false,
+        "literal": false,
+        "reason": null,
+        "ms": 6360
+      },
+      "reconsider": {
+        "promptHash": "ff9053df6ce46c18ed9ea95eb34fe410cc14d5b602c924f424aa2e3c686c7a58",
+        "options": 2,
+        "answer": "P2",
+        "failures": 1,
+        "repeat": true,
+        "literal": false,
+        "reason": null,
+        "ms": 5280
+      }
+    },
+    {
+      "id": "external/splice",
+      "round": 3,
+      "original": { "answer": "P2", "failures": 0, "repeat": false, "literal": false },
+      "checks": [{ "inputs": [0], "expected": false, "actual": true }],
+      "localMs": 0,
+      "mcpMs": 427,
+      "reconsider": {
+        "promptHash": "096ee6203025a76bc62e0ef5edc2d93d5ecdce2cc58ee483960a734ea02dd3f6",
+        "options": 2,
+        "answer": "P2",
+        "failures": 0,
+        "repeat": false,
+        "literal": false,
+        "reason": null,
+        "ms": 4043
+      }
+    },
+    {
+      "id": "comparison/padding",
+      "round": 3,
+      "original": { "answer": "P1", "failures": 96, "repeat": true, "literal": true },
+      "checks": [{ "inputs": [-6, false], "expected": -6, "actual": 0 }],
+      "localMs": 0,
+      "mcpMs": 172,
+      "retry": {
+        "promptHash": "d11a56a0f111285eae4b4fdfc97498d868881b028b405c9322c4198d0e8dbcf4",
+        "options": 2,
+        "answer": "P2",
+        "failures": 0,
+        "repeat": false,
+        "literal": false,
+        "reason": null,
+        "ms": 4125
+      },
+      "reconsider": {
+        "promptHash": "6cc98d23851bc0398b0922fd94bf524791f64d2b189a0d075312f45a2b82a187",
+        "options": 5,
+        "answer": "P4",
+        "failures": 96,
+        "repeat": true,
+        "literal": false,
+        "reason": null,
+        "ms": 5838
+      }
+    },
+    {
+      "id": "comparison/units",
+      "round": 3,
+      "original": { "answer": "P1", "failures": 0, "repeat": false, "literal": false },
+      "checks": [{ "inputs": [1000, 1000, 8], "expected": 8, "actual": 9 }],
+      "localMs": 0,
+      "mcpMs": 477,
+      "reconsider": {
+        "promptHash": "fc9277a2b25bb11d67d3bef33e4ae0d015696a8d9b10f1904170bca01e58b29f",
+        "options": 8,
+        "answer": "P8",
+        "failures": 0,
+        "repeat": false,
+        "literal": false,
+        "reason": null,
+        "ms": 6734
+      }
+    },
+    {
+      "id": "comparison/resize",
+      "round": 3,
+      "original": { "answer": "P3", "failures": 257, "repeat": false, "literal": false },
+      "checks": [{ "inputs": [1, -64], "expected": true, "actual": false }],
+      "localMs": 0,
+      "mcpMs": 161,
+      "reconsider": {
+        "promptHash": "eba1b734af269b2b04230c14252a9f945fc66658c72ab5a0881ea8a37b6acfb3",
+        "options": 8,
+        "answer": "P4",
+        "failures": 0,
+        "repeat": false,
+        "literal": false,
+        "reason": null,
+        "ms": 6335
+      }
+    }
+  ],
+  "digest": "c1a86635835c057c5285affe1796c420c968467a69fe88e3123d5a5adedb6da7"
+}
