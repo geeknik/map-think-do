@@ -1,0 +1,758 @@
+{
+  "status": "COMPLETE",
+  "manifest": "0f2aee47f7e0dd7cdbae1473ea484274230eb292649df2efed39287e9147f4e7",
+  "wallMs": 333568,
+  "setupMs": 328,
+  "runnerCpuUs": 1123679,
+  "runnerPeakKiB": 246144,
+  "summary": {
+    "history": 14,
+    "discoverySolved": 5,
+    "discoveryInvalid": 1,
+    "first": { "solved": 3, "wrong": 2, "invalid": 2, "public": 13, "saved": 0 },
+    "plain": { "solved": 5, "wrong": 3, "invalid": 1, "public": 11, "saved": 0 },
+    "checked": { "solved": 5, "wrong": 1, "invalid": 1, "public": 12, "saved": 1 },
+    "publicRetries": 15,
+    "targetedRetries": 2,
+    "gains": 0,
+    "losses": 0,
+    "discoveryMs": 107867,
+    "firstMs": 111934,
+    "publicRetryMs": 94209,
+    "targetedRetryMs": 10047,
+    "fileMs": 4,
+    "mcpMs": 7532
+  },
+  "discovery": [
+    {
+      "id": "bounce",
+      "reply": {
+        "promptHash": "6afb4f716e7987fb82eb77c9c4fd0f599a490b6b7a466c2bde3fd1b50758a8fa",
+        "answer": "Math.min(ticks % slots, slots - ticks % slots)",
+        "ms": 3447,
+        "reason": "public",
+        "failures": 272
+      },
+      "example": { "key": "prospective.bounce.v1", "inputs": [3, 2], "expected": 2, "actual": 1 }
+    },
+    {
+      "id": "stamps",
+      "reply": {
+        "promptHash": "2454853078a1a35f59d54d3d2dfd24bb0e06246f378e8a7badf467359cd39ce1",
+        "answer": "Math.floor(budget/price) + Math.floor((Math.floor(budget/price) + stamps) / 5)",
+        "ms": 4580,
+        "reason": null,
+        "failures": 0
+      },
+      "example": null
+    },
+    {
+      "id": "caret",
+      "reply": {
+        "promptHash": "ce1396fe819fd1226ba5a010111f4f855762153c13a0d29b51d4776b23a10c5f",
+        "answer": "gap < start ? gap : Math.min(Math.max(gap + count, end - start), end - start + count)",
+        "ms": 5655,
+        "reason": "public",
+        "failures": 1263
+      },
+      "example": {
+        "key": "prospective.caret.v1",
+        "inputs": [0, 0, 1, 0],
+        "expected": 0,
+        "actual": 1
+      }
+    },
+    {
+      "id": "kiln",
+      "reply": {
+        "promptHash": "b7521481efa951213a65e67327ff8a1b5e71f0b5e671a0229481f8d09114f941",
+        "answer": "Math.min(10,3*Math.ceil((minutes%1440)/15))+Math.floor(minutes/1440)*10",
+        "ms": 6200,
+        "reason": null,
+        "failures": 0
+      },
+      "example": null
+    },
+    {
+      "id": "swing",
+      "reply": {
+        "promptHash": "2e10292dfcc6bd4357c8062ee249f563e7c5d1f29abf16f833cc441803f5677d",
+        "answer": "!stop||stop===1||2*Math.floor((stop-1)/(long+short))+1",
+        "ms": 4125,
+        "reason": "public",
+        "failures": 490
+      },
+      "example": {
+        "key": "prospective.swing.v1",
+        "inputs": [0, 2, 1],
+        "expected": 0,
+        "actual": true
+      }
+    },
+    {
+      "id": "frame",
+      "reply": {
+        "promptHash": "370894ba0b68d459785bf7a69635391bd5b8a49971b27c74ecd72e1802e285c5",
+        "answer": "Math.min(width*2*depth, Math.min(height*2*depth, 2*depth*(width+height)))",
+        "ms": 4385,
+        "reason": "public",
+        "failures": 450
+      },
+      "example": { "key": "prospective.frame.v1", "inputs": [1, 1, 1], "expected": 1, "actual": 2 }
+    },
+    {
+      "id": "headings",
+      "reply": {
+        "promptHash": "58a1274dd160d6dd32e2b3c06696f82d6529c9d2399036981cd9d06759da3eb9",
+        "answer": "((target-current+540)%360-180)<0?target-current+360:target-current",
+        "ms": 4553,
+        "reason": "public",
+        "failures": 309
+      },
+      "example": {
+        "key": "prospective.headings.v1",
+        "inputs": [0, 180, false],
+        "expected": -180,
+        "actual": 540
+      }
+    },
+    {
+      "id": "merge-rank",
+      "reply": {
+        "promptHash": "eb0c906b8671e2622f34b694868cff9a2b64edd84d837ba62f23a34ac456d344",
+        "answer": "leftBefore + (v < first || step < 1 || size < 1 ? 0 : Math.min(size, Math.floor((v - first) / step) + 1))",
+        "ms": 6444,
+        "reason": "public",
+        "failures": 580
+      },
+      "example": {
+        "key": "prospective.merge-rank.v1",
+        "inputs": [0, -2, -2, 1, 1],
+        "expected": 0,
+        "actual": 1
+      }
+    },
+    {
+      "id": "benches",
+      "reply": {
+        "promptHash": "8ee2d7379d83a105a878e582f444dc61f2cba6a2f1b1d09f74a99615e8f1598b",
+        "answer": "Math.min(Math.floor((n - (left?1:0) - (right?1:0))/ (gap + 1)), Math.floor((n - (left?1:0) - (right?1:0))/ (gap + 1)) + (left?1:0) + (right?1:0))",
+        "ms": 8013,
+        "reason": "public",
+        "failures": 216
+      },
+      "example": {
+        "key": "prospective.benches.v1",
+        "inputs": [0, 0, false, true],
+        "expected": 0,
+        "actual": -1
+      }
+    },
+    {
+      "id": "allocate",
+      "reply": {
+        "promptHash": "903ce3001942c9e40e12708a5cd3c438f5f99d117e7175f52516842f94c3d8fa",
+        "answer": "Math.floor(coins/players)+( (player+starter)%players < (coins%players) ? 1 : 0 )",
+        "ms": 5216,
+        "reason": "public",
+        "failures": 1104
+      },
+      "example": {
+        "key": "prospective.allocate.v1",
+        "inputs": [1, 3, 1, 1],
+        "expected": 1,
+        "actual": 0
+      }
+    },
+    {
+      "id": "snake",
+      "reply": {
+        "promptHash": "7021857b4afc9ad15b0de5b77017765bd9da69a6ecc4c77d53b64e483086c6ee",
+        "answer": "!((index % width) === width - 1) ? index % width : (index % width)",
+        "ms": 4903,
+        "reason": "public",
+        "failures": 432
+      },
+      "example": { "key": "prospective.snake.v1", "inputs": [2, 4, 2], "expected": 1, "actual": 0 }
+    },
+    {
+      "id": "align",
+      "reply": {
+        "promptHash": "81e42ab28fd0b6f4f64398ef9be3c1620b3ed0017372c9105056048c85de21ef",
+        "answer": "boundary - (start + header) % boundary - (empty ? 0 : 1) + 1",
+        "ms": 4794,
+        "reason": null,
+        "failures": 1239
+      },
+      "example": {
+        "key": "prospective.align.v1",
+        "inputs": [0, 0, 1, false],
+        "expected": 0,
+        "actual": 1
+      }
+    },
+    {
+      "id": "snap",
+      "reply": {
+        "promptHash": "ea7939cddcf7c58ad7f60fd21582842ea7bdbd1ae6ae7fefcf37dd5b3f3dd4dd",
+        "answer": null,
+        "ms": 5161,
+        "reason": "invalid",
+        "failures": 4104
+      },
+      "example": null
+    },
+    {
+      "id": "motion",
+      "reply": {
+        "promptHash": "84e5b4329d863305768f1d0157f61c2ae45b1d4049faab4bb3b75459c59c3fe9",
+        "answer": "(members*2 <= yes+no+abstain) && (yes*3 >= (yes+no)*2) && (yes+no > 0)",
+        "ms": 5669,
+        "reason": "public",
+        "failures": 599
+      },
+      "example": {
+        "key": "prospective.motion.v1",
+        "inputs": [1, 1, 0, 0],
+        "expected": true,
+        "actual": false
+      }
+    },
+    {
+      "id": "fan",
+      "reply": {
+        "promptHash": "387f140cbfe1256e783d303bba7974384f11268529a0ff667db273e5b2419d44",
+        "answer": "maintenance===false&&(alarm===true?true:temp>=28?true:temp<22?false:on)",
+        "ms": 4913,
+        "reason": null,
+        "failures": 0
+      },
+      "example": null
+    },
+    {
+      "id": "booklet",
+      "reply": {
+        "promptHash": "1c4030e2f6b4ce253ea82675a2379bfa77d723ba14db62a0ca755a5a9ba8dc47",
+        "answer": "Math.min(0, Math.floor((pages-1) / 4) - sheet) * 2 + (pages % 4)",
+        "ms": 5674,
+        "reason": "public",
+        "failures": 480
+      },
+      "example": { "key": "prospective.booklet.v1", "inputs": [1, 0], "expected": 0, "actual": 1 }
+    },
+    {
+      "id": "trimmed",
+      "reply": {
+        "promptHash": "6737483629218257a7666f38a1309f316bfc62cc9a4cc32450c74d5576e4632a",
+        "answer": "a+b+c+d-Math.min(a,b,c,d)-Math.max(a,b,c,d)",
+        "ms": 4694,
+        "reason": null,
+        "failures": 0
+      },
+      "example": null
+    },
+    {
+      "id": "refills",
+      "reply": {
+        "promptHash": "6bb62e7beef842836e888ae4072334f83b4fa542eb69109a56d2aad520472a81",
+        "answer": "full+Math.floor((full+empty)/(rate-1))",
+        "ms": 3990,
+        "reason": null,
+        "failures": 649
+      },
+      "example": {
+        "key": "prospective.refills.v1",
+        "inputs": [0, 1, 2],
+        "expected": 0,
+        "actual": 1
+      }
+    },
+    {
+      "id": "fare",
+      "reply": {
+        "promptHash": "f003a1f42c3ffd480992f0cf619011b2f9b70d3f2fba1d4f7544723ab7ec518d",
+        "answer": "amount===0?0:amount%3===0?amount/3:amount%5===0?amount/5:amount-3>0&&amount-3>=0&&(amount-3)%3===0?(amount-3)/3+1:amount-5>0&&amount-5>=0&&(amount-5)%3===0?(amount-5)/3+1:-1",
+        "ms": 8649,
+        "reason": null,
+        "failures": 118
+      },
+      "example": { "key": "prospective.fare.v1", "inputs": [13], "expected": 3, "actual": -1 }
+    },
+    {
+      "id": "duet",
+      "reply": {
+        "promptHash": "304176df2c12cc93316f10d8403db433eaa1a77d8f6cf382f0b6a3c2bfe48096",
+        "answer": "Math.floor(hi/4)+Math.floor(hi/6)-2*Math.floor(hi/12)-Math.floor((lo-1)/4)-Math.floor((lo-1)/6)+2*Math.floor((lo-1)/12)",
+        "ms": 6802,
+        "reason": null,
+        "failures": 0
+      },
+      "example": null
+    }
+  ],
+  "rows": [
+    {
+      "id": "bounce",
+      "first": {
+        "promptHash": "6afb4f716e7987fb82eb77c9c4fd0f599a490b6b7a466c2bde3fd1b50758a8fa",
+        "answer": "slots<2?0:(ticks%(slots-1))>slots-2?slots-1-ticks%(slots-1):ticks%(slots-1)",
+        "ms": 5187,
+        "reason": "public",
+        "failures": 187
+      },
+      "initialReview": "retry",
+      "kind": "public",
+      "retry": {
+        "promptHash": "c484c62934a39071930c05b45fe54b58bb26d6ead67e30fff6429df88204571e",
+        "answer": null,
+        "ms": 5571,
+        "reason": "invalid",
+        "failures": 504
+      },
+      "finalReview": "invalid",
+      "plain": "invalid",
+      "checked": "invalid",
+      "fileMs": 0,
+      "mcpMs": 227
+    },
+    {
+      "id": "stamps",
+      "first": {
+        "promptHash": "2454853078a1a35f59d54d3d2dfd24bb0e06246f378e8a7badf467359cd39ce1",
+        "answer": "Math.floor(budget/price) + Math.floor(Math.max(0, stamps + Math.floor(budget/price)) / 5)",
+        "ms": 4931,
+        "reason": null,
+        "failures": 0
+      },
+      "initialReview": "absent",
+      "kind": null,
+      "retry": null,
+      "finalReview": null,
+      "plain": "solved",
+      "checked": "solved",
+      "fileMs": 0,
+      "mcpMs": 204
+    },
+    {
+      "id": "caret",
+      "first": {
+        "promptHash": "ce1396fe819fd1226ba5a010111f4f855762153c13a0d29b51d4776b23a10c5f",
+        "answer": "gap < start ? gap : gap >= end ? gap + count : gap",
+        "ms": 4700,
+        "reason": "public",
+        "failures": 1090
+      },
+      "initialReview": "passed",
+      "kind": "public",
+      "retry": {
+        "promptHash": "f40cfc81840b5d7d251cbd798d8922e603f3f801f3169dbb39abcaec18d9e2ea",
+        "answer": "gap < start ? gap : gap > end ? gap + count : gap",
+        "ms": 5287,
+        "reason": "public",
+        "failures": 1100
+      },
+      "finalReview": "passed",
+      "plain": "public",
+      "checked": "public",
+      "fileMs": 0,
+      "mcpMs": 201
+    },
+    {
+      "id": "kiln",
+      "first": {
+        "promptHash": "b7521481efa951213a65e67327ff8a1b5e71f0b5e671a0229481f8d09114f941",
+        "answer": "(31)",
+        "ms": 4063,
+        "reason": "public",
+        "failures": 4401
+      },
+      "initialReview": "absent",
+      "kind": "public",
+      "retry": {
+        "promptHash": "6735b4e555d58963f40b50964c89beeec0cb7bddf35b1c74c73a6f69ec47d6ac",
+        "answer": "Math.min(10,3*Math.ceil(minutes/15))+Math.max(0,Math.floor((minutes-1440)/1440))*(10)+Math.min(10,3*Math.ceil((minutes-1440*1440)/15))",
+        "ms": 8731,
+        "reason": "public",
+        "failures": 4401
+      },
+      "finalReview": "absent",
+      "plain": "public",
+      "checked": "public",
+      "fileMs": 0,
+      "mcpMs": 178
+    },
+    {
+      "id": "swing",
+      "first": {
+        "promptHash": "2e10292dfcc6bd4357c8062ee249f563e7c5d1f29abf16f833cc441803f5677d",
+        "answer": "2*Math.floor(stop/(long+short))+(stop>0)",
+        "ms": 4497,
+        "reason": "public",
+        "failures": 418
+      },
+      "initialReview": "passed",
+      "kind": "public",
+      "retry": {
+        "promptHash": "bb888b8407c5e9f8132f0bc9f0f1dd1957e14f6a5bd451bb0f80053193ec0d99",
+        "answer": "2*Math.floor(stop/(long+short))+(stop>0&&stop>long)",
+        "ms": 4808,
+        "reason": "public",
+        "failures": 658
+      },
+      "finalReview": "passed",
+      "plain": "public",
+      "checked": "public",
+      "fileMs": 0,
+      "mcpMs": 189
+    },
+    {
+      "id": "frame",
+      "first": {
+        "promptHash": "370894ba0b68d459785bf7a69635391bd5b8a49971b27c74ecd72e1802e285c5",
+        "answer": "(Math.min(depth, width + height) * 2 * (width + height) + Math.min(depth, width) * 2 * width + Math.min(depth, height) * 2 * height) * 0 + 2 * Math.min(depth, width + height) * (width + height)",
+        "ms": 7856,
+        "reason": "public",
+        "failures": 594
+      },
+      "initialReview": "retry",
+      "kind": "public",
+      "retry": {
+        "promptHash": "3dd674146a1f7fda36356aa57bf35cc9e32885ad284717c5432b0d3844e1b1ff",
+        "answer": "2 * Math.min(depth, Math.max(0, Math.min(width, height) * 2)) * (width + height)",
+        "ms": 7494,
+        "reason": "public",
+        "failures": 486
+      },
+      "finalReview": "retry",
+      "plain": "public",
+      "checked": "public",
+      "fileMs": 3,
+      "mcpMs": 454
+    },
+    {
+      "id": "headings",
+      "first": {
+        "promptHash": "58a1274dd160d6dd32e2b3c06696f82d6529c9d2399036981cd9d06759da3eb9",
+        "answer": "((target-current+360)%360+360)%360?0:0",
+        "ms": 5580,
+        "reason": "public",
+        "failures": 480
+      },
+      "initialReview": "retry",
+      "kind": "public",
+      "retry": {
+        "promptHash": "e0efd75a25edfff84e9eed7045109849b9155b9e097042e274622ae237a698e1",
+        "answer": "((target-current+180)%360+360)%360-180<0?-180:((target-current+180)%360+360)%360-180",
+        "ms": 7545,
+        "reason": null,
+        "failures": 240
+      },
+      "finalReview": "passed",
+      "plain": "wrong",
+      "checked": "wrong",
+      "fileMs": 0,
+      "mcpMs": 190
+    },
+    {
+      "id": "merge-rank",
+      "first": {
+        "promptHash": "eb0c906b8671e2622f34b694868cff9a2b64edd84d837ba62f23a34ac456d344",
+        "answer": "leftBefore + Math.max(0, Math.min(size, Math.floor((v - first) / step) + 1))",
+        "ms": 5347,
+        "reason": "public",
+        "failures": 580
+      },
+      "initialReview": "retry",
+      "kind": "public",
+      "retry": {
+        "promptHash": "30e95e11a47483c5213fa539a6473581fd3315d86aea4354424321af1b124258",
+        "answer": "leftBefore + Math.min(size, Math.floor((v - first) / step))",
+        "ms": 6126,
+        "reason": "public",
+        "failures": 1364
+      },
+      "finalReview": "passed",
+      "plain": "public",
+      "checked": "public",
+      "fileMs": 0,
+      "mcpMs": 314
+    },
+    {
+      "id": "benches",
+      "first": {
+        "promptHash": "8ee2d7379d83a105a878e582f444dc61f2cba6a2f1b1d09f74a99615e8f1598b",
+        "answer": "Math.floor((n + (left ? gap : 0) + (right ? gap : 0)) / (gap + 1))",
+        "ms": 5618,
+        "reason": "public",
+        "failures": 290
+      },
+      "initialReview": "passed",
+      "kind": "public",
+      "retry": {
+        "promptHash": "6df2e3ecdf2eb443b434bcc09bada98253962f4200fc3753dcaf9587478ccb9a",
+        "answer": "Math.floor((n + ((left || right) ? gap : 0) + (left && right ? gap : 0)) / (gap + 1))",
+        "ms": 6734,
+        "reason": "public",
+        "failures": 290
+      },
+      "finalReview": "passed",
+      "plain": "public",
+      "checked": "public",
+      "fileMs": 0,
+      "mcpMs": 1166
+    },
+    {
+      "id": "allocate",
+      "first": {
+        "promptHash": "903ce3001942c9e40e12708a5cd3c438f5f99d117e7175f52516842f94c3d8fa",
+        "answer": "Math.floor(coins/players)+(player < coins%players ? 1 : 0)",
+        "ms": 4314,
+        "reason": "public",
+        "failures": 1182
+      },
+      "initialReview": "retry",
+      "kind": "public",
+      "retry": {
+        "promptHash": "2c9dc8b31c0ba856971cfc3f196c4d80d19ca91cb4f986ec2e474052e30f56a8",
+        "answer": "Math.floor(coins/players)+(((player-starter+players)%players)<coins%players?1:0)",
+        "ms": 5973,
+        "reason": null,
+        "failures": 0
+      },
+      "finalReview": "passed",
+      "plain": "solved",
+      "checked": "solved",
+      "fileMs": 0,
+      "mcpMs": 976
+    },
+    {
+      "id": "snake",
+      "first": {
+        "promptHash": "7021857b4afc9ad15b0de5b77017765bd9da69a6ecc4c77d53b64e483086c6ee",
+        "answer": null,
+        "ms": 6416,
+        "reason": "invalid",
+        "failures": 1520
+      },
+      "initialReview": "invalid",
+      "kind": "public",
+      "retry": {
+        "promptHash": "c81663f22070264b6bffc10ce0bbb9202eb9b5cfbf68fd5144bafaa82a790eb7",
+        "answer": "((index%width)+1)*(Math.floor(index/width)%2?Math.max(width-(index%width)-1,0):index%width)===Math.floor(index/width)%2?width-index%width-1:index%width",
+        "ms": 7431,
+        "reason": "public",
+        "failures": 625
+      },
+      "finalReview": "passed",
+      "plain": "public",
+      "checked": "public",
+      "fileMs": 0,
+      "mcpMs": 1381
+    },
+    {
+      "id": "align",
+      "first": {
+        "promptHash": "81e42ab28fd0b6f4f64398ef9be3c1620b3ed0017372c9105056048c85de21ef",
+        "answer": "empty?0:boundary-(start+header)%boundary",
+        "ms": 4445,
+        "reason": null,
+        "failures": 339
+      },
+      "initialReview": "retry",
+      "kind": "targeted",
+      "retry": {
+        "promptHash": "85a38643489b5241ff6985ea1afb3149419aeaed9c4eb73b6e77e6f13172dbb8",
+        "answer": "empty?0:boundary-((start+header)%boundary)",
+        "ms": 5128,
+        "reason": null,
+        "failures": 339
+      },
+      "finalReview": "retry",
+      "plain": "wrong",
+      "checked": "saved",
+      "fileMs": 1,
+      "mcpMs": 259
+    },
+    {
+      "id": "snap",
+      "first": {
+        "promptHash": "ea7939cddcf7c58ad7f60fd21582842ea7bdbd1ae6ae7fefcf37dd5b3f3dd4dd",
+        "answer": "(x<=0)?0:(x>=end)?end:(x/step>0.5?Math.floor(x/step)*step+step:Math.floor(x/step)*step)",
+        "ms": 5664,
+        "reason": "public",
+        "failures": 676
+      },
+      "initialReview": "absent",
+      "kind": "public",
+      "retry": {
+        "promptHash": "c07854c4abfc7671c734e4007e5264426fab0b7e2e0185e25d221c2294f7e001",
+        "answer": "Math.min(end,Math.max(0,(x<=0)?0:(x>=end)?end:(Math.round(x/step)*step)))",
+        "ms": 6230,
+        "reason": "public",
+        "failures": 60
+      },
+      "finalReview": "absent",
+      "plain": "public",
+      "checked": "public",
+      "fileMs": 0,
+      "mcpMs": 183
+    },
+    {
+      "id": "motion",
+      "first": {
+        "promptHash": "84e5b4329d863305768f1d0157f61c2ae45b1d4049faab4bb3b75459c59c3fe9",
+        "answer": "(2*yes < members) || (yes === 0) || (3*yes < 2*(yes + no)) || (yes + no === 0) ? false : true",
+        "ms": 5867,
+        "reason": "public",
+        "failures": 298
+      },
+      "initialReview": "passed",
+      "kind": "public",
+      "retry": {
+        "promptHash": "832ab0fae94b1fbcfd9bf4ed9e05b1b6b6c59dd0ad74f41a04ae3cdd0c17b9c9",
+        "answer": "(no)",
+        "ms": 4841,
+        "reason": "public",
+        "failures": 1819
+      },
+      "finalReview": "retry",
+      "plain": "public",
+      "checked": "public",
+      "fileMs": 0,
+      "mcpMs": 195
+    },
+    {
+      "id": "fan",
+      "first": {
+        "promptHash": "387f140cbfe1256e783d303bba7974384f11268529a0ff667db273e5b2419d44",
+        "answer": "maintenance?false:alarm?true:temp>=28?true:temp<22?false:on",
+        "ms": 4734,
+        "reason": null,
+        "failures": 0
+      },
+      "initialReview": "absent",
+      "kind": null,
+      "retry": null,
+      "finalReview": null,
+      "plain": "solved",
+      "checked": "solved",
+      "fileMs": 0,
+      "mcpMs": 176
+    },
+    {
+      "id": "booklet",
+      "first": {
+        "promptHash": "1c4030e2f6b4ce253ea82675a2379bfa77d723ba14db62a0ca755a5a9ba8dc47",
+        "answer": "Math.min(pages-2*sheet,2*sheet+1)-1",
+        "ms": 4271,
+        "reason": "public",
+        "failures": 435
+      },
+      "initialReview": "passed",
+      "kind": "public",
+      "retry": {
+        "promptHash": "25e7932d4a9e647a7514574897bf91c983fb7c2800fa8312f3af4a9d833359ef",
+        "answer": "(0<Math.min(pages,4*sheet)-2*sheet)===1?Math.min(pages,4*sheet)-2*sheet-1:0",
+        "ms": 6621,
+        "reason": "public",
+        "failures": 421
+      },
+      "finalReview": "passed",
+      "plain": "public",
+      "checked": "public",
+      "fileMs": 0,
+      "mcpMs": 191
+    },
+    {
+      "id": "trimmed",
+      "first": {
+        "promptHash": "6737483629218257a7666f38a1309f316bfc62cc9a4cc32450c74d5576e4632a",
+        "answer": null,
+        "ms": 11337,
+        "reason": "invalid",
+        "failures": 2401
+      },
+      "initialReview": "absent",
+      "kind": "public",
+      "retry": {
+        "promptHash": "064e8d367ab34062e621d54602fbb7d5049bf5142c4775870b70cb0b7a3b9586",
+        "answer": "Math.min(Math.max(a,b),Math.max(c,d))+Math.max(Math.min(a,b),Math.min(c,d))",
+        "ms": 4878,
+        "reason": null,
+        "failures": 0
+      },
+      "finalReview": "absent",
+      "plain": "solved",
+      "checked": "solved",
+      "fileMs": 0,
+      "mcpMs": 321
+    },
+    {
+      "id": "refills",
+      "first": {
+        "promptHash": "6bb62e7beef842836e888ae4072334f83b4fa542eb69109a56d2aad520472a81",
+        "answer": "full+empty+Math.floor((full+empty-1)/(rate-1))",
+        "ms": 4661,
+        "reason": null,
+        "failures": 1617
+      },
+      "initialReview": "retry",
+      "kind": "targeted",
+      "retry": {
+        "promptHash": "5894d3503bd88b6be82c0f4ae01d2dca058eba34f82b7d8206cafe867c06af84",
+        "answer": "Math.floor((full+empty)/(rate-1))",
+        "ms": 4919,
+        "reason": "public",
+        "failures": 1693
+      },
+      "finalReview": "retry",
+      "plain": "wrong",
+      "checked": "public",
+      "fileMs": 0,
+      "mcpMs": 191
+    },
+    {
+      "id": "fare",
+      "first": {
+        "promptHash": "f003a1f42c3ffd480992f0cf619011b2f9b70d3f2fba1d4f7544723ab7ec518d",
+        "answer": "amount===0?0:amount<3?-1:amount%5===1?Math.floor((amount-1)/5)+1:Math.ceil(amount/5)",
+        "ms": 5055,
+        "reason": "public",
+        "failures": 59
+      },
+      "initialReview": "passed",
+      "kind": "public",
+      "retry": {
+        "promptHash": "a4c62e7ad5829b665576a64252e8378233a6c8a572e754c91e84f6f95c518af8",
+        "answer": "amount===0?0:amount<3?-1:amount%5===1?Math.floor((amount-1)/5)+1:Math.ceil(amount/5)",
+        "ms": 5939,
+        "reason": "public",
+        "failures": 59
+      },
+      "finalReview": "passed",
+      "plain": "public",
+      "checked": "public",
+      "fileMs": 0,
+      "mcpMs": 181
+    },
+    {
+      "id": "duet",
+      "first": {
+        "promptHash": "304176df2c12cc93316f10d8403db433eaa1a77d8f6cf382f0b6a3c2bfe48096",
+        "answer": "Math.floor(hi/4)-Math.floor((lo-1)/4)+Math.floor(hi/6)-Math.floor((lo-1)/6)-2*(Math.floor(hi/12)-Math.floor((lo-1)/12))",
+        "ms": 7391,
+        "reason": null,
+        "failures": 0
+      },
+      "initialReview": "absent",
+      "kind": null,
+      "retry": null,
+      "finalReview": null,
+      "plain": "solved",
+      "checked": "solved",
+      "fileMs": 0,
+      "mcpMs": 355
+    }
+  ],
+  "digest": "431cb3dbbb84a8704ea6440220abf937f9b745b07e40291106ae5a540557bf5a"
+}

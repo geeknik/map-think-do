@@ -13,11 +13,43 @@ The server advertises two tools over stdio.
 
 The server still accepts `code-reasoning` as an alias for `map-think-do` from older clients. Only the two advertised names appear in `tools/list`.
 
-[Installation](#installation) · [Targeted retries](#does-replaying-a-failure-help) · [Failure recall](#does-failure-recall-prevent-repeat-mistakes) · [Choosing one test](#which-test-is-worth-running-first) · [Historical bugs](#historical-bug-benchmark) · [Multi-file debugging](#multi-file-debugging-benchmark) · [Bug repair](#bug-repair-benchmark) · [Repeat detection](#benchmark-for-spotting-repeated-work)
+[Installation](#installation) · [New bugs](#do-saved-checks-help-on-new-bugs) · [Targeted retries](#does-replaying-a-failure-help) · [Failure recall](#does-failure-recall-prevent-repeat-mistakes) · [Choosing one test](#which-test-is-worth-running-first) · [Historical bugs](#historical-bug-benchmark) · [Multi-file debugging](#multi-file-debugging-benchmark) · [Bug repair](#bug-repair-benchmark) · [Repeat detection](#benchmark-for-spotting-repeated-work)
+
+## Do saved checks help on new bugs?
+
+**Ternary Bonsai 27B solved the same 5 of 20 bugs with and without saved checks.** The client returned three wrong patches using public tests alone and one with saved checks. It withheld two more patches. Neither extra retry produced a correct fix.
+
+| Client policy                                                              | Full passes | Wrong patches returned | Patches withheld | Repair chats |
+| -------------------------------------------------------------------------- | ----------: | ---------------------: | ---------------: | -----------: |
+| Public tests and one retry on failure                                      |        5/20 |                      3 |               12 |           35 |
+| Public tests plus [MCP regression review](#compare-fixes-with-a-tool-call) |        5/20 |                      1 |               14 |           37 |
+
+The saved checks caught errors in byte alignment and bottle refills. Both patches passed the public examples. On the alignment task, an already aligned record needed zero padding. The model returned a full block, then added parentheses and made the same mistake. The client rejected both versions.
+
+One wrong patch survived. When turning exactly 180 degrees, the saved case required a counterclockwise turn. The patch passed that case but still turned counterclockwise when the preference switched to clockwise. **A saved example can rule out a fix. Passing it cannot establish correctness.**
+
+The [earlier 37/39 result](#does-replaying-a-failure-help) used a menu of archived expressions on previously studied problems. Here the model wrote each repair from scratch. We found no repair gain on this new set. A local JSON file agreed with every MCP decision, so these results give no accuracy advantage to either storage method.
+
+<details>
+<summary>Prospective protocol, costs and offline replay</summary>
+
+We [froze the protocol](https://github.com/geeknik/map-think-do/commit/9dae1e05de1d3551ce5fa7aa6787ec8044160b0b) before sampling. The [20 synthetic tasks](./test/prospective/cases.js) were new to this project’s repair studies. Each prompt included a specification, a broken JavaScript expression and two public examples, one failing and one passing. The grader checked strict equality on all 34,078 fixture inputs across the tasks. Each task counted once. These small functions do not establish how well the model repairs whole repositories.
+
+We first ran 20 separate discovery chats. For each valid expression we saved the first nonpublic failure in fixture order with a representable output. Fourteen tasks yielded a check, five were solved and one reply was invalid. We recorded the same checks through MCP feedback and in JSON, then closed the writer. All 20 tasks stayed in the comparison. A real project would need a reliable source of expected outputs.
+
+Both policies started from the same 20 fresh answers. Fifteen failed syntax or public tests and received a shared retry using public feedback only. A saved failure could trigger a retry only when the first answer passed the public tests. Each policy had at most one retry per task. The client withheld invalid replies and patches that still failed its checks. Withheld patches counted as unsolved.
+
+The [runner](./test/prospective/run.js) used a fresh server per task. It interpreted expressions locally with a restricted parser and submitted 26 measured results via `regression_results`. It checked the server’s verdicts against direct JSON comparisons. Identical prompts shared a model reply. The client handled tool calls and enforced the verdicts.
+
+Discovery took 107.9 seconds of chat time, separate from the table. The shared repair chats took 206.1 seconds and the two additional chats took 10.0 seconds. MCP sessions including startup and shutdown took about 7.5 seconds outside chat. JSON reads totaled 4 milliseconds, rounded per read. We used LM Studio defaults with reasoning off and no fixed seed.
+
+See the [manifest](./test/prospective/manifest.json) and [saved replies and scores](./test/prospective/results.json). At the results commit, run `npm ci` and `node test/prospective/run.js --verify` to rebuild both histories and replay the decisions and grades offline. Use `node test/prospective/run.js --smoke` to check the protocol without the saved replies.
+
+</details>
 
 ## Does replaying a failure help?
 
-**Ternary Bonsai 27B went from 30 to 37 correct repairs out of 39 when the client tested proposed fixes against saved failures and retried only the ones that failed.** Asking it to reconsider every answer without those tests yielded 28 correct repairs.
+**In a retrospective study, Ternary Bonsai 27B went from 30 to 37 correct repairs out of 39 when the client tested proposed fixes against saved failures and retried only the ones that failed.** Asking it to reconsider every answer without those tests yielded 28 correct repairs.
 
 | What the client did                                                       | Full passes | Wrong patches returned | Patches withheld | Extra model calls |
 | ------------------------------------------------------------------------- | ----------: | ---------------------: | ---------------: | ----------------: |
