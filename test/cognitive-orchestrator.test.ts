@@ -292,12 +292,85 @@ async function testReportedEvidenceStaysSeparateFromClaim(): Promise<void> {
   assert.strictEqual(matchingHypothesis.status, 'active');
   assert.doesNotMatch(matchingHypothesis.statement, /cache purge/);
   assert.deepStrictEqual(matchingHypothesis.supporting_evidence, [
-    'the issue disappears after the cache purge.',
+    {
+      observation: 'the issue disappears after the cache purge.',
+      thought_number: 2,
+      source: 'wording',
+    },
   ]);
   assert.strictEqual(matchingHypothesis.last_confidence_update, undefined);
 
+  for (const [index, reason] of [
+    'the timeout no longer occurs after a purge',
+    'the timeout does not disappear after a purge',
+    'the timeout still occurs without caching',
+  ].entries()) {
+    const ambiguous = await orchestrator.processThought(
+      createMockThought({
+        thought: `The root cause is likely stale cache invalidation after deploy because ${reason}.`,
+        thought_number: index + 3,
+      })
+    );
+    assert.deepStrictEqual(ambiguous.cognitiveState.hypothesis_ledger, [matchingHypothesis]);
+  }
+
   await orchestrator.dispose();
   console.log('  ✓ Reported evidence stays separate from the claim');
+}
+
+async function testEvidenceLifecycle(): Promise<void> {
+  const orchestrator = await createTestCognitiveOrchestrator();
+  try {
+    const initial = await orchestrator.processThought(
+      createMockThought({ thought: 'Hypothesis: the queue delays delivery.' })
+    );
+    const [claim] = initial.cognitiveState.hypothesis_ledger;
+    const evidence = { hypothesis_id: claim.id, relation: 'contradicts' } as const;
+    for (const n of [2, 3, 4, 5]) {
+      const result = await orchestrator.processThought(
+        createMockThought({
+          thought: `Queue empty for ${n} minutes during delay.`,
+          thought_number: n,
+          evidence,
+        })
+      );
+      assert.match(
+        result.actionRanking.primary.action,
+        new RegExp(`counterexample from step ${n}`)
+      );
+      result.cognitiveState.hypothesis_ledger[0].contradicting_evidence[0].thought_number = 99;
+    }
+    const [current] = orchestrator.getCognitiveState().hypothesis_ledger;
+    assert.deepStrictEqual(
+      current.contradicting_evidence.map(item => item.thought_number),
+      [3, 4, 5]
+    );
+    const mismatch = await orchestrator.processThought(
+      createMockThought({ thought: '(0,4) expected 1, got 0', thought_number: 6, evidence })
+    );
+    assert.ok(mismatch.actionRanking.primary.signals.includes('test_mismatch'));
+    assert.strictEqual(mismatch.cognitiveState.hypothesis_ledger[0].status, 'challenged');
+
+    const replacement = await orchestrator.processThought(
+      createMockThought({
+        thought: 'The receiver delays delivery.',
+        thought_number: 7,
+        is_revision: true,
+        revises_thought: 1,
+      })
+    );
+    const [revised] = replacement.cognitiveState.hypothesis_ledger;
+    assert.notStrictEqual(revised.id, claim.id);
+    assert.strictEqual(revised.created_at_thought, 7);
+    assert.deepStrictEqual(revised.contradicting_evidence, []);
+    await assert.rejects(
+      orchestrator.processThought(createMockThought({ thought_number: 8, evidence })),
+      /current ledger/i
+    );
+    assert.deepStrictEqual(orchestrator.getCognitiveState().hypothesis_ledger, [revised]);
+  } finally {
+    await orchestrator.dispose();
+  }
 }
 
 async function testRevisionThoughtUpdatesHypothesisLedger(): Promise<void> {
@@ -333,8 +406,15 @@ async function testRevisionThoughtUpdatesHypothesisLedger(): Promise<void> {
   );
 
   assert.ok(matchingHypothesis, 'Should keep the revised hypothesis in the ledger');
-  assert.strictEqual(matchingHypothesis.status, 'revised');
-  assert.deepStrictEqual(matchingHypothesis.contradicting_evidence, ['retries still fail.']);
+  assert.strictEqual(matchingHypothesis.status, 'challenged');
+  assert.deepStrictEqual(matchingHypothesis.contradicting_evidence, [
+    { observation: 'retries still fail.', thought_number: 3, source: 'revision' },
+  ]);
+  const { primary } = revisionResult.actionRanking;
+  assert.match(primary.rationale, /step 3.*contradicts.*step 1/i);
+  assert.match(primary.action, /counterexample.*step 3/i);
+  assert.strictEqual(primary.action, matchingHypothesis.next_validation_step);
+  assert.deepStrictEqual(revisionResult.recommendations, [primary.action]);
   const other = revisionResult.cognitiveState.hypothesis_ledger.find(entry =>
     entry.statement.includes('queue')
   );
@@ -675,6 +755,76 @@ async function testSessionAttribution(): Promise<void> {
     const retry = await step('Start over', 1, false);
     assert.notStrictEqual(retry.session_id, active.session_id);
     assert.strictEqual(retry.cognitive_state.thought_count, 1);
+
+    const alternatives =
+      'Hypothesis: stale cache entries cause retry failures. Hypothesis: stale queue entries cause retry failures.';
+    const claims = await step(alternatives, 1, false);
+    assert.strictEqual(claims.hypothesis_ledger.length, 2);
+    const [cache, queue] = claims.hypothesis_ledger;
+    assert.notStrictEqual(cache.id, queue.id);
+    const report = {
+      thought: 'Draining the queue restored delivery.',
+      thought_number: 2,
+      total_thoughts: 3,
+      next_thought_needed: true,
+      evidence: { hypothesis_id: queue.id, relation: 'supports' },
+    };
+    const supported = await call('map-think-do', report);
+    assert.strictEqual(supported.session_id, claims.session_id);
+    assert.match(supported.action_ranking.primary.action, /control/i);
+    assert.doesNotMatch(supported.ai_recommendations.join(' '), /converge/i);
+    const counter = {
+      ...report,
+      thought: 'Retries still failed because delivery timed out with an empty queue.',
+      thought_number: 3,
+      next_thought_needed: false,
+      evidence: { hypothesis_id: queue.id, relation: 'contradicts' },
+    };
+    const mixed = await call('map-think-do', counter);
+    const [contested, untouched] = mixed.hypothesis_ledger;
+    assert.strictEqual(mixed.hypothesis_ledger.length, 2);
+    assert.deepStrictEqual(untouched, cache);
+    assert.strictEqual(contested.id, queue.id);
+    assert.strictEqual(contested.status, 'contested');
+    assert.deepStrictEqual(contested.supporting_evidence, [report.thought]);
+    assert.deepStrictEqual(contested.contradicting_evidence, [counter.thought]);
+    assert.deepStrictEqual(contested.evidence_sources, {
+      supports: [{ thought_number: 2, source: 'explicit' }],
+      contradicts: [{ thought_number: 3, source: 'explicit' }],
+    });
+    assert.strictEqual(mixed.reasoning_mode, 'validation');
+    assert.match(mixed.action_ranking.primary.action, /steps 2 and 3.*same input/i);
+    assert.match(mixed.action_ranking.primary.rationale, /step 2.*supports.*step 3.*contradicts/i);
+    assert.doesNotMatch(mixed.ai_recommendations.join(' '), /converge/i);
+
+    const duplicate = await call('map-think-do', { ...counter, thought_number: 4 });
+    assert.deepStrictEqual(duplicate.hypothesis_ledger[0], contested);
+    const count = db.prepare('SELECT count(*) FROM thoughts').pluck();
+    const before = count.get();
+    const next = { ...counter, thought_number: 5 };
+    for (const invalid of [
+      { ...counter, thought_number: 2, thought: 'Another delayed delivery.' },
+      { ...next, thought: report.thought },
+      { ...next, thought: queue.statement },
+      { ...next, thought: 'x'.repeat(501) },
+      { ...next, is_revision: true, revises_thought: 1 },
+      { ...next, branch_id: 'other', branch_from_thought: 1 },
+      { ...next, evidence: { ...counter.evidence, extra: true } },
+      { ...next, evidence: { ...counter.evidence, relation: 'proves' } },
+    ]) {
+      assert.strictEqual(
+        (await client.callTool({ name: 'map-think-do', arguments: invalid })).isError,
+        true
+      );
+    }
+    assert.strictEqual(count.get(), before);
+    const restarted = await step(alternatives, 1, true);
+    assert.notStrictEqual(restarted.hypothesis_ledger[1].id, queue.id);
+    assert.strictEqual(
+      (await client.callTool({ name: 'map-think-do', arguments: counter })).isError,
+      true
+    );
+    assert.strictEqual(count.get(), Number(before) + 1);
   } finally {
     db?.close();
     try {
@@ -1577,6 +1727,10 @@ const tests = [
   {
     name: 'Reported evidence stays separate from the claim',
     fn: testReportedEvidenceStaysSeparateFromClaim,
+  },
+  {
+    name: 'Evidence retention, priority and invalidation',
+    fn: testEvidenceLifecycle,
   },
   {
     name: 'Revision thought updates hypothesis ledger',

@@ -345,7 +345,7 @@ Pass this object as the `arguments` of a `tools/call` request for `map-think-do`
 
 Use a nonempty `thought` of up to 20,000 characters, a `thought_number` from 1 to 20, and a positive integer for `total_thoughts`. Set `next_thought_needed` to `false` on the final step.
 
-Each server process handles one active session at a time. After a final step, the next independent thought starts a fresh session with a new ID and empty history. An explicit branch or revision can still refer to the completed session until you start another one. Use separate processes for concurrent conversations.
+Each server process handles one active session at a time. After a final step, the next independent thought starts a fresh session with a new ID and empty history. An explicit branch, revision or evidence report can still refer to the completed session until you start another one. Use separate processes for concurrent conversations.
 
 You can send consecutive checks without a delay. The plugin cooldown still allows the server to analyze and save each step. If the server reports that it could not save a thought, check local storage and restart at step 1. Earlier saved steps remain available for feedback.
 
@@ -363,6 +363,27 @@ To revise the first step, send another call in the same session.
 ```
 
 For a branch, supply both `branch_from_thought` and a nonempty `branch_id`. Reference an existing step and omit the revision fields. You can also supply the boolean `needs_more_thoughts`. Both tools reject unknown fields. Omit unused optional fields entirely, including those shown only in the revision example.
+
+## Challenge a hypothesis
+
+Suppose step 1 says “Hypothesis: stale cache entries cause retry failures. Hypothesis: stale queue entries cause retry failures.” Pick the queue entry from `hypothesis_ledger` by its statement. Replace the placeholder below with its `id` and send another `map-think-do` call.
+
+```json
+{
+  "thought": "Retries still failed with an empty queue.",
+  "thought_number": 2,
+  "total_thoughts": 3,
+  "next_thought_needed": true,
+  "evidence": {
+    "hypothesis_id": "<id of the queue hypothesis>",
+    "relation": "contradicts"
+  }
+}
+```
+
+The queue claim becomes `challenged`. The server recommends reproducing the counterexample from step 2 and leaves the cache claim alone. If step 3 reports “Draining the queue restored delivery” with the same ID and `relation` set to `supports`, the claim becomes `contested`. The server suggests replaying both observations under the same conditions. Support alone prompts a negative control. Reported test failures still take priority.
+
+Use an unused step number, at most 500 characters and no branch or revision fields. The server saves the observation as a thought. The link lives only in the current process and session. Treat IDs as opaque and read them from the current ledger. Replacing or dropping a claim invalidates its ID.
 
 ## Report the outcome
 
@@ -413,7 +434,8 @@ With no match the server omits `prior_outcomes`. Otherwise it shows the closest 
 
 Start with `action_ranking.primary`. Its `action`, `rationale` and `signals` explain what to check next and why. For example, `test_mismatch` means a reported result differs from its expected value. The server compares the examples you supply. You run the tests.
 
-- `hypothesis_ledger` keeps up to six candidate explanations. A new claim starts with empty evidence lists. A later matching step can supply a reason after “because” or record a contradiction. Matching uses wording, so verify both the link and the evidence. Repeating a claim cannot validate it.
+- `hypothesis_ledger` keeps up to six explanations. Each entry records `created_at_thought`, `last_updated_thought` and the latest three distinct observations per side in `supporting_evidence` and `contradicting_evidence`.
+- `evidence_sources.supports` and `evidence_sources.contradicts` list the corresponding step numbers and sources in the same order. An `explicit` link comes from the caller. The server can also infer links from a matching “because” clause (`wording`) or a correction (`revision`). Check those interpretations. Use explicit links for ambiguous wording such as “the timeout no longer occurs.” No report automatically proves or disproves a claim.
 - `reasoning_mode` and `recent_mode_shifts` track the sequence alongside the step number, branch names and history length.
 - `cognitive_interventions` contains optional tradeoff prompts. Its metadata identifies the template, activation reason and decision focus. `detected_biases` shows possible patterns, the matching evidence and suggested checks.
 - `ai_recommendations` contains rule-based suggestions. `recommended_external_tools` lists matching names and sources.

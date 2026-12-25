@@ -16,13 +16,28 @@ export interface HypothesisConfidenceUpdate {
   reason: string;
 }
 
+export interface HypothesisEvidence {
+  observation: string;
+  thought_number: number;
+  source: 'explicit' | 'revision' | 'wording';
+}
+
 export interface HypothesisLedgerEntry {
   id: string;
+  created_at_thought: number;
   statement: string;
-  status: 'active' | 'strengthening' | 'weakening' | 'validated' | 'rejected' | 'revised';
+  status:
+    | 'active'
+    | 'strengthening'
+    | 'weakening'
+    | 'validated'
+    | 'rejected'
+    | 'revised'
+    | 'challenged'
+    | 'contested';
   confidence: number;
-  supporting_evidence: string[];
-  contradicting_evidence: string[];
+  supporting_evidence: HypothesisEvidence[];
+  contradicting_evidence: HypothesisEvidence[];
   next_validation_step: string;
   last_updated_thought: number;
   last_confidence_update?: HypothesisConfidenceUpdate;

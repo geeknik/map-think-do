@@ -73,7 +73,7 @@ import {
   MAX_PREVIOUS_THOUGHTS_CONTEXT,
   CUSTOM_PROMPTS_DIR,
 } from './utils/config.js';
-import { CognitiveOrchestrator } from './cognitive/cognitive-orchestrator.js';
+import { CognitiveOrchestrator, InvalidEvidenceError } from './cognitive/cognitive-orchestrator.js';
 import { createCognitiveOrchestrator } from './cognitive/cognitive-orchestrator-factory.js';
 import { Mutex } from './utils/mutex.js';
 import { StoredThought, ReasoningSession } from './memory/memory-store.js';
@@ -104,17 +104,7 @@ export enum LogLevel {
 /*                               DATA SCHEMAS                                 */
 /* -------------------------------------------------------------------------- */
 
-export interface ThoughtData {
-  thought: string;
-  thought_number: number;
-  total_thoughts: number;
-  next_thought_needed: boolean;
-  is_revision?: boolean;
-  revises_thought?: number;
-  branch_from_thought?: number;
-  branch_id?: string;
-  needs_more_thoughts?: boolean;
-}
+export type ThoughtData = z.input<typeof ThoughtDataSchema>;
 
 const ThoughtDataSchema = z
   .object({
@@ -131,8 +121,21 @@ const ThoughtDataSchema = z
     branch_from_thought: z.number().int().positive().optional(),
     branch_id: z.string().trim().min(1).optional(),
     needs_more_thoughts: z.boolean().optional(),
+    evidence: z
+      .strictObject({
+        hypothesis_id: z.uuid(),
+        relation: z.enum(['supports', 'contradicts']),
+      })
+      .optional(),
   })
   .strict()
+  .refine(
+    d => !d.evidence || (!d.is_revision && !d.branch_from_thought && d.thought.length <= 500),
+    {
+      message:
+        'Report evidence in a separate thought of at most 500 characters without a revision or branch.',
+    }
+  )
   .refine(
     d =>
       d.is_revision
@@ -212,6 +215,8 @@ For debugging, end the thought with one test per line. Include a nearby passing 
 Read action_ranking for the suggested check, rationale, alternatives and any proposed test inputs.
 The server compares reported results and does not run your tests. Verify suggestions independently.
 hypothesis_ledger tracks candidate explanations. reasoning_mode and recent_mode_shifts describe the sequence.
+To report an observation, put it in thought (up to 500 characters) and set evidence.hypothesis_id
+to a current ledger id and evidence.relation to "supports" or "contradicts". Omit revision and branch fields.
 cognitive_interventions contains optional tradeoff prompts with activation context. detected_biases
 lists possible wording patterns. Use session_id to report the outcome after testing.
 When present, prior_outcomes shows feedback on similar steps from other sessions. Treat saved
@@ -657,10 +662,21 @@ class CodeReasoningServer {
       })),
       hypothesis_ledger: cognitiveState.hypothesis_ledger.map(entry => ({
         id: entry.id,
+        created_at_thought: entry.created_at_thought,
         statement: entry.statement,
         status: entry.status,
-        supporting_evidence: entry.supporting_evidence,
-        contradicting_evidence: entry.contradicting_evidence,
+        supporting_evidence: entry.supporting_evidence.map(item => item.observation),
+        contradicting_evidence: entry.contradicting_evidence.map(item => item.observation),
+        evidence_sources: {
+          supports: entry.supporting_evidence.map(({ thought_number, source }) => ({
+            thought_number,
+            source,
+          })),
+          contradicts: entry.contradicting_evidence.map(({ thought_number, source }) => ({
+            thought_number,
+            source,
+          })),
+        },
         next_validation_step: entry.next_validation_step,
         last_updated_thought: entry.last_updated_thought,
       })),
@@ -762,6 +778,12 @@ class CodeReasoningServer {
       }
       const reference = data.branch_from_thought ?? data.revises_thought;
       if (
+        data.evidence &&
+        this.thoughtHistory.some(t => t.thought_number === data.thought_number)
+      ) {
+        return this.buildToolError('Choose an unused thought number for this observation.');
+      }
+      if (
         reference !== undefined &&
         !this.thoughtHistory.some(t => t.thought_number === reference)
       ) {
@@ -771,7 +793,11 @@ class CodeReasoningServer {
         );
       }
 
-      if (this.thoughtHistory.at(-1)?.next_thought_needed === false && reference === undefined) {
+      if (
+        this.thoughtHistory.at(-1)?.next_thought_needed === false &&
+        reference === undefined &&
+        !data.evidence
+      ) {
         await this.startNextSession();
       }
 
@@ -848,6 +874,7 @@ class CodeReasoningServer {
 
       return this.buildSuccess(data, cognitiveResult, biasDetections);
     } catch (err) {
+      if (err instanceof InvalidEvidenceError) return this.buildToolError(err.message);
       // Handle validation errors with contextual guidance
       if (err instanceof ZodError) {
         if (this.cfg.debug) {

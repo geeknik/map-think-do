@@ -31,6 +31,7 @@ import { ValidatedThoughtData } from '../server.js';
 import {
   StateTracker,
   CognitiveState,
+  HypothesisEvidence,
   HypothesisLedgerEntry,
   ReasoningMode,
   ReasoningModeShift,
@@ -46,6 +47,8 @@ import {
   type TestCheck,
   type TestProbe,
 } from './test-result-hints.js';
+
+export class InvalidEvidenceError extends Error {}
 
 /**
  * Orchestrator configuration
@@ -247,6 +250,8 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
     thoughtData: ValidatedThoughtData,
     sessionContext?: Partial<ReasoningSession>
   ): Promise<ThoughtResult> {
+    // Reject invalid links before the tracker, plugins or storage see this step.
+    if (thoughtData.evidence) this.validateEvidence(thoughtData.evidence, thoughtData.thought);
     return this.generalBoundary.execute(
       async () => this.processThoughtInternal(thoughtData, sessionContext),
       {
@@ -661,6 +666,10 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
     insights: CognitiveInsight[],
     actionRanking: ActionRanking
   ): Promise<string[]> {
+    const topHypothesis = this.getTopUnresolvedHypothesis();
+    if (topHypothesis?.contradicting_evidence.length || topHypothesis?.supporting_evidence.length) {
+      return [actionRanking.primary.action];
+    }
     const repeatedReasoning = this.findRepeatedReasoningSignal(context, thoughtData.thought);
     const repeatWarning = repeatedReasoning
       ? `This thought is highly similar to a recent step (${Math.round(repeatedReasoning.similarity * 100)}% overlap) - add new evidence, test a different assumption, or converge on a decision`
@@ -674,7 +683,6 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
     const recommendations: string[] = [];
     const remainingThoughts = Math.max(0, thoughtData.total_thoughts - thoughtData.thought_number);
     const deadlineHours = this.getHoursUntilDeadline(context);
-    const topHypothesis = this.getTopUnresolvedHypothesis();
     const currentMode = this.cognitiveState.reasoning_mode || 'exploration';
     const latestModeShift = this.getLatestModeShift();
 
@@ -1221,11 +1229,13 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
     if (testAction) return testAction;
 
     if (topHypothesis) {
+      const check = this.evidenceCheck(topHypothesis);
+      if (check) return { ...check, signals };
       const personalizedValidationAction = this.personalizeValidationAction(topHypothesis);
       return {
         action: personalizedValidationAction,
         rationale: this.appendDecisionFocusRationale(
-          `The hypothesis from step ${topHypothesis.last_updated_thought} still needs a check.`,
+          `The hypothesis from step ${topHypothesis.created_at_thought} still needs a check.`,
           decisionFocus
         ),
         signals,
@@ -1365,6 +1375,13 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
     deadlineHours: number | undefined,
     signals: string[]
   ): RankedAction {
+    if (topHypothesis?.contradicting_evidence.length) {
+      return {
+        action: 'Hold off on accepting this explanation until the counterexample is resolved.',
+        rationale: 'A reported contradiction is still open.',
+        signals,
+      };
+    }
     if (deadlineHours !== undefined && deadlineHours <= 2) {
       return {
         action:
@@ -1473,8 +1490,8 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
       confidence_trajectory: [...(this.cognitiveState.confidence_trajectory || [])],
       hypothesis_ledger: (this.cognitiveState.hypothesis_ledger || []).map(entry => ({
         ...entry,
-        supporting_evidence: [...entry.supporting_evidence],
-        contradicting_evidence: [...entry.contradicting_evidence],
+        supporting_evidence: entry.supporting_evidence.map(item => ({ ...item })),
+        contradicting_evidence: entry.contradicting_evidence.map(item => ({ ...item })),
       })),
       recent_mode_shifts: (this.cognitiveState.recent_mode_shifts || []).map(shift => ({
         ...shift,
@@ -1531,6 +1548,13 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
         mode: 'branching',
         reason: `thought ${thoughtData.thought_number} explores an alternate branch from thought ${thoughtData.branch_from_thought}`,
       };
+    }
+
+    if (topHypothesis?.contradicting_evidence.length) {
+      return { mode: 'validation', reason: 'a reported counterexample needs to be checked' };
+    }
+    if (topHypothesis?.supporting_evidence.length) {
+      return { mode: 'validation', reason: 'a supporting observation still needs a control' };
     }
 
     if (
@@ -1594,12 +1618,26 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
   }
 
   private updateHypothesisLedger(thoughtData: ValidatedThoughtData): void {
-    const existingLedger = this.cognitiveState.hypothesis_ledger || [];
-    const updatedLedger = [...existingLedger];
+    const updatedLedger = [...this.cognitiveState.hypothesis_ledger];
+    const link = thoughtData.evidence;
+    if (link) {
+      const index = updatedLedger.findIndex(entry => entry.id === link.hypothesis_id);
+      if (index < 0)
+        throw new InvalidEvidenceError('Choose a hypothesis id from the current ledger.');
+      const [target] = updatedLedger.splice(index, 1);
+      updatedLedger.unshift(
+        this.recordEvidence(target, link.relation, {
+          observation: thoughtData.thought,
+          thought_number: thoughtData.thought_number,
+          source: 'explicit',
+        })
+      );
+      this.cognitiveState.hypothesis_ledger = updatedLedger;
+      return;
+    }
     const candidates = this.extractHypothesisCandidates(thoughtData);
 
-    for (let index = 0; index < candidates.length; index++) {
-      const candidate = candidates[index];
+    for (const candidate of candidates) {
       let matchingIndex = -1;
       if (thoughtData.revises_thought !== undefined) {
         matchingIndex = this.findRevisionTargetHypothesisIndex(
@@ -1617,19 +1655,16 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
           thoughtData
         );
       } else {
-        updatedLedger.push(
-          this.createHypothesisEntry(
-            candidate,
-            thoughtData,
-            `hyp_${thoughtData.thought_number}_${index}`
-          )
-        );
+        updatedLedger.push(this.createHypothesisEntry(candidate, thoughtData));
       }
     }
 
-    this.cognitiveState.hypothesis_ledger = updatedLedger
-      .sort((a, b) => b.last_updated_thought - a.last_updated_thought)
-      .slice(0, 6);
+    // Caller-supplied step numbers can go backwards on a branch.
+    const previous = this.cognitiveState.hypothesis_ledger;
+    this.cognitiveState.hypothesis_ledger = [
+      ...updatedLedger.filter(entry => !previous.includes(entry)),
+      ...updatedLedger.filter(entry => previous.includes(entry)),
+    ].slice(0, 6);
   }
 
   private extractHypothesisCandidates(thoughtData: ValidatedThoughtData): string[] {
@@ -1644,33 +1679,28 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
     const hypothesisCue =
       /\b(root cause|caused by|because|due to|suggests?|indicates?|likely|probably|appears?|seems?|assume|hypothesis|means|implies|points to)\b/i;
 
-    return thoughtSentences.filter(sentence => hypothesisCue.test(sentence));
+    return thoughtSentences.filter(sentence => hypothesisCue.test(sentence)).slice(0, 6);
   }
 
   private findMatchingHypothesisIndex(
     ledger: HypothesisLedgerEntry[],
     candidateStatement: string
   ): number {
-    const normalizedCandidate = this.normalizeThought(candidateStatement);
-    let strongestIndex = -1;
-    let strongestScore = 0;
+    // Keep competing explanations separate even when most of their words match.
+    // Only attach an inferred reason when the claim itself has one clear match.
+    const candidate = this.observationKey(candidateStatement);
+    const exact = ledger.findIndex(entry => this.observationKey(entry.statement) === candidate);
+    if (exact >= 0 || !/\bbecause\s+/i.test(candidate)) return exact;
 
-    for (let index = 0; index < ledger.length; index++) {
-      const existingStatement = this.normalizeThought(ledger[index].statement);
-      const similarity = this.calculateThoughtSimilarity(normalizedCandidate, existingStatement);
-      const sharedTokenCount = this.countSharedSignificantTokens(
-        normalizedCandidate,
-        existingStatement
+    const subject = (text: string) =>
+      this.observationKey(text.split(/\bbecause\s+/i, 1)[0]).replace(
+        /^(?:the )?root cause (?:is likely|still looks like|appears to be|is) /i,
+        ''
       );
-      const compositeScore = Math.max(similarity, sharedTokenCount >= 3 ? 0.4 : 0);
-
-      if (compositeScore > strongestScore) {
-        strongestScore = compositeScore;
-        strongestIndex = index;
-      }
-    }
-
-    return strongestScore >= 0.35 ? strongestIndex : -1;
+    const claim = subject(candidate);
+    if (!claim) return -1;
+    const matches = ledger.filter(entry => subject(entry.statement) === claim);
+    return matches.length === 1 ? ledger.indexOf(matches[0]) : -1;
   }
 
   private findRevisionTargetHypothesisIndex(
@@ -1680,25 +1710,18 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
     // A revision names a step, which can contain several competing claims.
     // Keep ambiguous revisions separate instead of guessing which one changed.
     const targets = ledger.filter(
-      entry => entry.id.startsWith(`hyp_${reference}_`) || entry.last_updated_thought === reference
+      entry => entry.created_at_thought === reference || entry.last_updated_thought === reference
     );
     return targets.length === 1 ? ledger.indexOf(targets[0]) : -1;
   }
 
-  private countSharedSignificantTokens(current: string, previous: string): number {
-    const currentTokens = this.getSignificantTokens(current);
-    const previousTokens = this.getSignificantTokens(previous);
-
-    return [...currentTokens].filter(token => previousTokens.has(token)).length;
-  }
-
   private createHypothesisEntry(
     statement: string,
-    thoughtData: ValidatedThoughtData,
-    id: string
+    thoughtData: ValidatedThoughtData
   ): HypothesisLedgerEntry {
     return {
-      id,
+      id: randomUUID(),
+      created_at_thought: thoughtData.thought_number,
       statement: statement.replace(/\s+/g, ' '),
       status: 'active',
       confidence: 0.5, // Required by the legacy state type. Never rank or validate by this value.
@@ -1715,40 +1738,108 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
     statement: string,
     thoughtData: ValidatedThoughtData
   ): HypothesisLedgerEntry {
-    const updated = { ...existing, last_updated_thought: thoughtData.thought_number };
-    if (existing.statement === statement.replace(/\s+/g, ' ')) {
-      return updated;
+    if (this.observationKey(existing.statement) === this.observationKey(statement)) {
+      return { ...existing, last_updated_thought: thoughtData.thought_number };
     }
 
-    // Keep the claim separate from the reason the caller gives for it.
-    // Repetition and word overlap alone cannot establish support or refutation.
-    const reason = statement.match(/\bbecause\s+(.+)/i)?.[1].trim();
-    if (thoughtData.is_revision) updated.status = 'revised';
-    if (
-      /\b(was wrong|is wrong|no longer|still occurs|contradicts?|disproved|ruled out)\b/i.test(
-        statement
-      )
-    ) {
-      updated.contradicting_evidence = this.limitEvidence([
-        ...existing.contradicting_evidence,
-        reason || statement,
-      ]);
-    } else if (thoughtData.is_revision) {
-      updated.statement = statement.replace(/\s+/g, ' ');
-      updated.supporting_evidence = [];
-      updated.contradicting_evidence = [];
-    } else if (reason && existing.last_updated_thought !== thoughtData.thought_number) {
-      updated.supporting_evidence = this.limitEvidence([...existing.supporting_evidence, reason]);
+    const reason = statement.match(/\bbecause\s+([\s\S]+)/i)?.[1].trim();
+    // A negation can describe either the symptom or its cause. Require an
+    // explicit link in that case. For revisions, inspect the correction itself.
+    const wording = thoughtData.is_revision ? statement.split(/\bbecause\b/i, 1)[0] : statement;
+    const negated = /\b(no|not|never|neither|without)\b|n['’]t\b/i.test(wording);
+    if (!thoughtData.is_revision && negated) return existing;
+    const contradiction =
+      !negated &&
+      /\b(was wrong|is wrong|still occurs|contradicts?|disproved|ruled out)\b/i.test(wording);
+    if (thoughtData.is_revision && !contradiction) {
+      // A replacement claim cannot inherit the old claim's evidence or links.
+      return { ...this.createHypothesisEntry(statement, thoughtData), status: 'revised' };
     }
+    if (!thoughtData.is_revision && existing.last_updated_thought === thoughtData.thought_number) {
+      return existing;
+    }
+    return this.recordEvidence(existing, contradiction ? 'contradicts' : 'supports', {
+      observation: reason || statement,
+      thought_number: thoughtData.thought_number,
+      source: thoughtData.is_revision ? 'revision' : 'wording',
+    });
+  }
+
+  private observationKey(text: string): string {
+    return text
+      .trim()
+      .replace(/\s+/g, ' ')
+      .replace(/[.!?]$/, '');
+  }
+
+  private validateEvidence(
+    link: NonNullable<ValidatedThoughtData['evidence']>,
+    text: string
+  ): void {
+    const target = this.cognitiveState.hypothesis_ledger.find(
+      entry => entry.id === link.hypothesis_id
+    );
+    if (!target) throw new InvalidEvidenceError('Choose a hypothesis id from the current ledger.');
+    const key = this.observationKey(text);
+    if (!key || key === this.observationKey(target.statement)) {
+      throw new InvalidEvidenceError('Supply an observation distinct from the hypothesis.');
+    }
+    const opposite =
+      link.relation === 'supports' ? target.contradicting_evidence : target.supporting_evidence;
+    if (opposite.some(item => this.observationKey(item.observation) === key)) {
+      throw new InvalidEvidenceError('This observation is already recorded on the opposite side.');
+    }
+  }
+
+  private recordEvidence(
+    entry: HypothesisLedgerEntry,
+    relation: 'supports' | 'contradicts',
+    item: HypothesisEvidence
+  ): HypothesisLedgerEntry {
+    const key = this.observationKey(item.observation);
+    const observations = [...entry.supporting_evidence, ...entry.contradicting_evidence];
+    if (
+      !key ||
+      key === this.observationKey(entry.statement) ||
+      observations.some(other => this.observationKey(other.observation) === key)
+    )
+      return entry;
+
+    const updated = { ...entry, last_updated_thought: item.thought_number };
+    const side = relation === 'supports' ? 'supporting_evidence' : 'contradicting_evidence';
+    updated[side] = [...entry[side], item].slice(-3);
+    if (updated.contradicting_evidence.length) {
+      updated.status = updated.supporting_evidence.length ? 'contested' : 'challenged';
+    }
+    updated.next_validation_step = this.evidenceCheck(updated)!.action;
     return updated;
   }
 
-  private limitEvidence(evidence: string[]): string[] {
-    return Array.from(
-      new Set(
-        evidence.map(item => item.replace(/\s+/g, ' ').trim()).filter(item => item.length > 0)
-      )
-    ).slice(0, 3);
+  private evidenceCheck(
+    entry: HypothesisLedgerEntry
+  ): Pick<RankedAction, 'action' | 'rationale'> | undefined {
+    const support = entry.supporting_evidence.at(-1)?.thought_number;
+    const counter = entry.contradicting_evidence.at(-1)?.thought_number;
+    const claim = `the claim from step ${entry.created_at_thought}`;
+    if (support && counter) {
+      return {
+        action: `Replay steps ${Math.min(support, counter)} and ${Math.max(support, counter)} with the same input and environment. Change one condition at a time to isolate the disagreement.`,
+        rationale: `Step ${support} supports ${claim}, but step ${counter} contradicts it. Both are reported observations.`,
+      };
+    }
+    if (counter) {
+      return {
+        action: `Reproduce the counterexample from step ${counter} with the suspected cause removed. If the symptom persists, test another explanation.`,
+        rationale: `The report in step ${counter} contradicts ${claim}. Check whether the claim needs to change.`,
+      };
+    }
+    if (support) {
+      return {
+        action: `Run a negative control for step ${support}. Remove the suspected cause while keeping other conditions fixed and check whether the effect disappears.`,
+        rationale: `The report in step ${support} supports ${claim}. A matching observation alone cannot establish causation.`,
+      };
+    }
+    return undefined;
   }
 
   private getTopUnresolvedHypothesis(): HypothesisLedgerEntry | undefined {
