@@ -1,0 +1,176 @@
+{
+  "schema": 1,
+  "run": "retry-v1",
+  "output": "test-results/retry-v1",
+  "source_commit": "pending",
+  "hypothesis": "H12. Saved checks plus one targeted retry increase full passes over both keeping the original and unaided reconsideration. Ties fail. Rejected retries count as unsolved.",
+  "scope": "All 39 plain recall-v1 replies across 13 tasks and three menu orders. No fresh first answers. Each earlier failed expression supplies only its first failing fixture input, in fixture order. This is retrospective.",
+  "protocol": "Reconsider every answer once with public examples. Separately, keep a passing original or retry once after a veto. Test all choices and remove failures before the targeted retry. Alternate which retry goes first by trial index. Each chat starts fresh.",
+  "controls": "Read the same history independently via JSON and fresh MCP processes. Require identical checks and retry prompts. Share the model draw on identical prompts. This measures the client policy and retrieval parity, not an accuracy advantage of either backend.",
+  "score": "Require strict equality on every fixture input. Reject invalid syntax and public failures. Reconsideration falls back to the original on rejection. After a veto no fallback is allowed. Count repeated behavior on the last proposal even if rejected.",
+  "timing": "Milliseconds for lookups including process lifecycle, and chats including CLI startup. Shared retries counted once. Setup and grading outside those totals. CPU and peak RSS cover the Node runner only.",
+  "model": "prism-ml/Ternary-Bonsai-2.5-27B-mlx-2bit",
+  "engine": "omlx-mac-arm64-apple-metal-advsimd@0.12.0",
+  "contextLength": 16384,
+  "parallel": 1,
+  "reasoning": "off",
+  "seed": null,
+  "sampling": "LM Studio defaults",
+  "diskPromptCache": "off",
+  "node": "v26.14.0",
+  "cliSha256": "643005612f21a9121e6d649cbf02d84629e2e6b22d78d5a352c03bd62d5302b4",
+  "limits": {
+    "workers": 1,
+    "wallSeconds": 1200,
+    "cpuSecondsPerProcess": 240,
+    "runnerHeapMiB": 512,
+    "fileKiB": 8192,
+    "chatSeconds": 60,
+    "chatOutputBytes": 65536,
+    "transportRetries": 0
+  },
+  "sources": {
+    "test/recall/run.js": "50b5a0961bbd1dec10b4890a514ce58e2a78a1283744f92ca6155b86d0bafba8",
+    "test/repair/run.js": "752b103496b63a049dc8b7e7ebaeb742377bb27ca8c5f57d15ec144bd8479cf9",
+    "package.json": "0166e4a27c213910aef4d77f924ff38e363b10d1458de3b6d544063e12effa78",
+    "package-lock.json": "ee2adb30f708ee8c6cc6e8ff99f33448cb214f9e8cc1cafdc8a129b9a7f12d79",
+    "tsconfig.json": "5bebd6ed025b1262d8e8ba97f5eb0f6969a4abbfadfe6ccaafee6c74261ae89c",
+    "index.ts": "431c249ad817261c10c3548bc97ecbeecde3b37be7b1fdb05c7999e34852ec3c",
+    "test/repair/cases.js": "522373b300eebae79fc60035f83733cf6c5f68362ab0e062c93464886d3fc8c1",
+    "test/repair/manifest.json": "d4f5b08bf47a6677020e0e3a2e843e31a6ea91d0f30dad1f6df1e11b7e9767e8",
+    "test/repair/results.json": "11a7db5d7038aa7acacb613ad5c22b3e521102827bec5d64af7b02e64ed53710",
+    "test/history/cases.js": "9064d15bbc58bfe5a59815dee0a69e7ad7c77c847841fadfa028bca1c444cc1e",
+    "test/history/manifest.json": "751235a004f8dda7563004b63fb2ba710b4caad81191b50bb189740a6125f8e3",
+    "test/history/results.json": "da27158d003816bb6c3e68c2f438b739db8afc92bcb641d4503c8cc3cd755fca",
+    "test/external/cases.js": "d2b5bd99da70101848f25314541fec936b5b454b57fa3574c2265621e2c4796a",
+    "test/external/manifest.json": "b325a2837253da09c5100c8aac643bae4ba7ac694a8ff96cafea219804774fb0",
+    "test/external/results.json": "996943b2b56acc0a4f94c135f72a403849c2bd0fba416f0e9782b745a0bd7c3e",
+    "test/comparison/cases.js": "26968066796afa592f4cb8b158ec5c5d4d0cfe8329a5cdf338d2bb89668d1719",
+    "test/comparison/manifest.json": "f5ac3f20f2c3f6bc860d673b86ecf4db6336955eaad7c0aa820f4cf18ae72474",
+    "test/comparison/results.json": "c3c9c95170ec68365f2abc50d2e3769761b21cb76b96fc8f40161e659b268586",
+    "test/retry/run.js": "1246a36ee17cf324734df5d87bc3dbbac6a4354f0b22952bd0576c2838d3b2af",
+    "test/recall/manifest.json": "be3561b7325b43dd465a1551b6effbef2cd14267e510184ef4de07d903af9e40",
+    "test/recall/results.json": "8c01dbf7749148c4190407758cf12be87f5d6b5d93269780a065238a0c06a9fc"
+  },
+  "serverSource": "5340082b1c7149530cfd9f12a5c1bc30be4be9bff33a60e7525128c850468310",
+  "build": "8065dfbe07b09ec4b44aa68fb0848e49901bdcb7b5aad99daddb8453d2dc3624",
+  "domain": [
+    {
+      "id": "repair/pages",
+      "inputs": 192,
+      "candidates": [0, 1, 24, 25],
+      "historyRound": 1,
+      "failures": [1],
+      "examples": [{ "inputs": [0, 1], "expected": 1, "actual": 0 }]
+    },
+    {
+      "id": "repair/wrap",
+      "inputs": 714,
+      "candidates": [2, 27],
+      "historyRound": 2,
+      "failures": [27],
+      "examples": [{ "inputs": [0, -25, 3], "expected": 2, "actual": -1 }]
+    },
+    {
+      "id": "repair/overlap",
+      "inputs": 441,
+      "candidates": [4, 5, 28, 29],
+      "historyRound": 1,
+      "failures": [5],
+      "examples": [{ "inputs": [0, 2, 1, 1], "expected": false, "actual": true }]
+    },
+    {
+      "id": "repair/quiet",
+      "inputs": 3456,
+      "candidates": [6, 7, 30, 31],
+      "historyRound": 1,
+      "failures": [6, 7],
+      "examples": [
+        { "inputs": [0, 0, 0], "expected": false, "actual": true },
+        { "inputs": [0, 0, 0], "expected": false, "actual": true }
+      ]
+    },
+    {
+      "id": "repair/shipping",
+      "inputs": 60,
+      "candidates": [8, 9, 32, 33],
+      "historyRound": 1,
+      "failures": [8, 9],
+      "examples": [
+        { "inputs": [7], "expected": 625, "actual": 750 },
+        { "inputs": [0], "expected": 0, "actual": 500 }
+      ]
+    },
+    {
+      "id": "repair/tiles",
+      "inputs": 510,
+      "candidates": [12, 36, 37],
+      "historyRound": 1,
+      "failures": [12],
+      "examples": [{ "inputs": [1, 2, 2], "expected": 1, "actual": 2 }]
+    },
+    {
+      "id": "history/notification",
+      "inputs": 25,
+      "candidates": [6, 7, 23],
+      "historyRound": 1,
+      "failures": [7],
+      "examples": [{ "inputs": [false, 0, false, 0], "expected": false, "actual": true }]
+    },
+    {
+      "id": "history/health",
+      "inputs": 60,
+      "candidates": [10, 26, 27],
+      "historyRound": 1,
+      "failures": [10],
+      "examples": [{ "inputs": [false, 0, 0], "expected": true, "actual": false }]
+    },
+    {
+      "id": "external/year",
+      "inputs": 214,
+      "candidates": [2, 18],
+      "historyRound": 1,
+      "failures": [2],
+      "examples": [{ "inputs": [true, 2000, 1, 29], "expected": true, "actual": false }]
+    },
+    {
+      "id": "external/splice",
+      "inputs": 33,
+      "candidates": [11, 26],
+      "historyRound": 2,
+      "failures": [26],
+      "examples": [{ "inputs": [0], "expected": false, "actual": true }]
+    },
+    {
+      "id": "comparison/padding",
+      "inputs": 194,
+      "candidates": [7, 24, 25, 26, 42],
+      "historyRound": 1,
+      "failures": [7],
+      "examples": [{ "inputs": [-6, false], "expected": -6, "actual": 0 }]
+    },
+    {
+      "id": "comparison/units",
+      "inputs": 172,
+      "candidates": [9, 10, 11, 27, 28, 29, 45, 46],
+      "historyRound": 1,
+      "failures": [9, 10, 11],
+      "examples": [
+        { "inputs": [1000, 1000, 8], "expected": 8, "actual": 9 },
+        { "inputs": [1000, 1000, 8], "expected": 8, "actual": 9 },
+        { "inputs": [1000, 1000, 8], "expected": 8, "actual": 9 }
+      ]
+    },
+    {
+      "id": "comparison/resize",
+      "inputs": 771,
+      "candidates": [12, 14, 30, 31, 32, 48, 49, 50],
+      "historyRound": 1,
+      "failures": [12],
+      "examples": [{ "inputs": [1, -64], "expected": true, "actual": false }]
+    }
+  ],
+  "rounds": 3,
+  "trials": 39,
+  "maxChats": 78
+}

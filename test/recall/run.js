@@ -73,6 +73,7 @@ function inventory() {
         answers,
         args: t.args,
         thought: t.spec,
+        publicTests: visible.map(inputs => ({ inputs, expected: oracle(...inputs) })),
         examples: visible.map(x => '(' + x + ') returns ' + oracle(...x)),
         known: prior.map(r => parse(r.text, t.args)),
       };
@@ -389,12 +390,16 @@ async function main([mode, id, ...extra]) {
   }
 }
 
-main(process.argv.slice(2)).catch(e => {
-  // Subprocess exceptions may contain whole prompts.
-  console.error(
-    'Recall study failed',
-    e.code ?? 'check arguments and pinned inputs',
-    e.stack?.split('\n').find(s => s.trim().startsWith('at '))
-  );
-  process.exitCode = 1;
-});
+export { grade, inventory, loaded, model, pins, promptFor, schedule, session, system };
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  main(process.argv.slice(2)).catch(e => {
+    // Subprocess exceptions may contain whole prompts.
+    console.error(
+      'Recall study failed',
+      e.code ?? 'check arguments and pinned inputs',
+      e.stack?.split('\n').find(s => s.trim().startsWith('at '))
+    );
+    process.exitCode = 1;
+  });
+}
