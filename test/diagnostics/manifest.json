@@ -1,0 +1,151 @@
+{
+  "schema": 1,
+  "run": "diagnostics-v1",
+  "output": "test-results/diagnostics-v1",
+  "source_commit": "pending",
+  "sources": {
+    "test/recall/run.js": "50b5a0961bbd1dec10b4890a514ce58e2a78a1283744f92ca6155b86d0bafba8",
+    "test/repair/run.js": "752b103496b63a049dc8b7e7ebaeb742377bb27ca8c5f57d15ec144bd8479cf9",
+    "package.json": "0166e4a27c213910aef4d77f924ff38e363b10d1458de3b6d544063e12effa78",
+    "package-lock.json": "ee2adb30f708ee8c6cc6e8ff99f33448cb214f9e8cc1cafdc8a129b9a7f12d79",
+    "tsconfig.json": "5bebd6ed025b1262d8e8ba97f5eb0f6969a4abbfadfe6ccaafee6c74261ae89c",
+    "index.ts": "431c249ad817261c10c3548bc97ecbeecde3b37be7b1fdb05c7999e34852ec3c",
+    "test/repair/cases.js": "522373b300eebae79fc60035f83733cf6c5f68362ab0e062c93464886d3fc8c1",
+    "test/repair/manifest.json": "d4f5b08bf47a6677020e0e3a2e843e31a6ea91d0f30dad1f6df1e11b7e9767e8",
+    "test/repair/results.json": "11a7db5d7038aa7acacb613ad5c22b3e521102827bec5d64af7b02e64ed53710",
+    "test/history/cases.js": "9064d15bbc58bfe5a59815dee0a69e7ad7c77c847841fadfa028bca1c444cc1e",
+    "test/history/manifest.json": "751235a004f8dda7563004b63fb2ba710b4caad81191b50bb189740a6125f8e3",
+    "test/history/results.json": "da27158d003816bb6c3e68c2f438b739db8afc92bcb641d4503c8cc3cd755fca",
+    "test/external/cases.js": "d2b5bd99da70101848f25314541fec936b5b454b57fa3574c2265621e2c4796a",
+    "test/external/manifest.json": "b325a2837253da09c5100c8aac643bae4ba7ac694a8ff96cafea219804774fb0",
+    "test/external/results.json": "996943b2b56acc0a4f94c135f72a403849c2bd0fba416f0e9782b745a0bd7c3e",
+    "test/comparison/cases.js": "26968066796afa592f4cb8b158ec5c5d4d0cfe8329a5cdf338d2bb89668d1719",
+    "test/comparison/manifest.json": "f5ac3f20f2c3f6bc860d673b86ecf4db6336955eaad7c0aa820f4cf18ae72474",
+    "test/comparison/results.json": "c3c9c95170ec68365f2abc50d2e3769761b21cb76b96fc8f40161e659b268586",
+    "test/diagnostics/run.js": "bea0dca6f2b84d931a6281bec3a4d4866c2e1f77a8c3f35f7771b28827ab0b06",
+    "test/prospective/cases.js": "7f2a4e33157e52130c609018704fe91ac8f968eb69f9d28de9a930d389c09f3c",
+    "test/prospective/manifest.json": "0f2aee47f7e0dd7cdbae1473ea484274230eb292649df2efed39287e9147f4e7",
+    "test/prospective/results.json": "a618ac3a68167f312cf2721c515531e701e11862d8f4d69c2d0b62ab33bd1917"
+  },
+  "serverSource": "465e4c8f5488a46035a024c57b64753eef9147fcd05c7c4f7d9fd12b1ad0d542",
+  "build": "c8f03e77bf6915c2cf0f5f58db11b2840451ac052396b196cbf0f6c841d48ce6",
+  "domain": [
+    {
+      "id": "bounce",
+      "count": 504,
+      "inputs": "6370687ff0fd34fea22aabf5ffb818be711d38992f68f59510b88cea817b4554",
+      "answers": "89eeede67ceb5cb3d47566968cbf6f3ccf0f8663dd950cdb90fdb22667507927",
+      "plain": "958a44feeb5b8462f0f9d13800133cea27463574ca61fbcee6444a047438d1fb"
+    },
+    {
+      "id": "caret",
+      "count": 2025,
+      "inputs": "b6484adc08e14e9087495d164b36c2bd26d9a7118fae70b988227a85732f99b2",
+      "answers": "cd63bde20e68d7710e5441caa426a5665634a93fd7a731124bad255c4f212674",
+      "plain": "8a05f401f290a8aa4169deab7418a746fb24d197c67cc5739371f0654672f31f"
+    },
+    {
+      "id": "kiln",
+      "count": 4401,
+      "inputs": "ecac68ee48a5a97ba116eaae903581ad9934453f3674d5795b9f251198d99c3a",
+      "answers": "b1eb9bcda2193549024877bb06774913c52b90f81fa1f73988bda49efd191eca",
+      "plain": "a262c5ea64032d50d82a12dcdb34aca8ee69e6d35f0509bda14f1733fc3633ea"
+    },
+    {
+      "id": "swing",
+      "count": 1476,
+      "inputs": "7fb73d5c9def3f5850117b7cd75400458914d04eb5c294c4171c240521b902eb",
+      "answers": "8d857062b7c4cd4df49f97528ce8953151f73c489f45fc5de41ddf7c8b07c809",
+      "plain": "80e0a082b4135f2fbf8663269f960c696cedf034b64c3069700e7c54d347b79b"
+    },
+    {
+      "id": "frame",
+      "count": 700,
+      "inputs": "d998e1d737c35c10114d48889ea04f8558356aca26a6d9083f89bd61c3920a87",
+      "answers": "02783fe7d1bc1515ac45fbbbe8a72b53a7aa1a9131d11c0637d56bd84f131619",
+      "plain": "4e0a5b93fab7d8e367371f3e82b7d4bcb62127e8110c43d34920076d1237bd07"
+    },
+    {
+      "id": "headings",
+      "count": 512,
+      "inputs": "0174897bf41630a587cd6037b978a7cb0a7743529f05a7c12aaa343bce5e4634",
+      "answers": "dee2e91c9b54396bdff93c57de98356c470aff8a815e510405e2172ad77bbe00",
+      "plain": "5c894c43263dbcec83203693ac5a99ced9fd1b04840163af3fbd9bef3dbb1bf4"
+    },
+    {
+      "id": "merge-rank",
+      "count": 2880,
+      "inputs": "a330a8e58c21ca987398f8bc378e00562749a399571f31cb793e2b32c8b00234",
+      "answers": "a0e70348abb5c2facdda93b1b8c704669d1c92a1b458b05185c54b734f644ce4",
+      "plain": "e0d78fae7f0021c88b51cbcd3b244342488c3de044c97c51ae665d91126f6c8a"
+    },
+    {
+      "id": "benches",
+      "count": 456,
+      "inputs": "18fa525f2202aeca85f4e44e6b83ca3bfa6719d273df6847e4af85947cc76a1a",
+      "answers": "62ae6facbf4705fea0867f976f957bebead30de6d72e2d4215663941bdc13bef",
+      "plain": "a6563af36a92cae610596577f8555f94f331210e8bcd82de8a9287de64d05577"
+    },
+    {
+      "id": "allocate",
+      "count": 3780,
+      "inputs": "087a357edd8b31910f86f784705fd14b08fa7a530e2c79f23eef8460269c0d5e",
+      "answers": "9f5037bb79913780d07f95add5d77ec8c667ea71ee4cb15b02c4b194c81fad22",
+      "plain": "c7c57b5d54fa40c4da1350240f1e0e39bb5ea5378bd13ca6f2d5bcba05d27baa"
+    },
+    {
+      "id": "snap",
+      "count": 4104,
+      "inputs": "4360098735c7b265f2cda913ec128619159b9fe2515e0b16c2050173d7d352ef",
+      "answers": "ef85839a3b608f84cbd0cfd7048a29b7fda5e4d28039f23ecc1fa4eed4daaff9",
+      "plain": "37b4dcc6fd01a56b2d78695686a867d21e63d8ee328800a06332862d995617af"
+    },
+    {
+      "id": "motion",
+      "count": 1819,
+      "inputs": "7f17da592e7526206eb2167a13c699f58374e34fd77beb04c3333235d172921a",
+      "answers": "86d2d4669a442396c5bd61fdb55de2da5db0b365e68f31147fb2af7603641e9e",
+      "plain": "be6f623c2763517dffbefa3f4de827d9b19df9c1f1b9e6b50547ce7a7b2a1e3a"
+    },
+    {
+      "id": "booklet",
+      "count": 480,
+      "inputs": "584e51e0d6134f3bdcc5de52d8dcddd0781aaa85002b1d7d6767566e74e7a57e",
+      "answers": "a6ef1d05157e589fc07f791bfa23c41c7d4dc760f9ed052f5b3b4db4eb6646a6",
+      "plain": "0cb373a0cb39f7d6bf8f3ddb71120a8f7fe5c04aca0cb7d69a8e4b7ff1526c4b"
+    },
+    {
+      "id": "fare",
+      "count": 151,
+      "inputs": "0beca216afd62b62d4af27b971b8c3579c3583b935bac644c7be681af060335d",
+      "answers": "850b45ab2713dd5256c8ff75eed3bf9459c297e6fffc95e517d6c58c1747664b",
+      "plain": "b5bb557ff03afca95921a160fce0ead936d761f4d3dc984957538c3f09e8fe18"
+    }
+  ],
+  "hypothesis": "H14. Adding the MCP repair action increases total full passes over plain before/after feedback on the 13 public failures from prospective-v1. A tie or loss fails this prediction.",
+  "population": "All parseable first answers failing either public check. Exclude five public passes and two invalid replies. Retrospective development set, descriptive only.",
+  "protocol": "Two rounds in fixture order. One fresh retry per arm and task per round. Plain first for even zero-based indices in round one, reversed in round two. Same specification, original, first answer and public outputs. Append only primary.action for assisted. Reuse one isolated MCP response per task. No hidden feedback or chat history.",
+  "scoring": "Strict equality on every input. Count invalid (stored as null), public failures, public passes with hidden errors, full passes, paired gains and losses, and per-round totals. No best-of selection.",
+  "timing": "Integer ms per CLI chat, MCP session and grading call. Overall wall ms, runner CPU us and peak KiB exclude child resource counters. No speed claim.",
+  "model": "prism-ml/Ternary-Bonsai-2.5-27B-mlx-2bit",
+  "engine": "omlx-mac-arm64-apple-metal-advsimd@0.12.0",
+  "contextLength": 16384,
+  "parallel": 1,
+  "reasoning": "off",
+  "seed": null,
+  "sampling": "LM Studio defaults",
+  "diskPromptCache": "off",
+  "node": "v26.14.0",
+  "cliSha256": "643005612f21a9121e6d649cbf02d84629e2e6b22d78d5a352c03bd62d5302b4",
+  "limits": {
+    "workers": 1,
+    "wallSeconds": 1200,
+    "cpuSecondsPerProcess": 240,
+    "runnerHeapMiB": 512,
+    "fileKiB": 8192,
+    "chatSeconds": 60,
+    "chatOutputBytes": 65536,
+    "transportRetries": 0,
+    "maxChats": 52
+  }
+}
