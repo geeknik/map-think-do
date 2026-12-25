@@ -1,0 +1,254 @@
+{
+  "schema": 1,
+  "run": "prospective-v1",
+  "output": "test-results/prospective-v1",
+  "source_commit": "pending",
+  "sources": {
+    "test/recall/run.js": "50b5a0961bbd1dec10b4890a514ce58e2a78a1283744f92ca6155b86d0bafba8",
+    "test/repair/run.js": "752b103496b63a049dc8b7e7ebaeb742377bb27ca8c5f57d15ec144bd8479cf9",
+    "package.json": "0166e4a27c213910aef4d77f924ff38e363b10d1458de3b6d544063e12effa78",
+    "package-lock.json": "ee2adb30f708ee8c6cc6e8ff99f33448cb214f9e8cc1cafdc8a129b9a7f12d79",
+    "tsconfig.json": "5bebd6ed025b1262d8e8ba97f5eb0f6969a4abbfadfe6ccaafee6c74261ae89c",
+    "index.ts": "431c249ad817261c10c3548bc97ecbeecde3b37be7b1fdb05c7999e34852ec3c",
+    "test/repair/cases.js": "522373b300eebae79fc60035f83733cf6c5f68362ab0e062c93464886d3fc8c1",
+    "test/repair/manifest.json": "d4f5b08bf47a6677020e0e3a2e843e31a6ea91d0f30dad1f6df1e11b7e9767e8",
+    "test/repair/results.json": "11a7db5d7038aa7acacb613ad5c22b3e521102827bec5d64af7b02e64ed53710",
+    "test/history/cases.js": "9064d15bbc58bfe5a59815dee0a69e7ad7c77c847841fadfa028bca1c444cc1e",
+    "test/history/manifest.json": "751235a004f8dda7563004b63fb2ba710b4caad81191b50bb189740a6125f8e3",
+    "test/history/results.json": "da27158d003816bb6c3e68c2f438b739db8afc92bcb641d4503c8cc3cd755fca",
+    "test/external/cases.js": "d2b5bd99da70101848f25314541fec936b5b454b57fa3574c2265621e2c4796a",
+    "test/external/manifest.json": "b325a2837253da09c5100c8aac643bae4ba7ac694a8ff96cafea219804774fb0",
+    "test/external/results.json": "996943b2b56acc0a4f94c135f72a403849c2bd0fba416f0e9782b745a0bd7c3e",
+    "test/comparison/cases.js": "26968066796afa592f4cb8b158ec5c5d4d0cfe8329a5cdf338d2bb89668d1719",
+    "test/comparison/manifest.json": "f5ac3f20f2c3f6bc860d673b86ecf4db6336955eaad7c0aa820f4cf18ae72474",
+    "test/comparison/results.json": "c3c9c95170ec68365f2abc50d2e3769761b21cb76b96fc8f40161e659b268586",
+    "test/prospective/run.js": "4102712dbd105a895210030ff1b57d8d48db47bee06169f3354c05763a0e92f6",
+    "test/prospective/cases.js": "7f2a4e33157e52130c609018704fe91ac8f968eb69f9d28de9a930d389c09f3c"
+  },
+  "serverSource": "4b1bf78a5ebfaaaf6c720cd35668f773891d23d343b2012d11a7af7f94bdc920",
+  "build": "a0afd9c50a9caaab192f0300c62ab02c95c895f96e82fedc400a183e54d5c4e3",
+  "hypothesis": "H13. On all 20 new synthetic bugs, adding saved checks to a public-test repair loop increases the count of full passes. Ties fail. Withholding a patch never counts as solving a task.",
+  "domain": [
+    {
+      "id": "bounce",
+      "count": 504,
+      "inputs": "6370687ff0fd34fea22aabf5ffb818be711d38992f68f59510b88cea817b4554",
+      "answers": "89eeede67ceb5cb3d47566968cbf6f3ccf0f8663dd950cdb90fdb22667507927",
+      "public": [
+        [4, 4],
+        [4, 2]
+      ]
+    },
+    {
+      "id": "stamps",
+      "count": 1295,
+      "inputs": "2165cbcb6b8015136c0f16ef701612de9d6cbaf1768d929c3a91aa7e464b14b2",
+      "answers": "b26d6896a9d17ac5e4174b5284058755d7a15decffac8468a9689a44fc5163c8",
+      "public": [
+        [12, 3, 1],
+        [4, 3, 2]
+      ]
+    },
+    {
+      "id": "caret",
+      "count": 2025,
+      "inputs": "b6484adc08e14e9087495d164b36c2bd26d9a7118fae70b988227a85732f99b2",
+      "answers": "cd63bde20e68d7710e5441caa426a5665634a93fd7a731124bad255c4f212674",
+      "public": [
+        [4, 2, 6, 1],
+        [1, 3, 5, 2]
+      ]
+    },
+    {
+      "id": "kiln",
+      "count": 4401,
+      "inputs": "ecac68ee48a5a97ba116eaae903581ad9934453f3674d5795b9f251198d99c3a",
+      "answers": "b1eb9bcda2193549024877bb06774913c52b90f81fa1f73988bda49efd191eca",
+      "public": [[1441], [31]]
+    },
+    {
+      "id": "swing",
+      "count": 1476,
+      "inputs": "7fb73d5c9def3f5850117b7cd75400458914d04eb5c294c4171c240521b902eb",
+      "answers": "8d857062b7c4cd4df49f97528ce8953151f73c489f45fc5de41ddf7c8b07c809",
+      "public": [
+        [6, 4, 2],
+        [7, 4, 2]
+      ]
+    },
+    {
+      "id": "frame",
+      "count": 700,
+      "inputs": "d998e1d737c35c10114d48889ea04f8558356aca26a6d9083f89bd61c3920a87",
+      "answers": "02783fe7d1bc1515ac45fbbbe8a72b53a7aa1a9131d11c0637d56bd84f131619",
+      "public": [
+        [4, 3, 1],
+        [5, 6, 0]
+      ]
+    },
+    {
+      "id": "headings",
+      "count": 512,
+      "inputs": "0174897bf41630a587cd6037b978a7cb0a7743529f05a7c12aaa343bce5e4634",
+      "answers": "dee2e91c9b54396bdff93c57de98356c470aff8a815e510405e2172ad77bbe00",
+      "public": [
+        [350, 10, true],
+        [30, 50, false]
+      ]
+    },
+    {
+      "id": "merge-rank",
+      "count": 2880,
+      "inputs": "a330a8e58c21ca987398f8bc378e00562749a399571f31cb793e2b32c8b00234",
+      "answers": "a0e70348abb5c2facdda93b1b8c704669d1c92a1b458b05185c54b734f644ce4",
+      "public": [
+        [1, 5, 1, 2, 4],
+        [2, 4, 1, 2, 4]
+      ]
+    },
+    {
+      "id": "benches",
+      "count": 456,
+      "inputs": "18fa525f2202aeca85f4e44e6b83ca3bfa6719d273df6847e4af85947cc76a1a",
+      "answers": "62ae6facbf4705fea0867f976f957bebead30de6d72e2d4215663941bdc13bef",
+      "public": [
+        [5, 1, false, false],
+        [4, 1, true, false]
+      ]
+    },
+    {
+      "id": "allocate",
+      "count": 3780,
+      "inputs": "087a357edd8b31910f86f784705fd14b08fa7a530e2c79f23eef8460269c0d5e",
+      "answers": "9f5037bb79913780d07f95add5d77ec8c667ea71ee4cb15b02c4b194c81fad22",
+      "public": [
+        [7, 3, 2, 2],
+        [6, 3, 1, 0]
+      ]
+    },
+    {
+      "id": "snake",
+      "count": 1520,
+      "inputs": "b778b34a0dbd97197a932647260c60b2e495fcdf4c412f95d356760cd96aaf73",
+      "answers": "cc7fd58e70734cf94e5043a7f64af12835ecee5f582e1f4ff39963b5e5dba70b",
+      "public": [
+        [4, 7, 4],
+        [2, 7, 4]
+      ]
+    },
+    {
+      "id": "align",
+      "count": 1800,
+      "inputs": "38a3bec5de1d9d4d42adf7ab04e3126c180c0ed4e103da31818e1b6453f6166d",
+      "answers": "d2a131bb56076b924332193690ba734997decfa2378eeb6501cbe6de5ad3dfd3",
+      "public": [
+        [3, 2, 8, false],
+        [0, 2, 8, false]
+      ]
+    },
+    {
+      "id": "snap",
+      "count": 4104,
+      "inputs": "4360098735c7b265f2cda913ec128619159b9fe2515e0b16c2050173d7d352ef",
+      "answers": "ef85839a3b608f84cbd0cfd7048a29b7fda5e4d28039f23ecc1fa4eed4daaff9",
+      "public": [
+        [8, 6, 10],
+        [2, 4, 10]
+      ]
+    },
+    {
+      "id": "motion",
+      "count": 1819,
+      "inputs": "7f17da592e7526206eb2167a13c699f58374e34fd77beb04c3333235d172921a",
+      "answers": "86d2d4669a442396c5bd61fdb55de2da5db0b365e68f31147fb2af7603641e9e",
+      "public": [
+        [9, 4, 2, 1],
+        [6, 4, 1, 0]
+      ]
+    },
+    {
+      "id": "fan",
+      "count": 112,
+      "inputs": "ac2e705a323e170c18a2a3fef449d427fec96845fcc5dd97f0a7c37c5df2da8a",
+      "answers": "ca07587d81fa20e3635ac4e2864235aa49d81891192d6174728ef1df6a609df2",
+      "public": [
+        [25, true, false, false],
+        [30, false, false, false]
+      ]
+    },
+    {
+      "id": "booklet",
+      "count": 480,
+      "inputs": "584e51e0d6134f3bdcc5de52d8dcddd0781aaa85002b1d7d6767566e74e7a57e",
+      "answers": "a6ef1d05157e589fc07f791bfa23c41c7d4dc760f9ed052f5b3b4db4eb6646a6",
+      "public": [
+        [9, 0],
+        [12, 1]
+      ]
+    },
+    {
+      "id": "trimmed",
+      "count": 2401,
+      "inputs": "4780b15b82965bc7defb9fa594b1477ecf21df189b392eaf211fc21230772029",
+      "answers": "6d7f036e95f905ff1e6f9724f61bf2adf8e65daa425ce0d089ba34ce872ba11c",
+      "public": [
+        [0, 2, 3, 4],
+        [2, 2, 2, 2]
+      ]
+    },
+    {
+      "id": "refills",
+      "count": 1771,
+      "inputs": "a812aaa2ee9d0672083280a35cb13b6fb3ae85e694857bf55f5c2dc50f279d83",
+      "answers": "0d7c57bcd0937979d0c3be90429236e05abc893daa1124c4545ff6f1c56cae35",
+      "public": [
+        [9, 0, 3],
+        [3, 0, 3]
+      ]
+    },
+    {
+      "id": "fare",
+      "count": 151,
+      "inputs": "0beca216afd62b62d4af27b971b8c3579c3583b935bac644c7be681af060335d",
+      "answers": "850b45ab2713dd5256c8ff75eed3bf9459c297e6fffc95e517d6c58c1747664b",
+      "public": [[7], [10]]
+    },
+    {
+      "id": "duet",
+      "count": 1891,
+      "inputs": "fcd23c6e9f20b6a5632be1ee84288e3fbdc0e84f907da66970072bfa63c7f656",
+      "answers": "7e3bb8dd52f998342955a29b31c701d2f16fdf6aa02102f418bd50658809d54f",
+      "public": [
+        [0, 12],
+        [1, 6]
+      ]
+    }
+  ],
+  "scope": "One discovery chat and one new first repair per task in fixture order, with all discovery chats completed first. No menus, supplied fixes, exclusions or adaptive sampling. Descriptive only.",
+  "history": "For each parseable discovery reply, save the first nonpublic mismatch with a representable output in fixture order, even if a public test failed. Otherwise no history. Store the same single report per key via feedback and local JSON. Close the writer. No later writes to feedback.",
+  "protocol": "One shared fresh first repair. Invalid or public-failing replies get one shared retry with public feedback only. Otherwise only a saved failure triggers one targeted retry with that test. No further retry. Enforce public checks and, for history clients, saved checks on the last proposal.",
+  "control": "Read each key by fresh MCP process and JSON independently. Submit measured outputs to MCP, compare with direct JSON equality and require matching decisions. Identical prompts share a model draw. No backend accuracy comparison.",
+  "scoring": "Strict equality on all fixture inputs. Withhold invalid replies, public failures and, for history clients, failed or unrepresentable saved checks. Invalid syntax stored as null. Count full passes, wrong returns, withheld and paired changes across all 20. No full-domain score feeds a repair.",
+  "timing": "Integer ms per chat including CLI overhead, file reads, MCP sessions including startup and close (excluding chats), setup and wall. Node runner CPU and peak RSS exclude children. No speed claim.",
+  "model": "prism-ml/Ternary-Bonsai-2.5-27B-mlx-2bit",
+  "engine": "omlx-mac-arm64-apple-metal-advsimd@0.12.0",
+  "contextLength": 16384,
+  "parallel": 1,
+  "reasoning": "off",
+  "seed": null,
+  "sampling": "LM Studio defaults",
+  "diskPromptCache": "off",
+  "node": "v26.14.0",
+  "cliSha256": "643005612f21a9121e6d649cbf02d84629e2e6b22d78d5a352c03bd62d5302b4",
+  "limits": {
+    "workers": 1,
+    "wallSeconds": 1800,
+    "cpuSecondsPerProcess": 240,
+    "runnerHeapMiB": 512,
+    "fileKiB": 8192,
+    "chatSeconds": 60,
+    "chatOutputBytes": 65536,
+    "transportRetries": 0,
+    "maxChats": 60
+  }
+}
