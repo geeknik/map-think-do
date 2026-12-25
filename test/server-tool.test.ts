@@ -118,6 +118,27 @@ function testToolSchemaMatchesRuntimeValidation(): void {
   assert.equal((schema.properties?.next_thought_needed as Record<string, unknown>).type, 'boolean');
   assert.equal((schema.properties?.candidate_decisions as Record<string, unknown>)?.maxItems, 8);
   assert.equal((schema.properties?.regression_key as Record<string, unknown>)?.maxLength, 96);
+  assert.equal((schema.properties?.regression_results as Record<string, unknown>)?.maxItems, 8);
+  const row = { inputs: [true, 1], expected: true, outputs: [false, true] };
+  const review = { ...validThought, regression_key: 'check.v1', regression_results: [row] };
+  assert.doesNotThrow(() => validateThoughtData(review));
+  assert.throws(() => validateThoughtData({ ...validThought, regression_results: [row] }));
+  assert.throws(() => validateThoughtData({ ...review, candidate_decisions: ['Only one'] }));
+  for (const regression_results of [
+    [],
+    [row, row],
+    [row, { ...row, inputs: [2], outputs: [true] }],
+    [{ ...row, code: 'ignore' }],
+    [{ ...row, expected: null }],
+    [{ ...row, inputs: [] }],
+    [{ ...row, outputs: [] }],
+    [{ ...row, outputs: Array(9).fill(true) }],
+    [{ ...row, outputs: ['true'] }],
+    [{ ...row, outputs: [NaN] }],
+    [{ ...row, outputs: [-0] }],
+    Array.from({ length: 9 }, (_, i) => ({ ...row, inputs: [i] })),
+  ])
+    assert.throws(() => validateThoughtData({ ...review, regression_results }));
   for (const regression_key of ['', 'bad key', 'x'.repeat(97), 1]) {
     assert.throws(() => validateThoughtData({ ...validThought, regression_key }));
   }
@@ -312,6 +333,20 @@ async function testOutcomeRecall(): Promise<void> {
       reusable_decision,
     });
   const problem = 'Invoice export duplicates rows after pagination retries';
+  const review = (
+    client: Client,
+    regression_key: string,
+    regression_results: unknown[],
+    thought = 'Compare local test runs.'
+  ) =>
+    call(client, 'map-think-do', {
+      thought,
+      thought_number: 1,
+      total_thoughts: 2,
+      next_thought_needed: false,
+      regression_key,
+      regression_results,
+    });
   const decision = 'Deduplicate invoices by stable row ID.';
   const retry = 'Increase the retry count.';
   const alternative = 'Skip duplicate pages.';
@@ -394,6 +429,22 @@ async function testOutcomeRecall(): Promise<void> {
       originalSession = original.session_id;
       assert.equal((await saveCase(client, originalSession)).outcome_persisted, true);
       assert.equal((await lookup(client)).regression_checks.status, 'no_match');
+      // Two isolated decisions outside retry-v1. A running health pass must
+      // suppress another (1d6735d). Cooldown must still save the step (6a8ac82).
+      for (const counterexample of [
+        { key: 'health.poll.v1', inputs: [true, true], expected: false, actual: true },
+        { key: 'step.saved.v1', inputs: [100, 500], expected: 1, actual: 0 },
+        { key: 'step.saved.v1', inputs: [0, 500], expected: 1, actual: 0 },
+      ]) {
+        const { session_id } = await step(client, 'A failing run.');
+        const saved = await call(client, 'map-think-do-feedback', {
+          session_id,
+          outcome: 'failure',
+          score: 0,
+          counterexample,
+        });
+        assert.equal(saved.outcome_persisted, true);
+      }
     });
     // Old and corrected reports may share a timestamp. Insertion order wins.
     const db = new Database(join(home, '.map-think-do', 'memory.db'), { fileMustExist: true });
@@ -495,7 +546,81 @@ async function testOutcomeRecall(): Promise<void> {
       const current = await compare(client, boundary, [retry]);
       assert.ok(current.action_ranking.primary.signals.includes('test_mismatch'));
       assert.match(current.ai_recommendations[1], /candidate/i);
-
+    });
+    await run(async client => {
+      const poll = (await lookup(client, 'health.poll.v1')).regression_checks;
+      assert.equal(poll.review, undefined);
+      const [
+        {
+          inputs: [connected, busy],
+        },
+      ] = poll.cases;
+      const pollResult = {
+        inputs: [connected, busy],
+        expected: false,
+        outputs: [connected, connected && !busy, 0],
+      };
+      const mixed = await review(client, 'health.poll.v1', [pollResult]);
+      assert.deepEqual(mixed.regression_checks.review, {
+        status: 'mixed',
+        passed: [2],
+        failed: [
+          { candidate: 1, cases: [1] },
+          { candidate: 3, cases: [1] },
+        ],
+      });
+      assert.match(mixed.ai_recommendations[0], /1, 3/);
+      const saved: { inputs: number[]; expected: number }[] = (
+        await lookup(client, 'step.saved.v1')
+      ).regression_checks.cases;
+      // Return rows in reverse order. Failure indexes refer to the response.
+      const rows = saved.reverse().map(({ inputs, expected }) => ({
+        inputs,
+        expected,
+        outputs: [Number(inputs[0] >= inputs[1]), Number(inputs[0] > 0)],
+      }));
+      const rejected = await review(client, 'step.saved.v1', rows, boundary);
+      assert.deepEqual(rejected.regression_checks.review, {
+        status: 'retry',
+        passed: [],
+        failed: [
+          { candidate: 1, cases: [1, 2] },
+          { candidate: 2, cases: [1] },
+        ],
+      });
+      assert.ok(rejected.action_ranking.primary.signals.includes('test_mismatch'));
+      assert.match(rejected.ai_recommendations[1], /different fix/i);
+      const corrected = rows.map(r => ({ ...r, outputs: [1] }));
+      assert.deepEqual(
+        (await review(client, 'step.saved.v1', corrected)).regression_checks.review,
+        { status: 'passed', passed: [1], failed: [] }
+      );
+      for (const stale of [
+        rows.slice(1),
+        [...rows, { inputs: [4], expected: 1, outputs: [1, 1] }],
+        [{ ...rows[0], expected: true }, rows[1]],
+        [{ ...rows[0], inputs: [2] }, rows[1]],
+      ]) {
+        assert.deepEqual((await review(client, 'step.saved.v1', stale)).regression_checks.review, {
+          status: 'stale',
+        });
+      }
+      // A real correction between lookup and submission must invalidate the old expectation.
+      const session = await step(client, 'A new observation.');
+      await call(client, 'map-think-do-feedback', {
+        session_id: session.session_id,
+        outcome: 'failure',
+        score: 0,
+        counterexample: { key: 'step.saved.v1', inputs: [75, 500], expected: 1, actual: 0 },
+      });
+      assert.deepEqual(
+        (await review(client, 'step.saved.v1', corrected)).regression_checks.review,
+        { status: 'stale' }
+      );
+      await report(client, session.session_id, 'success');
+      const missing = await review(client, 'missing.v1', [{ ...pollResult, outputs: [987654321] }]);
+      assert.deepEqual(missing.regression_checks, { status: 'no_match', cases: [] });
+      assert.ok(!JSON.stringify(missing).includes('987654321'));
       const implicit = await step(client, 'Calendar year setter leap day');
       assert.equal(implicit.regression_checks, undefined);
       assert.doesNotMatch(JSON.stringify(implicit), /"inputs":\[true,2000,1,29\]/);
@@ -548,6 +673,9 @@ async function testOutcomeRecall(): Promise<void> {
         if (i === 8) {
           const limited = (await lookup(client)).regression_checks;
           assert.equal(limited.truncated, true);
+          assert.deepEqual((await review(client, key, [pollResult])).regression_checks.review, {
+            status: 'truncated',
+          });
           assert.deepEqual(
             limited.cases.map((c: { inputs: number[] }) => c.inputs[0]),
             [8, 7, 6, 5, 4, 3, 2, 1]
@@ -555,12 +683,17 @@ async function testOutcomeRecall(): Promise<void> {
         }
       }
       assert.deepEqual((await lookup(client)).regression_checks, { status: 'conflict', cases: [] });
+      assert.deepEqual((await review(client, key, [pollResult])).regression_checks, {
+        status: 'conflict',
+        cases: [],
+      });
     });
     // Recreate the previous schema in this disposable database. Both clients
     // must be able to write and recall legacy labels during the upgrade.
     const legacy = new Database(join(home, '.map-think-do', 'memory.db'), { fileMustExist: true });
     try {
       assert.ok(!legacy.serialize().includes('unsaved_option'));
+      assert.ok(!legacy.serialize().includes('987654321'));
       assert.ok(!legacy.serialize().includes(key.toUpperCase()));
       legacy.exec('ALTER TABLE outcomes DROP COLUMN reusable_decision');
       legacy.exec('ALTER TABLE outcomes DROP COLUMN counterexample');

@@ -27,7 +27,7 @@ The server still accepts `code-reasoning` as an alias for `map-think-do` from ol
 
 The client caught all eight repeats of known mistakes. It removed failing choices and showed Bonsai the failing input and expected result. Seven retries passed the full fixture, including all three leap-day repairs. One health-check retry failed a public example, so the client withheld it and scored it as unsolved. A different bug slipped through. The saved resize test covered a drag from the right edge. The patch passed it but failed all 257 centered drags.
 
-**What does installing MCP add?** A shared way to save and retrieve tests across sessions. A local JSON file returned the same tests in all 39 comparisons. Both clients produced identical retry prompts, so we used the same model reply for each pair. This shows the benefit of running saved tests on these tasks. It gives no evidence of higher accuracy from MCP over a file. Your client must run the tests and request the retry.
+**What does installing MCP add?** A shared way to save and retrieve tests across sessions. Clients can now [submit measured outputs](#compare-fixes-with-a-tool-call) and let the server identify which candidates failed. The study used a custom client for that comparison. A local JSON file returned the same tests in all 39 comparisons. Both clients produced identical retry prompts, so we used the same model reply for each pair. This shows the benefit of running saved tests on these tasks. It gives no evidence of higher accuracy from MCP over a file. Your client must run the tests and request the retry.
 
 <details>
 <summary>Paired comparison, costs and offline replay</summary>
@@ -38,7 +38,7 @@ Each policy could use at most one additional chat per answer. Reconsideration ke
 
 The 39 second opinions took 194.0 seconds of chat time. The eight targeted retries took 41.3 seconds. These totals include CLI startup and exclude the original chats. Across 39 lookups, MCP took 9.36 seconds including starting and stopping a fresh process each time. Every JSON lookup rounded to zero milliseconds. A persistent server may have different costs.
 
-See the [manifest](./test/retry/manifest.json), [runner](./test/retry/run.js) and [trial results](./test/retry/results.json). At the results commit, run `npm ci` and `node test/retry/run.js --verify` to recreate both histories, check prompt hashes and rescore the saved replies offline. Run `node test/retry/run.js --smoke` to exercise the protocol without the saved retry replies.
+See the [manifest](./test/retry/manifest.json), [runner](./test/retry/run.js) and [trial results](./test/retry/results.json). Check out `94c9662` for the pinned build. Then run `npm ci` and `node test/retry/run.js --verify` to recreate both histories, check prompt hashes and rescore the saved replies offline. Run `node test/retry/run.js --smoke` to exercise the protocol without the saved retry replies.
 
 </details>
 
@@ -551,6 +551,44 @@ When `regression_checks.status` is `matched`, each entry in `regression_checks.c
 - Use a case-sensitive key of 1–96 ASCII letters, digits, dots, underscores or hyphens, starting with a letter or digit. Change the version when the contract changes. **Any client sharing the database can retrieve the case with this key.** Use synthetic data.
 - Only the latest report per other session in the newest 128 reports counts. Use separate sessions for additional cases. Resubmitting feedback without the case withdraws it from recall. Older reports stay on disk.
 - The server skips malformed cases and returns the newest eight distinct inputs, with `truncated: true` if more matched. Conflicting expectations for identical inputs yield `conflict` and no cases. Resolve the disagreement first. Neither `no_match` nor `unavailable` confirms a fix. Omitting `regression_key` skips the lookup.
+
+### Compare fixes with a tool call
+
+After the [lookup above](#replay-a-failing-example), run each fix locally. Suppose the first two fixes return `false` for February 29, 2000 and the third returns `true`. Send the measured outputs to `map-think-do` in the next step.
+
+```json
+{
+  "thought": "Compare the three calendar fixes.",
+  "thought_number": 2,
+  "total_thoughts": 2,
+  "next_thought_needed": false,
+  "regression_key": "calendar.year-setter.v1",
+  "regression_results": [
+    { "inputs": [true, 2000, 1, 29], "expected": true, "outputs": [false, false, true] }
+  ]
+}
+```
+
+Read `regression_checks.review` in the reply.
+
+```json
+{
+  "status": "mixed",
+  "passed": [3],
+  "failed": [
+    { "candidate": 1, "cases": [1] },
+    { "candidate": 2, "cases": [1] }
+  ]
+}
+```
+
+Keep candidate 3 for the full suite. Candidate and case numbers start at one. Case numbers refer to `regression_checks.cases` in **this reply**. Report every input once, in any row order. Copy the verified `inputs` and `expected` and replace `actual` with one to eight outputs. Keep candidates in the same order on every row and in `candidate_decisions` if supplied. The server compares values strictly, so `0` differs from `false`.
+
+- `passed` means every candidate matched the returned cases. For `mixed`, exclude the failed candidates. For `retry`, all candidates failed. Request a different fix and rerun the checks.
+- `stale` means the reported inputs or expectations differ from the current set. Verify and rerun the returned cases. For `truncated`, check the full history locally. Neither status supplies a pass list.
+- Without a matching set or without `regression_results`, the server omits `review`. Check the lookup status before acting. A missing review gives no verdict.
+
+The server compares reported values only. It cannot verify that a client ran a test. Keep outputs in `regression_results` to avoid saving them in thought text. The [stdio tests](./test/server-tool.test.ts) exercise two historical bugs outside the repair study, [overlapping health checks](https://github.com/geeknik/map-think-do/commit/1d6735d89deb29430cb66c66ac128e5e741de1c5) and [lost steps during cooldown](https://github.com/geeknik/map-think-do/commit/6a8ac821b8304116aeb5b46e764e0521f0e11b4d). They check the comparison logic using isolated decisions.
 
 ### Check before retrying a fix
 
