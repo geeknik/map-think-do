@@ -1322,6 +1322,104 @@ async function testAdviceUsesLatestTestResults(): Promise<void> {
   }
 }
 
+async function testRepairFeedback(): Promise<void> {
+  const orchestrator = await createTestCognitiveOrchestrator();
+  let step = 0;
+  async function review(thought: string) {
+    const result = await orchestrator.processThought(
+      createMockThought({ thought, thought_number: ++step, total_thoughts: 30 })
+    );
+    const primary = result.actionRanking.primary;
+    assert.strictEqual(result.recommendations[0], primary.action);
+    assert.doesNotMatch(JSON.stringify(primary), /78213|98765|privateRate/);
+    return primary;
+  }
+
+  try {
+    const retry = await review(
+      '(6,4,2) returned 3, expected 2, before 2.\n(7,4,2) returned 3, expected 3, before 2.'
+    );
+    assert.deepStrictEqual(retry.signals, ['test_mismatch']);
+    assert.match(retry.action, /check 1.*used to pass.*fixed check 2/i);
+    assert.match(retry.action, /same output.*different results.*argument 1/i);
+    assert.deepStrictEqual(retry.repair_comparison, {
+      regressed: [1],
+      fixed: [2],
+      still_passing: [],
+      unchanged_failures: [],
+      changed_failures: [],
+    });
+
+    const unchanged = await review(
+      '(78213) returned 98765, expected 0, before 98765.\n(1) returned 1, expected 1, before 1.'
+    );
+    assert.match(unchanged.action, /unchanged on every reported input.*check 2.*reaches the edit/i);
+    assert.match(
+      (await review('(1) returned 0, expected 1, before 0.')).action,
+      /same wrong result/i
+    );
+    const overshot = await review(
+      '(8,6,10) returned 12, expected 10, before 6.\n(2,4,10) returned 0, expected 4, before 4.'
+    );
+    assert.match(overshot.action, /past the target.*check 2.*used to pass/i);
+    assert.match(overshot.action, /opposite directions/i);
+    const raw = await review('(4,4) returned 1, expected 2.\r\n(4,2) returned 2, expected 2.');
+    assert.match(raw.action, /failing check 1 of 2.*argument 2.*stay fixed/i);
+    assert.strictEqual(raw.repair_comparison, undefined);
+    const mixed = await review(
+      [
+        '(1) returned 0, expected false, before false.',
+        '(2) returned false, expected false, before 0.',
+        '(3) returned true, expected true, before true.',
+        '(4) returned true, expected false, before true.',
+        '(5) returned 1, expected true, before 0.',
+      ].join('\n')
+    );
+    assert.deepStrictEqual(mixed.repair_comparison, {
+      regressed: [1],
+      fixed: [2],
+      still_passing: [3],
+      unchanged_failures: [4],
+      changed_failures: [5],
+    });
+    assert.match(mixed.action, /return type/);
+    assert.match((await review('(1) returned -4, expected -2, before -5.')).action, /toward/);
+    assert.match((await review('(1) returned -5, expected -2, before -4.')).action, /away/);
+    const row = '(1) returned 1, expected 2, before 1.';
+    for (const prefix of [
+      row,
+      '(1) returned 1, expected 3, before 1.',
+      '(2) returned 1, expected 3.',
+      '(true) returned 1, expected 3, before 1.',
+      '(2,3) returned 1, expected 3, before 1.',
+      '(2) returned 1, expected 3, before invalid.',
+      Array.from(
+        { length: 32 },
+        (_, i) => '(' + (i + 2) + ') returned 1, expected 3, before 1.'
+      ).join('\n'),
+    ]) {
+      assert.strictEqual((await review(prefix + '\n' + row)).repair_comparison, undefined);
+    }
+    const resolved = await review(row + '\nRetry\n(1) returned 2, expected 2, before 1.');
+    assert.ok(!resolved.signals.includes('test_mismatch'));
+    assert.strictEqual(resolved.repair_comparison, undefined);
+    for (const invalid of [
+      '(1) returned 1, expected 2, before 1. extra',
+      '(1) returned 1, expected 2, before privateRate.',
+      '(1) returned 1, expected 2, before 1e999.',
+      '(1) returned 1, expected 2, before 9007199254740992.',
+      '(1) returned 1, expected 2, before -0.',
+      '(1) returned 1, expected 2, before 1, before 2.',
+      '(1) returned 1, expected 2, before 1.\nResolved',
+      '(privateRate) returned 1, expected 2, before 1.',
+    ]) {
+      assert.ok(!(await review(invalid)).signals.includes('test_mismatch'));
+    }
+  } finally {
+    await orchestrator.dispose();
+  }
+}
+
 async function testMismatchContext(): Promise<void> {
   const orchestrator = await createTestCognitiveOrchestrator();
   let step = 0;
@@ -1798,6 +1896,10 @@ const tests = [
   {
     name: 'Advice prioritizes the latest failing test results',
     fn: testAdviceUsesLatestTestResults,
+  },
+  {
+    name: 'Repair feedback distinguishes regressions from persistent failures',
+    fn: testRepairFeedback,
   },
   {
     name: 'Mismatch advice uses comparable checks and keeps inputs private',

@@ -30,6 +30,8 @@ One wrong patch survived. When turning exactly 180 degrees, the saved case requi
 
 The [earlier 37/39 result](#does-replaying-a-failure-help) used a menu of archived expressions on previously studied problems. Here the model wrote each repair from scratch. We found no repair gain on this new set. A local JSON file agreed with every MCP decision, so these results give no accuracy advantage to either storage method.
 
+Thirteen first attempts failed a public check and two more replies were invalid. Of the 13 testable failures, six patches left both public outputs unchanged and five broke a previously passing check. Two of those five traded one failure for another. The retries used plain feedback. We added [before and after comparisons](#debugging-a-patch) after this run. Their effect on repair accuracy is unmeasured.
+
 <details>
 <summary>Prospective protocol, costs and offline replay</summary>
 
@@ -43,7 +45,7 @@ The [runner](./test/prospective/run.js) used a fresh server per task. It interpr
 
 Discovery took 107.9 seconds of chat time, separate from the table. The shared repair chats took 206.1 seconds and the two additional chats took 10.0 seconds. MCP sessions including startup and shutdown took about 7.5 seconds outside chat. JSON reads totaled 4 milliseconds, rounded per read. We used LM Studio defaults with reasoning off and no fixed seed.
 
-See the [manifest](./test/prospective/manifest.json) and [saved replies and scores](./test/prospective/results.json). At the results commit, run `npm ci` and `node test/prospective/run.js --verify` to rebuild both histories and replay the decisions and grades offline. Use `node test/prospective/run.js --smoke` to check the protocol without the saved replies.
+See the [manifest](./test/prospective/manifest.json) and [saved replies and scores](./test/prospective/results.json). At [e0dc99f](https://github.com/geeknik/map-think-do/commit/e0dc99fe828532e2d0d6498d6b877041eabb6eff), run `npm ci` and `node test/prospective/run.js --verify` to rebuild both histories and replay the decisions and grades offline. Use `node test/prospective/run.js --smoke` to check the protocol without the saved replies.
 
 </details>
 
@@ -701,6 +703,21 @@ Here only argument 2 changes. The output stays the same even though the expected
 The server prioritizes the first mismatch in the final block and marks `action_ranking.primary.signals` with `test_mismatch`. A later passing block or trailing summary clears that priority. For comparisons, use up to 32 rows with the same function name (or omit it throughout) and up to eight numeric or boolean arguments in matching positions. Advice refers to checks and arguments by position. If several inputs change, the server may suggest varying them one at a time or fall back to the individual failure.
 
 Single results such as `(2) expected 10, got 9` and two-line `Expected: true` / `Received: false` reports also work. The actual result can be a number, a boolean, or the bare name `TypeError`, `RangeError` or `ReferenceError`. Leave out exception messages and stack traces.
+
+### Debugging a patch
+
+Run the original and the patch on the same inputs. End `thought` with the patched result (`returned`), the trusted answer (`expected`) and the original result (`before`) on each line. These values are saved locally as part of the thought. Omit sensitive inputs and outputs.
+
+```text
+(6,4,2) returned 3, expected 2, before 2.
+(7,4,2) returned 3, expected 3, before 2.
+```
+
+In this [metronome example](./test/prospective/cases.js), clicks occur at ticks 0, 4 and 6. Count only clicks strictly before the stop time in argument 1. The patch fixes check 2 but breaks check 1. The server points out that both now give the same output and only argument 1 changes. Trace how the calculation handles a stop exactly on a click. Adding or subtracting a constant would still leave both counts equal.
+
+On a mismatch, `action_ranking.primary.repair_comparison` groups one-based check numbers by outcome. Here `regressed` is `[1]` and `fixed` is `[2]`. The other groups are `still_passing`, `unchanged_failures` (same wrong output) and `changed_failures` (different wrong output).
+
+Use 1–32 distinct input tuples for one deterministic function, without function names. Keep the same 1–8 argument positions and types throughout. Use booleans or safe decimal integers throughout, excluding negative zero. The server distinguishes `false` from `0`. Omit `before` for ordinary mismatch advice. A missing comparison is never a pass. The server cannot verify the supplied results or diagnose a patch that produced no output.
 
 ### Checking passing examples
 

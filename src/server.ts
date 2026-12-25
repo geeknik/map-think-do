@@ -267,6 +267,10 @@ For debugging, end the thought with one test per line. Include a nearby passing 
 (8, 8) expected false, got true
 (8, 7) expected true, got true
 
+To debug a patch, report its output and the original output on each distinct input, e.g.
+(6, 4) returned 3, expected 2, before 2.
+Use safe integers or booleans. On failure, read primary.repair_comparison for one-based check numbers.
+
 To choose one test among competing predictions, set prediction_groups to one string per test,
 e.g. ["AAAB","ABAB"]. Use the same candidate order and equal letters for equal outcomes within
 each row. Supply only deterministic predictions. Read primary.prediction_check.row (one-based).

@@ -4,6 +4,7 @@ type Exception = 'TypeError' | 'RangeError' | 'ReferenceError';
 export interface TestCheck {
   expected: Scalar;
   actual: Scalar | Exception;
+  before?: Scalar;
   failed: boolean;
   call?: { label: string; inputs: Scalar[]; probeTuple?: Scalar[] };
 }
@@ -84,12 +85,35 @@ function parseCall(prefix: string): TestCheck['call'] {
   return { label: match[1] ?? '', inputs, probeTuple };
 }
 
+function repairValue(token: string): Scalar | undefined {
+  if (token === 'true' || token === 'false') return token === 'true';
+  if (!/^-?\d{1,16}$/.test(token)) return undefined;
+  const value = Number(token);
+  return Number.isSafeInteger(value) && !Object.is(value, -0) ? value : undefined;
+}
+
+function parseReturnedCheck(line: string): TestCheck | undefined {
+  const match =
+    /^(\([^()]{1,160}\))\s+returned\s+([\w-]{1,17}),\s+expected\s+([\w-]{1,17})(?:,\s+before\s+([\w-]{1,17}))?\.?$/i.exec(
+      line
+    );
+  if (!match) return undefined;
+  const call = parseCall(match[1]);
+  if (!call?.probeTuple || call.inputs.some(x => Object.is(x, -0))) return undefined;
+  const actual = repairValue(match[2]);
+  const expected = repairValue(match[3]);
+  const before = match[4] === undefined ? undefined : repairValue(match[4]);
+  if (actual === undefined || expected === undefined || (match[4] && before === undefined))
+    return undefined;
+  return { call, expected, actual, before, failed: actual !== expected };
+}
+
 export function parseTestCheck(line: string): TestCheck | undefined {
   const match =
     /^(?:([^()\n]{0,64}\([^()\n]{0,256}\))\s+)?expected:?\s+([^\s,]{1,32}),?\s+(?:got|received|actual):?\s+(\S{1,32})$/i.exec(
       line
     );
-  if (!match) return undefined;
+  if (!match) return parseReturnedCheck(line);
   const [, prefix, want, got] = match;
   const expected = scalar(want);
   const actual =
@@ -204,6 +228,114 @@ function contrast(check: TestCheck, checks: TestCheck[]): string | undefined {
     }
   }
   return undefined;
+}
+
+export interface RepairComparison {
+  regressed: number[];
+  fixed: number[];
+  still_passing: number[];
+  unchanged_failures: number[];
+  changed_failures: number[];
+}
+
+// Compare only complete, unambiguous reports from this step. Never infer
+// a baseline from earlier thoughts, which may describe a different patch.
+export function compareRepair(checks: TestCheck[]): RepairComparison | undefined {
+  const first = checks[0]?.call?.probeTuple;
+  if (!first || checks.length > 32) return undefined;
+  const seen = new Set<string>();
+  const result: RepairComparison = {
+    regressed: [],
+    fixed: [],
+    still_passing: [],
+    unchanged_failures: [],
+    changed_failures: [],
+  };
+  for (const [i, { call, before, expected, actual, failed }] of checks.entries()) {
+    const xs = call?.probeTuple;
+    if (
+      before === undefined ||
+      !xs ||
+      xs.length !== first.length ||
+      xs.some((x, j) => typeof x !== typeof first[j])
+    )
+      return undefined;
+    const key = JSON.stringify(xs);
+    if (seen.has(key)) return undefined;
+    seen.add(key);
+    const passed = before === expected;
+    if (!failed) (passed ? result.still_passing : result.fixed).push(i + 1);
+    else if (passed) result.regressed.push(i + 1);
+    else if (before === actual) result.unchanged_failures.push(i + 1);
+    else result.changed_failures.push(i + 1);
+  }
+  return result;
+}
+
+function changeHint({ before, expected, actual }: TestCheck): string {
+  if (before === expected) return 'This check used to pass.';
+  if (before === actual) return 'The patch gives the same wrong result.';
+  if (typeof before === 'number' && typeof actual === 'number' && typeof expected === 'number') {
+    const startedLow = before < expected;
+    if (startedLow ? actual > expected : actual < expected)
+      return 'The patch moved past the target.';
+    if (startedLow ? actual < before : actual > before)
+      return 'The patch moved away from the target.';
+    return 'The patch moved toward the target but stopped short.';
+  }
+  return 'The patch changed the result but this check still fails.';
+}
+
+export function repairHint(
+  check: TestCheck,
+  checks: TestCheck[],
+  result: RepairComparison
+): string {
+  const unchanged = checks.length > 1 && checks.every(c => c.actual === c.before);
+  const parts = [unchanged ? 'Output is unchanged on every reported input.' : changeHint(check)];
+  const regression = result.regressed.find(n => checks[n - 1] !== check);
+  if (regression) parts.push(`Check ${regression} also fails and used to pass.`);
+  if (result.fixed.length) parts.push(`The patch fixed check ${result.fixed[0]}.`);
+
+  const current = checks.indexOf(check) + 1;
+  const collision = checks.findIndex(
+    c => c.actual === check.actual && c.expected !== check.expected
+  );
+  if (typeof check.actual !== typeof check.expected) {
+    parts.push(mismatchHint(check, checks));
+  } else if (collision >= 0) {
+    const other = checks[collision];
+    const changed = check.call?.inputs.flatMap((x, i) =>
+      x !== other.call?.inputs[i] ? [i + 1] : []
+    );
+    parts.push(
+      `Checks ${current} and ${collision + 1} give the same output but need different results.`
+    );
+    parts.push(
+      changed?.length === 1
+        ? `Trace where argument ${changed[0]} stops distinguishing the two paths.`
+        : 'A correction based only on the output cannot separate them. Trace where their paths converge.'
+    );
+  } else if (unchanged) {
+    if (result.still_passing.length)
+      parts.push(`Preserve passing check ${result.still_passing[0]}.`);
+    parts.push('Trace whether the failing input reaches the edit and where its effect is lost.');
+  } else if (typeof check.actual === 'number' && typeof check.expected === 'number') {
+    const tooHigh = check.actual > check.expected;
+    const opposite = checks.findIndex(
+      c =>
+        c.failed &&
+        typeof c.actual === 'number' &&
+        typeof c.expected === 'number' &&
+        (tooHigh ? c.actual < c.expected : c.actual > c.expected)
+    );
+    if (opposite >= 0)
+      parts.push(
+        `Checks ${current} and ${opposite + 1} need corrections in opposite directions. Test the condition that separates them before adjusting the formula.`
+      );
+    else parts.push(mismatchHint(check, checks));
+  } else parts.push(mismatchHint(check, checks));
+  return parts.join(' ');
 }
 
 export function mismatchHint(check: TestCheck, checks: TestCheck[]): string {

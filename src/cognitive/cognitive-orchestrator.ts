@@ -41,9 +41,12 @@ import { LearningManager } from './learning-manager.js';
 import { DependencyContainer, ServiceTokens, Disposable } from './dependency-container.js';
 import { StateService } from '../state/state-service.js';
 import {
+  compareRepair,
   mismatchHint,
   parseTestCheck,
   planTestProbes,
+  repairHint,
+  type RepairComparison,
   type TestCheck,
   type TestProbe,
 } from './test-result-hints.js';
@@ -81,6 +84,7 @@ export interface RankedAction {
   rationale: string;
   signals: string[];
   test_probes?: TestProbe[];
+  repair_comparison?: RepairComparison;
   prediction_check?: { row: number; candidates: number; max_remaining: number };
 }
 
@@ -1030,7 +1034,12 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
         line = lines[--i].trim() + ' ' + line;
       }
       const check = parseTestCheck(line);
-      if (!check) break;
+      if (!check) {
+        // A malformed row must not silently renumber the rest of a repair report.
+        if (checks.some(c => c.before !== undefined) && /^\(.*\)\s+returned\b/i.test(line))
+          return undefined;
+        break;
+      }
       if (count < 32) checks.push(check);
       if (check.failed) failure = { offset: count, check };
       count++;
@@ -1043,9 +1052,21 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
       }
       return this.rankTestCoverage(examples);
     }
-    const hint = mismatchHint(failure.check, checks.length === count ? checks.reverse() : []);
+    const block = checks.length === count ? checks.reverse() : [];
+    const comparison = compareRepair(block);
+    const start = `Start with failing check ${count - failure.offset} of ${count}.`;
+    if (comparison) {
+      return {
+        action: `${start} ${repairHint(failure.check, block, comparison)} Rerun all checks after revising.`,
+        rationale:
+          'The comparison uses only the reported before and after results for these inputs.',
+        signals: ['test_mismatch'],
+        repair_comparison: comparison,
+      };
+    }
+    const hint = mismatchHint(failure.check, block);
     return {
-      action: `Start with failing check ${count - failure.offset} of ${count}. ${hint} Derive the simplest rule from the specification and verify it against every example and one extra edge case.`,
+      action: `${start} ${hint} Derive the simplest rule from the specification and verify it against every example and one extra edge case.`,
       rationale: 'A concrete mismatch gives a reproducible starting point for the fix.',
       signals: ['test_mismatch'],
     };
