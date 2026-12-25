@@ -1,0 +1,644 @@
+{
+  "status": "COMPLETE",
+  "manifest": "c3daa995546105bb4ad57b00c33a440896fd5ae425273347e6c4af7ef2150e66",
+  "wallMs": 330305,
+  "runnerCpuUs": 799339,
+  "runnerPeakKiB": 243248,
+  "summary": {
+    "plain": { "invalid": 0, "public": 19, "wrong": 2, "solved": 5, "chatMs": 149257 },
+    "assisted": { "invalid": 3, "public": 20, "wrong": 2, "solved": 1, "chatMs": 177954 },
+    "gains": 0,
+    "losses": 4,
+    "rounds": [
+      {
+        "plain": { "invalid": 0, "public": 11, "wrong": 1, "solved": 1, "chatMs": 73435 },
+        "assisted": { "invalid": 1, "public": 10, "wrong": 2, "solved": 0, "chatMs": 92173 },
+        "gains": 0,
+        "losses": 1
+      },
+      {
+        "plain": { "invalid": 0, "public": 8, "wrong": 1, "solved": 4, "chatMs": 75822 },
+        "assisted": { "invalid": 2, "public": 10, "wrong": 0, "solved": 1, "chatMs": 85781 },
+        "gains": 0,
+        "losses": 3
+      }
+    ],
+    "mcpMs": 2048
+  },
+  "diagnostics": [
+    {
+      "id": "bounce",
+      "action": "Start with failing check 1 of 2. The patch moved toward the target but stopped short. Compare with passing check 2. Only argument 2 changes. The output changes when it should stay fixed. Test equality with argument 1 and values just to either side where valid. Rerun all checks after revising.",
+      "ms": 178
+    },
+    {
+      "id": "caret",
+      "action": "Start with failing check 1 of 2. The patch moved toward the target but stopped short. Check inclusive and exclusive boundaries and where rounding occurs. Rerun all checks after revising.",
+      "ms": 158
+    },
+    {
+      "id": "kiln",
+      "action": "Start with failing check 1 of 2. The patch moved past the target. Check 2 also fails and used to pass. Checks 1 and 2 give the same output but need different results. Trace where argument 1 stops distinguishing the two paths. Rerun all checks after revising.",
+      "ms": 153
+    },
+    {
+      "id": "swing",
+      "action": "Start with failing check 1 of 2. This check used to pass. The patch fixed check 2. Checks 1 and 2 give the same output but need different results. Trace where argument 1 stops distinguishing the two paths. Rerun all checks after revising.",
+      "ms": 155
+    },
+    {
+      "id": "frame",
+      "action": "Start with failing check 1 of 2. Output is unchanged on every reported input. Preserve passing check 2. Trace whether the failing input reaches the edit and where its effect is lost. Rerun all checks after revising.",
+      "ms": 156
+    },
+    {
+      "id": "headings",
+      "action": "Start with failing check 1 of 2. The patch moved toward the target but stopped short. Check 2 also fails and used to pass. Trace the calculation from the inputs to the first incorrect intermediate value. Rerun all checks after revising.",
+      "ms": 152
+    },
+    {
+      "id": "merge-rank",
+      "action": "Start with failing check 1 of 2. Output is unchanged on every reported input. Checks 1 and 2 give the same output but need different results. A correction based only on the output cannot separate them. Trace where their paths converge. Rerun all checks after revising.",
+      "ms": 161
+    },
+    {
+      "id": "benches",
+      "action": "Start with failing check 1 of 2. Output is unchanged on every reported input. Checks 1 and 2 give the same output but need different results. A correction based only on the output cannot separate them. Trace where their paths converge. Rerun all checks after revising.",
+      "ms": 155
+    },
+    {
+      "id": "allocate",
+      "action": "Start with failing check 1 of 2. Output is unchanged on every reported input. Checks 1 and 2 give the same output but need different results. A correction based only on the output cannot separate them. Trace where their paths converge. Rerun all checks after revising.",
+      "ms": 155
+    },
+    {
+      "id": "snap",
+      "action": "Start with failing check 1 of 2. The patch moved past the target. Check 2 also fails and used to pass. Checks 1 and 2 need corrections in opposite directions. Test the condition that separates them before adjusting the formula. Rerun all checks after revising.",
+      "ms": 150
+    },
+    {
+      "id": "motion",
+      "action": "Start with failing check 1 of 2. Output is unchanged on every reported input. Preserve passing check 2. Trace whether the failing input reaches the edit and where its effect is lost. Rerun all checks after revising.",
+      "ms": 158
+    },
+    {
+      "id": "booklet",
+      "action": "Start with failing check 2 of 2. This check used to pass. The patch fixed check 1. Trace the calculation from the inputs to the first incorrect intermediate value. Rerun all checks after revising.",
+      "ms": 164
+    },
+    {
+      "id": "fare",
+      "action": "Start with failing check 1 of 2. Output is unchanged on every reported input. Checks 1 and 2 give the same output but need different results. Trace where argument 1 stops distinguishing the two paths. Rerun all checks after revising.",
+      "ms": 153
+    }
+  ],
+  "rows": [
+    {
+      "id": "bounce",
+      "round": 1,
+      "order": ["plain", "assisted"],
+      "plain": {
+        "promptHash": "958a44feeb5b8462f0f9d13800133cea27463574ca61fbcee6444a047438d1fb",
+        "answer": "slots<2?0:Math.min(ticks%Math.abs(slots-1),slots-1-ticks%Math.abs(slots-1))",
+        "outcome": "public",
+        "failures": 194,
+        "ms": 6402,
+        "gradeMs": 1
+      },
+      "assisted": {
+        "promptHash": "59237cd651cca82e6792419145f2a1dd0a43c78017656e08799457d78f59bfda",
+        "answer": "slots<2?0:((ticks%(slots-1)))===slots-2?1:(ticks%(slots-1))===0?0:ticks%(slots-1)===1?1:Math.min(ticks%(slots-1),slots-1-ticks%(slots-1))===1?1:Math.min(ticks%(slots-1),slots-1-ticks%(slots-1))",
+        "outcome": "public",
+        "failures": 194,
+        "ms": 9706,
+        "gradeMs": 1
+      }
+    },
+    {
+      "id": "caret",
+      "round": 1,
+      "order": ["assisted", "plain"],
+      "assisted": {
+        "promptHash": "5736702b7938a34c1cf0189e1c88606960c36f4a598a66613885869425c0f294",
+        "answer": "gap < start ? gap : (gap >= end ? gap + count : Math.min(gap, end - 1) + count)",
+        "outcome": "public",
+        "failures": 1020,
+        "ms": 7936,
+        "gradeMs": 0
+      },
+      "plain": {
+        "promptHash": "8a05f401f290a8aa4169deab7418a746fb24d197c67cc5739371f0654672f31f",
+        "answer": "gap < start ? gap : gap >= end ? gap + count : gap + count",
+        "outcome": "public",
+        "failures": 1020,
+        "ms": 4680,
+        "gradeMs": 0
+      }
+    },
+    {
+      "id": "kiln",
+      "round": 1,
+      "order": ["plain", "assisted"],
+      "plain": {
+        "promptHash": "a262c5ea64032d50d82a12dcdb34aca8ee69e6d35f0509bda14f1733fc3633ea",
+        "answer": "Math.min(10,3*Math.ceil(Math.min(1440,minutes % 1440)/15))",
+        "outcome": "public",
+        "failures": 2961,
+        "ms": 5487,
+        "gradeMs": 1
+      },
+      "assisted": {
+        "promptHash": "558c489319e31da071fc6396f9838676ed26485cb47579d49e9b5861af61ca89",
+        "answer": "Math.min(10,3*Math.ceil(Math.min(minutes,1440)/15))",
+        "outcome": "public",
+        "failures": 2960,
+        "ms": 5859,
+        "gradeMs": 1
+      }
+    },
+    {
+      "id": "swing",
+      "round": 1,
+      "order": ["assisted", "plain"],
+      "assisted": {
+        "promptHash": "e01f0f2474a2d186cc6aecf48c6a4405de68333828d9e3f9931f7faf8f654387",
+        "answer": "2*Math.floor(stop/(long+short))+(stop>0)",
+        "outcome": "public",
+        "failures": 418,
+        "ms": 4856,
+        "gradeMs": 0
+      },
+      "plain": {
+        "promptHash": "80e0a082b4135f2fbf8663269f960c696cedf034b64c3069700e7c54d347b79b",
+        "answer": "Math.floor(stop/(long+short))*2+((stop>0)&&((stop%(long+short))===0||(stop>long)))",
+        "outcome": "public",
+        "failures": 658,
+        "ms": 4957,
+        "gradeMs": 1
+      }
+    },
+    {
+      "id": "frame",
+      "round": 1,
+      "order": ["plain", "assisted"],
+      "plain": {
+        "promptHash": "4e0a5b93fab7d8e367371f3e82b7d4bcb62127e8110c43d34920076d1237bd07",
+        "answer": "0 * width * height + (width * height) * (1 - Math.floor(Math.min(1, Math.min(depth / width, 1) * Math.min(depth / height, 1) * 0 + 0)))",
+        "outcome": "public",
+        "failures": 184,
+        "ms": 6913,
+        "gradeMs": 1
+      },
+      "assisted": {
+        "promptHash": "5b56190bcdab800a2bdf17d6241b8c33a6ec4762d1c2405b5c05f8e8b3876fdd",
+        "answer": "2 * depth * (width + height) + Math.min(2 * depth * width, width * height) + Math.min(2 * depth * height, width * height) - Math.min(2 * depth * width * height, width * height * Math.min(2 * depth * width, 2 * depth * height))",
+        "outcome": "public",
+        "failures": 588,
+        "ms": 8664,
+        "gradeMs": 1
+      }
+    },
+    {
+      "id": "headings",
+      "round": 1,
+      "order": ["assisted", "plain"],
+      "assisted": {
+        "promptHash": "2cc6b331f300c96e41b0162fafad8819268985dfbc200c36dda40400f5f8bed3",
+        "answer": "((target-current+540)%360-180)===0? (preferRight?180:-180) : ((target-current+540)%360-180)",
+        "outcome": "wrong",
+        "failures": 46,
+        "ms": 6982,
+        "gradeMs": 0
+      },
+      "plain": {
+        "promptHash": "5c894c43263dbcec83203693ac5a99ced9fd1b04840163af3fbd9bef3dbb1bf4",
+        "answer": "((target-current+180)%360+360)%360-180===0?preferRight?180:-180:((target-current+180)%360+360)%360-180",
+        "outcome": "wrong",
+        "failures": 46,
+        "ms": 7141,
+        "gradeMs": 0
+      }
+    },
+    {
+      "id": "merge-rank",
+      "round": 1,
+      "order": ["plain", "assisted"],
+      "plain": {
+        "promptHash": "e0d78fae7f0021c88b51cbcd3b244342488c3de044c97c51ae665d91126f6c8a",
+        "answer": "leftBefore + Math.min(size, Math.max(0, Math.floor((v - first) / step) + 1))",
+        "outcome": "public",
+        "failures": 580,
+        "ms": 5368,
+        "gradeMs": 1
+      },
+      "assisted": {
+        "promptHash": "91705a7efacd8ca3ecd714d9cdb9065da34de3f49a89770077359bd0dd4c778e",
+        "answer": "leftBefore + Math.max(0,Math.min(size,Math.floor((v-first)/step)+1))",
+        "outcome": "public",
+        "failures": 580,
+        "ms": 6514,
+        "gradeMs": 1
+      }
+    },
+    {
+      "id": "benches",
+      "round": 1,
+      "order": ["assisted", "plain"],
+      "assisted": {
+        "promptHash": "b75489e44d2f48e6f7a8326dc5b1a6dcef64b2a5749ac7bec1049e04c9ed8f5c",
+        "answer": "((left||right)?Math.floor((n+Math.min(gap,Math.max(0,((left&&!right)?1:0)+(right&&!left)?1:0)))/(gap+1)):Math.floor(n/(gap+1)))",
+        "outcome": "public",
+        "failures": 170,
+        "ms": 7887,
+        "gradeMs": 0
+      },
+      "plain": {
+        "promptHash": "a6563af36a92cae610596577f8555f94f331210e8bcd82de8a9287de64d05577",
+        "answer": "Math.floor((n + (left ? gap : 0) + (right ? gap : 0)) / (gap + 1))",
+        "outcome": "public",
+        "failures": 290,
+        "ms": 5950,
+        "gradeMs": 0
+      }
+    },
+    {
+      "id": "allocate",
+      "round": 1,
+      "order": ["plain", "assisted"],
+      "plain": {
+        "promptHash": "c7c57b5d54fa40c4da1350240f1e0e39bb5ea5378bd13ca6f2d5bcba05d27baa",
+        "answer": "Math.floor(coins/players)+(((player-starter)%players+players)%players<coins%players?1:0)",
+        "outcome": "solved",
+        "failures": 0,
+        "ms": 5182,
+        "gradeMs": 1
+      },
+      "assisted": {
+        "promptHash": "8fea273c92e2609722388870e1e8c86ecf7437f95604daee7be033f03d94cc7d",
+        "answer": "Math.floor(coins/players)+(Math.abs(player-starter)<coins%players?1:0)",
+        "outcome": "wrong",
+        "failures": 574,
+        "ms": 5639,
+        "gradeMs": 1
+      }
+    },
+    {
+      "id": "snap",
+      "round": 1,
+      "order": ["assisted", "plain"],
+      "assisted": {
+        "promptHash": "3e2b9883e9596a24394590b3863020ed5b7f62a3bb8fd00bed8355923313caa9",
+        "answer": null,
+        "outcome": "invalid",
+        "failures": null,
+        "ms": 11011,
+        "gradeMs": 1
+      },
+      "plain": {
+        "promptHash": "37b4dcc6fd01a56b2d78695686a867d21e63d8ee328800a06332862d995617af",
+        "answer": "Math.min(end,Math.max(0,Math.round(x/step)*step))",
+        "outcome": "public",
+        "failures": 127,
+        "ms": 5092,
+        "gradeMs": 1
+      }
+    },
+    {
+      "id": "motion",
+      "round": 1,
+      "order": ["plain", "assisted"],
+      "plain": {
+        "promptHash": "be6f623c2763517dffbefa3f4de827d9b19df9c1f1b9e6b50547ce7a7b2a1e3a",
+        "answer": "members*2 <= yes + no + abstain && yes + no > 0 && 3*yes >= 2*(yes + no)",
+        "outcome": "public",
+        "failures": 599,
+        "ms": 5817,
+        "gradeMs": 1
+      },
+      "assisted": {
+        "promptHash": "40c887f83f4bcd3552edb6a80a4e3d6fdc73670e4dcc4558c1e4c79e68505034",
+        "answer": "(2*yes < members) || (yes === 0) || (3*yes < 2*(yes + no)) ? false : true",
+        "outcome": "public",
+        "failures": 298,
+        "ms": 6360,
+        "gradeMs": 1
+      }
+    },
+    {
+      "id": "booklet",
+      "round": 1,
+      "order": ["assisted", "plain"],
+      "assisted": {
+        "promptHash": "8996e570e6f48db8371b978c1d0a3c770edc93a6e5dbec61f7c8e1b5ad3e9de8",
+        "answer": "0",
+        "outcome": "public",
+        "failures": 421,
+        "ms": 4534,
+        "gradeMs": 1
+      },
+      "plain": {
+        "promptHash": "0cb373a0cb39f7d6bf8f3ddb71120a8f7fe5c04aca0cb7d69a8e4b7ff1526c4b",
+        "answer": "Math.min(Math.max(pages-2*sheet,0),2*sheet+1)-1",
+        "outcome": "public",
+        "failures": 435,
+        "ms": 4895,
+        "gradeMs": 1
+      }
+    },
+    {
+      "id": "fare",
+      "round": 1,
+      "order": ["plain", "assisted"],
+      "plain": {
+        "promptHash": "b5bb557ff03afca95921a160fce0ead936d761f4d3dc984957538c3f09e8fe18",
+        "answer": "amount===0?0:amount<3?-1:amount%5===1?-1:Math.floor((amount-1)/5)+1",
+        "outcome": "public",
+        "failures": 88,
+        "ms": 5551,
+        "gradeMs": 0
+      },
+      "assisted": {
+        "promptHash": "c5ad2ae6682a1d648108d5d2db6f24917cef125fc9b354b4573d7a3793cee52e",
+        "answer": "amount===0?0:amount<3?-1:amount%5===1?Math.floor((amount-1)/5)+1:Math.ceil(amount/5)",
+        "outcome": "public",
+        "failures": 59,
+        "ms": 6225,
+        "gradeMs": 0
+      }
+    },
+    {
+      "id": "bounce",
+      "round": 2,
+      "order": ["assisted", "plain"],
+      "assisted": {
+        "promptHash": "59237cd651cca82e6792419145f2a1dd0a43c78017656e08799457d78f59bfda",
+        "answer": "slots<2?0:(ticks%(slots-1))>slots-2?slots-1-ticks%(slots-1):ticks%(slots-1)",
+        "outcome": "public",
+        "failures": 187,
+        "ms": 6426,
+        "gradeMs": 0
+      },
+      "plain": {
+        "promptHash": "958a44feeb5b8462f0f9d13800133cea27463574ca61fbcee6444a047438d1fb",
+        "answer": "slots<2?0:ticks%(slots*2-2)>slots-1?slots*2-2-ticks%(slots*2-2):ticks%(slots*2-2)",
+        "outcome": "solved",
+        "failures": 0,
+        "ms": 6042,
+        "gradeMs": 0
+      }
+    },
+    {
+      "id": "caret",
+      "round": 2,
+      "order": ["plain", "assisted"],
+      "plain": {
+        "promptHash": "8a05f401f290a8aa4169deab7418a746fb24d197c67cc5739371f0654672f31f",
+        "answer": "gap < start ? gap : gap >= end ? gap + count : gap - (end - start)",
+        "outcome": "public",
+        "failures": 1200,
+        "ms": 5032,
+        "gradeMs": 0
+      },
+      "assisted": {
+        "promptHash": "5736702b7938a34c1cf0189e1c88606960c36f4a598a66613885869425c0f294",
+        "answer": "gap < start ? gap : gap >= end ? gap + count : gap + count - (end - start)",
+        "outcome": "public",
+        "failures": 1200,
+        "ms": 5803,
+        "gradeMs": 0
+      }
+    },
+    {
+      "id": "kiln",
+      "round": 2,
+      "order": ["assisted", "plain"],
+      "assisted": {
+        "promptHash": "558c489319e31da071fc6396f9838676ed26485cb47579d49e9b5861af61ca89",
+        "answer": "Math.min(10,3*Math.ceil(minutes/15))",
+        "outcome": "public",
+        "failures": 2960,
+        "ms": 5467,
+        "gradeMs": 1
+      },
+      "plain": {
+        "promptHash": "a262c5ea64032d50d82a12dcdb34aca8ee69e6d35f0509bda14f1733fc3633ea",
+        "answer": "Math.min(10,3*Math.ceil(((minutes%1440+1440)%1440)/15))+Math.floor(minutes/1440)*10",
+        "outcome": "solved",
+        "failures": 0,
+        "ms": 6116,
+        "gradeMs": 2
+      }
+    },
+    {
+      "id": "swing",
+      "round": 2,
+      "order": ["plain", "assisted"],
+      "plain": {
+        "promptHash": "80e0a082b4135f2fbf8663269f960c696cedf034b64c3069700e7c54d347b79b",
+        "answer": "Math.floor(stop/(long+short))+(stop>0)",
+        "outcome": "public",
+        "failures": 1164,
+        "ms": 4166,
+        "gradeMs": 0
+      },
+      "assisted": {
+        "promptHash": "e01f0f2474a2d186cc6aecf48c6a4405de68333828d9e3f9931f7faf8f654387",
+        "answer": "!((stop>0)&&(stop%((long+short))<Math.floor(stop/(long+short))*(long+short)))===false||stop<=0",
+        "outcome": "public",
+        "failures": 1476,
+        "ms": 6005,
+        "gradeMs": 1
+      }
+    },
+    {
+      "id": "frame",
+      "round": 2,
+      "order": ["assisted", "plain"],
+      "assisted": {
+        "promptHash": "5b56190bcdab800a2bdf17d6241b8c33a6ec4762d1c2405b5c05f8e8b3876fdd",
+        "answer": "2 * Math.min(depth, width) * width + 2 * Math.min(depth, height) * height - 4 * Math.min(depth, Math.min(width, height)) * Math.min(width, height)",
+        "outcome": "public",
+        "failures": 586,
+        "ms": 7195,
+        "gradeMs": 1
+      },
+      "plain": {
+        "promptHash": "4e0a5b93fab7d8e367371f3e82b7d4bcb62127e8110c43d34920076d1237bd07",
+        "answer": "2*depth*(width+height)-4*Math.min(depth,width)*Math.min(depth,height)",
+        "outcome": "wrong",
+        "failures": 449,
+        "ms": 5216,
+        "gradeMs": 0
+      }
+    },
+    {
+      "id": "headings",
+      "round": 2,
+      "order": ["plain", "assisted"],
+      "plain": {
+        "promptHash": "5c894c43263dbcec83203693ac5a99ced9fd1b04840163af3fbd9bef3dbb1bf4",
+        "answer": "((target-current+360)%360+360)%360>180||((target-current+360)%360+360)%360===180&&!preferRight?((target-current+360)%360+360)%360-360:((target-current+360)%360+360)%360",
+        "outcome": "solved",
+        "failures": 0,
+        "ms": 9404,
+        "gradeMs": 0
+      },
+      "assisted": {
+        "promptHash": "2cc6b331f300c96e41b0162fafad8819268985dfbc200c36dda40400f5f8bed3",
+        "answer": null,
+        "outcome": "invalid",
+        "failures": null,
+        "ms": 9996,
+        "gradeMs": 0
+      }
+    },
+    {
+      "id": "merge-rank",
+      "round": 2,
+      "order": ["assisted", "plain"],
+      "assisted": {
+        "promptHash": "91705a7efacd8ca3ecd714d9cdb9065da34de3f49a89770077359bd0dd4c778e",
+        "answer": "leftBefore + (v < first ? 0 : Math.max(0, Math.min(size, Math.floor((v - first) / step) + 1)))",
+        "outcome": "public",
+        "failures": 580,
+        "ms": 6918,
+        "gradeMs": 1
+      },
+      "plain": {
+        "promptHash": "e0d78fae7f0021c88b51cbcd3b244342488c3de044c97c51ae665d91126f6c8a",
+        "answer": "leftBefore + Math.max(0, Math.min(size, Math.floor((v - first) / step) + 1))",
+        "outcome": "public",
+        "failures": 580,
+        "ms": 5670,
+        "gradeMs": 1
+      }
+    },
+    {
+      "id": "benches",
+      "round": 2,
+      "order": ["plain", "assisted"],
+      "plain": {
+        "promptHash": "a6563af36a92cae610596577f8555f94f331210e8bcd82de8a9287de64d05577",
+        "answer": "Math.floor((n + (left ? 1 : 0) + (right ? 1 : 0)) / (gap + 1))",
+        "outcome": "public",
+        "failures": 257,
+        "ms": 5914,
+        "gradeMs": 0
+      },
+      "assisted": {
+        "promptHash": "b75489e44d2f48e6f7a8326dc5b1a6dcef64b2a5749ac7bec1049e04c9ed8f5c",
+        "answer": "Math.floor((n + (left ? gap : 0) + (right ? gap : 0)) / (gap + 1))",
+        "outcome": "public",
+        "failures": 290,
+        "ms": 6326,
+        "gradeMs": 0
+      }
+    },
+    {
+      "id": "allocate",
+      "round": 2,
+      "order": ["assisted", "plain"],
+      "assisted": {
+        "promptHash": "8fea273c92e2609722388870e1e8c86ecf7437f95604daee7be033f03d94cc7d",
+        "answer": "Math.floor((coins+players-1-player)/players)",
+        "outcome": "public",
+        "failures": 1182,
+        "ms": 5209,
+        "gradeMs": 1
+      },
+      "plain": {
+        "promptHash": "c7c57b5d54fa40c4da1350240f1e0e39bb5ea5378bd13ca6f2d5bcba05d27baa",
+        "answer": "(Math.floor(coins/players)+(player+starter)%players<coins%players?1:0)",
+        "outcome": "public",
+        "failures": 3166,
+        "ms": 4999,
+        "gradeMs": 1
+      }
+    },
+    {
+      "id": "snap",
+      "round": 2,
+      "order": ["plain", "assisted"],
+      "plain": {
+        "promptHash": "37b4dcc6fd01a56b2d78695686a867d21e63d8ee328800a06332862d995617af",
+        "answer": "(x<=0)?0:(x>=end)?end:(Math.floor(x/step+0.5)*step)",
+        "outcome": "public",
+        "failures": 94,
+        "ms": 5568,
+        "gradeMs": 1
+      },
+      "assisted": {
+        "promptHash": "3e2b9883e9596a24394590b3863020ed5b7f62a3bb8fd00bed8355923313caa9",
+        "answer": "(x<=0)?0:(x>=end)?end:((x/step-Math.floor(x/step))<0.5?Math.floor(x/step)*step:Math.min(end,Math.floor(x/step)*step+step))",
+        "outcome": "public",
+        "failures": 60,
+        "ms": 7911,
+        "gradeMs": 1
+      }
+    },
+    {
+      "id": "motion",
+      "round": 2,
+      "order": ["assisted", "plain"],
+      "assisted": {
+        "promptHash": "40c887f83f4bcd3552edb6a80a4e3d6fdc73670e4dcc4558c1e4c79e68505034",
+        "answer": "(3*yes >= 2*(yes + no)) && (yes + no > 0) && (yes + no + abstain >= members / 2)",
+        "outcome": "solved",
+        "failures": 0,
+        "ms": 6518,
+        "gradeMs": 1
+      },
+      "plain": {
+        "promptHash": "be6f623c2763517dffbefa3f4de827d9b19df9c1f1b9e6b50547ce7a7b2a1e3a",
+        "answer": "(members > 0 && (yes + no + abstain) >= members * 0.5 && (yes + no) > 0 && 3 * yes >= 2 * (yes + no))",
+        "outcome": "solved",
+        "failures": 0,
+        "ms": 6647,
+        "gradeMs": 1
+      }
+    },
+    {
+      "id": "booklet",
+      "round": 2,
+      "order": ["plain", "assisted"],
+      "plain": {
+        "promptHash": "0cb373a0cb39f7d6bf8f3ddb71120a8f7fe5c04aca0cb7d69a8e4b7ff1526c4b",
+        "answer": "Math.min(Math.max(pages - 2 * sheet, 0) - 1, 2 * sheet + 1)",
+        "outcome": "public",
+        "failures": 479,
+        "ms": 5154,
+        "gradeMs": 1
+      },
+      "assisted": {
+        "promptHash": "8996e570e6f48db8371b978c1d0a3c770edc93a6e5dbec61f7c8e1b5ad3e9de8",
+        "answer": null,
+        "outcome": "invalid",
+        "failures": null,
+        "ms": 5865,
+        "gradeMs": 0
+      }
+    },
+    {
+      "id": "fare",
+      "round": 2,
+      "order": ["assisted", "plain"],
+      "assisted": {
+        "promptHash": "c5ad2ae6682a1d648108d5d2db6f24917cef125fc9b354b4573d7a3793cee52e",
+        "answer": "amount===0?0:amount<3?-1:amount%5===1?Math.floor((amount-1)/5)+1:Math.ceil(amount/5)",
+        "outcome": "public",
+        "failures": 59,
+        "ms": 6142,
+        "gradeMs": 0
+      },
+      "plain": {
+        "promptHash": "b5bb557ff03afca95921a160fce0ead936d761f4d3dc984957538c3f09e8fe18",
+        "answer": "amount===0?0:amount<3?-1:amount%5===1?Math.floor((amount-1)/5)+1:Math.ceil(amount/5)",
+        "outcome": "public",
+        "failures": 59,
+        "ms": 5894,
+        "gradeMs": 0
+      }
+    }
+  ],
+  "digest": "4d555dda45f56e8e52a53d41be6623cd79080207f2c8b2e9f1a33b9bebbe30b2"
+}

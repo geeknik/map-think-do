@@ -13,7 +13,33 @@ The server advertises two tools over stdio.
 
 The server still accepts `code-reasoning` as an alias for `map-think-do` from older clients. Only the two advertised names appear in `tools/list`.
 
-[Installation](#installation) · [New bugs](#do-saved-checks-help-on-new-bugs) · [Targeted retries](#does-replaying-a-failure-help) · [Failure recall](#does-failure-recall-prevent-repeat-mistakes) · [Choosing one test](#which-test-is-worth-running-first) · [Historical bugs](#historical-bug-benchmark) · [Multi-file debugging](#multi-file-debugging-benchmark) · [Bug repair](#bug-repair-benchmark) · [Repeat detection](#benchmark-for-spotting-repeated-work)
+[Installation](#installation) · [Repair advice](#does-repair-advice-help) · [New bugs](#do-saved-checks-help-on-new-bugs) · [Targeted retries](#does-replaying-a-failure-help) · [Failure recall](#does-failure-recall-prevent-repeat-mistakes) · [Choosing one test](#which-test-is-worth-running-first) · [Historical bugs](#historical-bug-benchmark) · [Multi-file debugging](#multi-file-debugging-benchmark) · [Bug repair](#bug-repair-benchmark) · [Repeat detection](#benchmark-for-spotting-repeated-work)
+
+## Does repair advice help?
+
+**Ternary Bonsai 27B solved 5 of 26 retries with plain test results and 1 of 26 with the server’s advice added.** Four pairs favored plain feedback. None favored the advice. Both solved the same voting problem in round two.
+
+| Feedback                               | Full passes | Passed public tests only | Failed a public test | Invalid reply |
+| -------------------------------------- | ----------: | -----------------------: | -------------------: | ------------: |
+| Original, patched and expected outputs |           5 |                        2 |                   19 |             0 |
+| Same outputs plus `primary.action`     |           1 |                        2 |                   20 |             3 |
+
+For example, a patch for distributing coins gave the same answer on two inputs that needed different results. The server flagged this correctly. In round one, the assisted retry used absolute distance between players and passed both examples, but failed 574 of 3,780 inputs. The plain retry counted clockwise from the starting player and passed all 3,780.
+
+For this workflow, keep the measured results in the retry prompt. Use [`repair_comparison`](#debugging-a-patch) to inspect regressions separately. We tested appending the advice as prose. We have no evidence here that doing so improves repairs.
+
+<details>
+<summary>Paired retries, limitations and offline replay</summary>
+
+We [froze the comparison](https://github.com/geeknik/map-think-do/commit/d442263eeddfa181be52af7f11ce16d801eccf34) before sampling. We used all 13 parseable first attempts that failed a public test in the [new bugs study](#do-saved-checks-help-on-new-bugs). Five others passed the public tests and two were invalid. We had already seen these failures while developing the advice.
+
+Each pair started from the same specification, original code, failed expression and two public checks. The assisted prompt appended the action from an isolated MCP session. Each condition got one fresh chat per bug per round. We alternated which condition went first and reversed the order in round two. Full passes were **1 vs 0** in round one and **4 vs 1** in round two, plain first in both tallies. We counted every retry. These are repeated samples on 13 synthetic bugs from one unseeded model. The result cannot isolate why individual retries failed or predict performance on new projects.
+
+The [runner](./test/diagnostics/run.js) interpreted each accepted expression against the full fixture for its bug, covering 23,288 inputs across the 13 tasks. No hidden test results went into prompts. Invalid replies count as failures and their text was discarded. Chat time including CLI overhead totaled 149.3 seconds plain and 178.0 seconds assisted. Generating the 13 actions once took another 2.0 seconds.
+
+See the [manifest](./test/diagnostics/manifest.json) and [replies, actions and grades](./test/diagnostics/results.json). At the results commit, run `npm ci` and `node test/diagnostics/run.js --verify` to regenerate the advice, check prompt hashes and rescore the saved expressions offline. Run `node test/diagnostics/run.js --smoke` to check the protocol without sampling.
+
+</details>
 
 ## Do saved checks help on new bugs?
 
@@ -30,7 +56,7 @@ One wrong patch survived. When turning exactly 180 degrees, the saved case requi
 
 The [earlier 37/39 result](#does-replaying-a-failure-help) used a menu of archived expressions on previously studied problems. Here the model wrote each repair from scratch. We found no repair gain on this new set. A local JSON file agreed with every MCP decision, so these results give no accuracy advantage to either storage method.
 
-Thirteen first attempts failed a public check and two more replies were invalid. Of the 13 testable failures, six patches left both public outputs unchanged and five broke a previously passing check. Two of those five traded one failure for another. The retries used plain feedback. We added [before and after comparisons](#debugging-a-patch) after this run. Their effect on repair accuracy is unmeasured.
+Thirteen first attempts failed a public check and two more replies were invalid. Of the 13 testable failures, six patches left both public outputs unchanged and five broke a previously passing check. Two of those five traded one failure for another. The retries used plain feedback. We later [tested the server’s repair advice](#does-repair-advice-help) on those 13 failures.
 
 <details>
 <summary>Prospective protocol, costs and offline replay</summary>
