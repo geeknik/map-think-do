@@ -13,7 +13,36 @@ The server advertises two tools over stdio.
 
 The server still accepts `code-reasoning` as an alias for `map-think-do` from older clients. Only the two advertised names appear in `tools/list`.
 
-[Installation](#installation) · [Choosing one test](#which-test-is-worth-running-first) · [Historical bugs](#historical-bug-benchmark) · [Multi-file debugging](#multi-file-debugging-benchmark) · [Bug repair](#bug-repair-benchmark) · [Repeat detection](#benchmark-for-spotting-repeated-work)
+[Installation](#installation) · [Failure recall](#does-failure-recall-prevent-repeat-mistakes) · [Choosing one test](#which-test-is-worth-running-first) · [Historical bugs](#historical-bug-benchmark) · [Multi-file debugging](#multi-file-debugging-benchmark) · [Bug repair](#bug-repair-benchmark) · [Repeat detection](#benchmark-for-spotting-repeated-work)
+
+## Does failure recall prevent repeat mistakes?
+
+**Ternary Bonsai 27B got 30 of 39 repairs right in every condition.** The server retrieved the expected failures in all 39 lookups. Bonsai avoided every flagged expression but chose a different expression with the same wrong behavior eight times. It repeated the same eight mistakes without history.
+
+| What Bonsai saw                   | Full passes | Repeated behavior | Reused failed expression | Model calls | Total elapsed |
+| --------------------------------- | ----------: | ----------------: | -----------------------: | ----------: | ------------: |
+| No history                        |       30/39 |                 8 |                        1 |          39 |       250.0 s |
+| Failed IDs from a local JSON file |       30/39 |                 7 |                        0 |          39 |       263.6 s |
+| MCP failure warning               |       30/39 |                 8 |                        0 |          39 |       295.4 s |
+
+**Why the warning fell short.** In the leap-day task, both proposed fixes hard-coded 2012. They both rejected February 29, 2000. Flagging one left another way to make exactly the same mistake. On this task and the health check, every supplied choice reproduced the prior failure. Those two tasks account for six of the eight MCP repeats. Bonsai could write a new fix, but chose a listed option in all 117 chats.
+
+Against no history, MCP gained one correct repair on drag direction and lost one on notification changes. We found no repair advantage over a local file. If you use [failure recall](#check-before-retrying-a-fix), keep a failing example too. Run it against the next patch even if the code looks different.
+
+<details>
+<summary>Study design, limitations and offline replay</summary>
+
+We [froze the comparison](https://github.com/geeknik/map-think-do/commit/851510ae4072ed27d6b8092515db5b53e6d4c579) before sampling. To count as an improvement, MCP had to reduce behavioral repeats and increase full passes against each baseline. It did neither.
+
+The [runner](./test/recall/run.js) used all 13 tasks from four earlier studies where at least one patch passed the public examples but failed the full fixture. Each task had up to eight distinct public passes in archive order. We recorded 17 failed expressions from the first round with such a failure for each task, using separate feedback sessions. We closed the writer and restarted the server for each lookup.
+
+We ran three rounds of fresh, unseeded chats per task with the same specification, examples and candidates across conditions. We shuffled candidates deterministically and rotated condition order. One client read an exact match from a JSON file and listed failed IDs. Another sent the same task text and candidates to MCP and passed along its primary action. Neither shared hidden tests or vetoed a choice. This measures responses to supplied warnings with exact wording. The client handled tool calls. We did not test autonomous tool use or paraphrased requests.
+
+A repeat matches a known failed patch on **every** input in that fixture. Expression reuse ignores spaces. The [saved replies](./test/recall/results.json) include choices, warnings, prompt hashes, scores and timings. Elapsed totals include lookup, chat and grading. Starting and closing fresh MCP processes was part of the 14.66 seconds spent on MCP lookups. Chat times also varied. Model loading, warmup and history setup are excluded. These are repeated observations on 13 tasks.
+
+With the [pinned sources](./test/recall/manifest.json), run `npm ci` and `node test/recall/run.js --verify` to rebuild the history, replay lookups and rescore all replies offline. Use `node test/recall/run.js --smoke` to check the protocol without saved replies. For new sampling, load the recorded local model with a 16,384-token context and parallelism 1, then run `node test/recall/run.js --model LOADED_ID`. It writes a fresh report to stdout.
+
+</details>
 
 ## Which test is worth running first?
 
@@ -483,7 +512,7 @@ Read `decision_check` before acting.
 - `no_match` means no eligible report matched. The problem description may be too short, the wording may differ, or the report may be outside the recall window.
 - `unavailable` means the lookup failed. The server still saved the step.
 
-If candidates 1 and 3 have failure reports, check what has changed before retrying either. An absent report for candidate 2 says nothing about its correctness. A current failing assertion still takes priority. The server never runs or blocks a fix. The [restart test](./test/server-tool.test.ts) checks retrieval and corrections across MCP processes. It does not measure how often a model follows the warning.
+If candidates 1 and 3 have failure reports, check what has changed before retrying either. An absent report for candidate 2 says nothing about its correctness. A current failing assertion still takes priority. The server never runs or blocks a fix. The [restart test](./test/server-tool.test.ts) checks retrieval and corrections across MCP processes. The [failure recall study](#does-failure-recall-prevent-repeat-mistakes) measures what happened when Bonsai saw the warning.
 
 <details>
 <summary>Replay with four archived quiet-hours patches</summary>
@@ -520,7 +549,7 @@ Treat `action_ranking.fallback` and `action_ranking.do_not_do_yet` as optional. 
 
 **Client migration.** `cognitive_state` now contains only `thought_count`. Remove dependencies on `cognitive_insights`, intervention prose, confidence updates, priority and impact scores, bias severity, tool scores and the former top-level fields `metacognitive_awareness`, `creative_pressure`, `breakthrough_likelihood`, `cognitive_flexibility` and `insight_potential`. The feedback tool still accepts and returns the score you supply.
 
-The default server no longer runs the Phase 5 simulation, randomized metacognitive prompts or the automatic math and creative plugin, which could substitute placeholder inputs. Legacy internal state still uses numeric defaults. These do not measure correctness. The model trials above describe earlier versions.
+The default server no longer runs the Phase 5 simulation, randomized metacognitive prompts or the automatic math and creative plugin, which could substitute placeholder inputs. Legacy internal state still uses numeric defaults. These do not measure correctness. Check each study's pinned revision before applying its results to a different version.
 
 ### Debugging with a passing example
 
