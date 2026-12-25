@@ -2,7 +2,7 @@
   "schema": 1,
   "run": "recall-v1",
   "output": "test-results/recall-v1",
-  "source_commit": "pending",
+  "source_commit": "7d085010baecf47720c631d8b93ff15af007e53a",
   "hypothesis": "H11. With one new chat per condition, showing the MCP warning reduces repeated wrong behaviors and increases full passes against plain. Both strict improvements required. Apply the same rule separately against local history to claim any added value over a file. Ties fail.",
   "scope": "Retrospective. Use all tasks from repair, history, external and comparison with a visible pass that failed the full fixture. First eight distinct visible passes ignoring spaces, in archive order. Seed only distinct failures from the earliest round with such a failure for each task. Candidate and failure IDs below are zero-based source row indexes.",
   "protocol": "Three fresh unseeded chats per task per condition. Rotate order across rounds. Order choices by SHA-256 of JSON [task ID,round,source row index] for each matched triple. Same visible examples and menu. Accept a candidate ID or a new expression. No retries. No client veto.",
