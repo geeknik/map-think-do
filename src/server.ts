@@ -212,7 +212,8 @@ For debugging, end the thought with one test per line. Include a nearby passing 
 (8, 8) expected false, got true
 (8, 7) expected true, got true
 
-Read action_ranking for the suggested check, rationale, alternatives and any proposed test inputs.
+Check action_ranking.status. For "recommended", read primary.action, rationale and any test_probes.
+For "abstained", the step was saved but the server has no supported check to suggest.
 The server compares reported results and does not run your tests. Verify suggestions independently.
 hypothesis_ledger tracks candidate explanations. reasoning_mode and recent_mode_shifts describe the sequence.
 To report an observation, put it in thought (up to 500 characters) and set evidence.hypothesis_id
@@ -620,7 +621,8 @@ class CodeReasoningServer {
     cognitiveResult: Awaited<ReturnType<CognitiveOrchestrator['processThought']>>,
     biasDetections: BiasDetectionResult[]
   ): ServerResult {
-    const { cognitiveState, interventions, recommendations, actionRanking } = cognitiveResult;
+    const { cognitiveState, interventions } = cognitiveResult;
+    let { recommendations, actionRanking } = cognitiveResult;
     // Get recommended external tools if MCP manager is available
     let recommendedTools: Array<{ name: string; source: string; score: number }> = [];
     try {
@@ -639,6 +641,19 @@ class CodeReasoningServer {
       console.error('Prior outcome lookup unavailable');
     }
     const advice = recallAdvice(prior);
+    if (advice && actionRanking.status === 'abstained') {
+      actionRanking = {
+        status: 'recommended',
+        primary: {
+          action: advice,
+          rationale: 'A previous session reported an outcome for a similar step.',
+          signals: ['prior_outcomes'],
+        },
+      };
+      recommendations = [advice];
+    } else if (advice) {
+      recommendations = [actionRanking.primary.action, advice];
+    }
     const payload = {
       status: 'processed',
       session_id: this.currentSessionId,
@@ -684,7 +699,7 @@ class CodeReasoningServer {
       recent_mode_shifts: cognitiveState.recent_mode_shifts,
       action_ranking: actionRanking,
       ...(prior.length > 0 && { prior_outcomes: prior }),
-      ai_recommendations: advice ? [...recommendations, advice] : recommendations,
+      ai_recommendations: recommendations,
       detected_biases: biasDetections
         .filter(b => b.evidence.length > 0)
         .map(b => ({
@@ -695,7 +710,7 @@ class CodeReasoningServer {
       recommended_external_tools: recommendedTools.map(({ name, source }) => ({ name, source })),
     } as const;
 
-    return { content: [{ type: 'text', text: JSON.stringify(payload, null, 2) }], isError: false };
+    return { content: [{ type: 'text', text: JSON.stringify(payload) }], isError: false };
   }
 
   /**

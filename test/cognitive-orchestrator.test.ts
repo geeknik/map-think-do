@@ -143,10 +143,7 @@ async function testInterventionsExposeActivationContext(): Promise<void> {
     Array.isArray(interventionWithContext?.metadata.activation_context?.trigger_signals),
     'Activation context should include bounded trigger signals'
   );
-  assert.ok(
-    result.recommendations.some(recommendation => recommendation.includes('engaged now because')),
-    'Recommendations should explain why an intervention fired now'
-  );
+  assert.doesNotMatch(result.recommendations.join(' '), /engaged now because|Active intervention/);
 
   await orchestrator.dispose();
   console.log('  ✓ Interventions expose activation context');
@@ -349,6 +346,9 @@ async function testEvidenceLifecycle(): Promise<void> {
       createMockThought({ thought: '(0,4) expected 1, got 0', thought_number: 6, evidence })
     );
     assert.ok(mismatch.actionRanking.primary.signals.includes('test_mismatch'));
+    assert.match(mismatch.actionRanking.fallback?.action ?? '', /counterexample from step 6/);
+    assert.match(mismatch.actionRanking.do_not_do_yet?.action ?? '', /step 1/);
+    assert.deepStrictEqual(mismatch.recommendations, [mismatch.actionRanking.primary.action]);
     assert.strictEqual(mismatch.cognitiveState.hypothesis_ledger[0].status, 'challenged');
 
     const replacement = await orchestrator.processThought(
@@ -439,10 +439,10 @@ async function testRecommendationsPrioritizeTopHypothesis(): Promise<void> {
     })
   );
 
-  assert.ok(
-    result.recommendations.some(recommendation => recommendation.includes('Top hypothesis:')),
-    'Recommendations should reference the top unresolved hypothesis'
-  );
+  const [claim] = result.cognitiveState.hypothesis_ledger;
+  assert.deepStrictEqual(result.recommendations, [result.actionRanking.primary.action]);
+  assert.strictEqual(result.recommendations[0], claim.next_validation_step);
+  assert.match(result.recommendations[0], /step 1/i);
 
   await orchestrator.dispose();
   console.log('  ✓ Recommendations prioritize top hypothesis');
@@ -463,8 +463,8 @@ async function testActionRankingPrioritizesTopHypothesisValidation(): Promise<vo
 
   assert.match(
     result.actionRanking.primary.action,
-    /check whether the evidence supports this hypothesis|background migration|startup|schema/i,
-    'Primary ranked action should focus on validating the top hypothesis'
+    /same input|same case/i,
+    'A causal claim should get a controlled comparison'
   );
   assert.ok(
     result.actionRanking.primary.signals.some(signal => signal.startsWith('hypothesis:')),
@@ -475,7 +475,7 @@ async function testActionRankingPrioritizesTopHypothesisValidation(): Promise<vo
   console.log('  ✓ Action ranking prioritizes top hypothesis validation');
 }
 
-async function testActionRankingReflectsPersonaTradeoff(): Promise<void> {
+async function testPersonaMetadataIsNotEvidence(): Promise<void> {
   const orchestrator = await createTestCognitiveOrchestrator({
     intervention_cooldown_ms: 0,
   });
@@ -496,23 +496,11 @@ async function testActionRankingReflectsPersonaTradeoff(): Promise<void> {
     personaIntervention,
     'Should include a persona intervention with structured tradeoff metadata'
   );
-  assert.ok(
-    result.actionRanking.primary.signals.includes('persona_tradeoff'),
-    'Primary action should carry the persona tradeoff signal'
-  );
-  assert.match(
-    result.actionRanking.primary.rationale,
-    /persona tradeoff/i,
-    'Primary action rationale should explain the active tradeoff'
-  );
-  assert.strictEqual(
-    result.actionRanking.do_not_do_yet.action,
-    personaIntervention?.metadata.decision_focus?.deferred_action,
-    'Deferred action should reuse the persona tradeoff guardrail'
-  );
+  assert.deepStrictEqual(result.recommendations, ['No recommendation.']);
+  assert.ok(!result.actionRanking.primary.signals.includes('persona_tradeoff'));
 
   await orchestrator.dispose();
-  console.log('  ✓ Action ranking reflects persona tradeoff');
+  console.log('  ✓ Persona metadata alone does not justify a recommendation');
 }
 
 async function testProcessRevisionThought(): Promise<void> {
@@ -557,7 +545,8 @@ async function testProcessBranchingThought(): Promise<void> {
   });
   const result = await orchestrator.processThought(branchThought);
 
-  assert.ok(result, 'Should process branching thought');
+  assert.match(result.actionRanking.primary.action, /step 1.*step 2/i);
+  assert.deepStrictEqual(result.recommendations, [result.actionRanking.primary.action]);
 
   await orchestrator.dispose();
   console.log('  ✓ Process branching thought works');
@@ -693,6 +682,10 @@ async function testSessionAttribution(): Promise<void> {
       [1, 2]
     );
     assert.ok(second.action_ranking.primary.signals.includes('test_mismatch'));
+    assert.strictEqual(second.action_ranking.status, 'recommended');
+    assert.deepStrictEqual(second.ai_recommendations, [second.action_ranking.primary.action]);
+    assert.strictEqual(second.action_ranking.fallback, undefined);
+    assert.strictEqual(second.action_ranking.do_not_do_yet, undefined);
 
     // Force a timestamp tie as can happen with rapid consecutive calls.
     db.prepare('UPDATE thoughts SET timestamp = ?').run(new Date().toISOString());
@@ -755,6 +748,9 @@ async function testSessionAttribution(): Promise<void> {
     const retry = await step('Start over', 1, false);
     assert.notStrictEqual(retry.session_id, active.session_id);
     assert.strictEqual(retry.cognitive_state.thought_count, 1);
+    assert.strictEqual(retry.action_ranking.status, 'abstained');
+    assert.deepStrictEqual(retry.ai_recommendations, ['No recommendation.']);
+    assert.deepStrictEqual(retry.action_ranking.primary.signals, []);
 
     const alternatives =
       'Hypothesis: stale cache entries cause retry failures. Hypothesis: stale queue entries cause retry failures.';
@@ -1241,7 +1237,7 @@ async function testDemandingThoughtDoesNotSimulateAnalysis(): Promise<void> {
   console.log('  ✓ Demanding thoughts do not trigger simulated analysis');
 }
 
-async function testRecommendationsReflectRevisionAndDeadlinePressure(): Promise<void> {
+async function testRevisionComparesReferencedSteps(): Promise<void> {
   const orchestrator = await createTestCognitiveOrchestrator({
     intervention_cooldown_ms: 0,
   });
@@ -1259,23 +1255,12 @@ async function testRecommendationsReflectRevisionAndDeadlinePressure(): Promise<
     })
   );
 
-  assert.ok(
-    result.recommendations.some(
-      recommendation =>
-        recommendation.includes('Revision detected') || recommendation.includes('revised')
-    ),
-    'Revision thoughts should receive revision-specific guidance'
-  );
-  assert.ok(
-    result.recommendations.some(
-      recommendation =>
-        recommendation.includes('deadline') || recommendation.includes('concrete action')
-    ),
-    'Deadline pressure should produce time-sensitive guidance'
-  );
+  assert.deepStrictEqual(result.recommendations, [result.actionRanking.primary.action]);
+  assert.match(result.recommendations[0], /step 1.*step 2/i);
+  assert.doesNotMatch(result.recommendations[0], /deadline|converge/i);
 
   await orchestrator.dispose();
-  console.log('  ✓ Recommendations reflect revision and deadline pressure');
+  console.log('  ✓ Revision compares the referenced steps');
 }
 
 async function testAdviceUsesLatestTestResults(): Promise<void> {
@@ -1475,14 +1460,7 @@ async function testReasoningModeShiftsToValidation(): Promise<void> {
     ),
     'Validation mode should record a bounded shift entry'
   );
-  assert.ok(
-    result.recommendations.some(
-      recommendation =>
-        recommendation.includes('Reasoning mode shifted from exploration to validation') ||
-        recommendation.includes('Current reasoning mode: validation')
-    ),
-    'Recommendations should explain the active reasoning mode'
-  );
+  assert.doesNotMatch(result.recommendations.join(' '), /reasoning mode/i);
 
   await orchestrator.dispose();
   console.log('  ✓ Reasoning mode shifts to validation');
@@ -1549,45 +1527,65 @@ async function testReasoningModeConvergesAtSequenceEnd(): Promise<void> {
     ),
     'Convergence mode should record the transition'
   );
-  assert.ok(
-    result.recommendations.some(
-      recommendation =>
-        recommendation.includes('Reasoning mode shifted from exploration to convergence') ||
-        recommendation.includes('Current reasoning mode: convergence')
-    ),
-    'Recommendations should surface convergence mode'
-  );
+  assert.doesNotMatch(result.recommendations.join(' '), /reasoning mode/i);
+  assert.deepStrictEqual(result.recommendations, ['No recommendation.']);
 
   await orchestrator.dispose();
   console.log('  ✓ Reasoning mode converges at sequence end');
 }
 
-async function testActionRankingDefersScopeExpansionUnderDeadline(): Promise<void> {
-  const orchestrator = await createTestCognitiveOrchestrator({
-    intervention_cooldown_ms: 0,
-  });
+async function testAbstentionAndCurrentEvidence(): Promise<void> {
+  const orchestrator = await createTestCognitiveOrchestrator();
+  try {
+    const review = (thought: string, thought_number: number, more = true) =>
+      orchestrator.processThought(
+        createMockThought({ thought, thought_number, next_thought_needed: more })
+      );
+    const claim = await review('Hypothesis: private_label delays startup.', 1);
+    assert.doesNotMatch(JSON.stringify(claim.actionRanking), /private_label/);
+    const alternatives = await review(
+      'Hypothesis: the disk delays startup. Hypothesis: the queue delays startup.',
+      2
+    );
+    assert.match(alternatives.recommendations[0], /different predictions|predict different/i);
+    const ledger = alternatives.cognitiveState.hypothesis_ledger;
+    for (const [index, thought] of [
+      'What should I do next?',
+      'This is urgent and needs immediate attention.',
+      'Expected: 42\nReceived: 40\nAll tests passed',
+      'I am unsure because I need more information.',
+      'What is the likely root cause? I have no observations.',
+      'The root cause is unknown.',
+      'Done.',
+    ].entries()) {
+      const result = await review(thought, index + 3, thought !== 'Done.');
+      assert.deepStrictEqual(result.recommendations, ['No recommendation.']);
+      assert.deepStrictEqual(result.actionRanking.primary.signals, []);
+      assert.deepStrictEqual(result.cognitiveState.hypothesis_ledger, ledger);
+    }
+  } finally {
+    await orchestrator.dispose();
+  }
+}
 
-  const result = await orchestrator.processThought(
-    createMockThought({
-      thought:
-        'This is urgent and we need to verify the production timeout immediately before opening any new design branches.',
-    })
-  );
-
-  assert.match(
-    result.actionRanking.do_not_do_yet.action,
-    /Do not open a new branch|Do not commit to implementation|Do not add more scope/i,
-    'Deferred action should warn against expanding scope under uncertainty'
-  );
-  assert.ok(
-    result.actionRanking.do_not_do_yet.signals.includes('near_deadline') ||
-      result.actionRanking.do_not_do_yet.signals.includes('low_confidence') ||
-      result.actionRanking.do_not_do_yet.signals.includes('mode:validation'),
-    'Deferred action should explain the signal that caused the warning'
-  );
-
-  await orchestrator.dispose();
-  console.log('  ✓ Action ranking defers scope expansion under deadline');
+async function testRelatedClaimsAreNotRepeats(): Promise<void> {
+  const orchestrator = await createTestCognitiveOrchestrator();
+  try {
+    const review = (thought: string, thought_number: number) =>
+      orchestrator.processThought(createMockThought({ thought, thought_number }));
+    await review('Hypothesis: stale cache entries cause retry failures.', 1);
+    const queue = 'Hypothesis: stale queue entries cause retry failures.';
+    const alternative = await review(queue, 2);
+    assert.deepStrictEqual(alternative.actionRanking.primary.signals, ['competing_hypotheses']);
+    assert.match(alternative.recommendations[0], /steps 1 and 2.*predict different/i);
+    assert.doesNotMatch(alternative.recommendations.join(' '), /highly similar/);
+    const repeated = await review(queue, 3);
+    assert.deepStrictEqual(repeated.actionRanking.primary.signals, ['repeated_reasoning']);
+    const explicit = await review('Hypothesis: unknown fields cause validation failures.', 4);
+    assert.match(explicit.recommendations[0], /step 4/);
+  } finally {
+    await orchestrator.dispose();
+  }
 }
 
 async function testRepeatedReasoningDetectionHandlesParaphrases(): Promise<void> {
@@ -1609,14 +1607,8 @@ async function testRepeatedReasoningDetectionHandlesParaphrases(): Promise<void>
     })
   );
 
-  assert.ok(
-    result.recommendations.some(
-      recommendation =>
-        recommendation.includes('highly similar to a recent step') ||
-        recommendation.includes('add new evidence')
-    ),
-    'Paraphrased repeats should be detected as stagnation signals'
-  );
+  assert.deepStrictEqual(result.recommendations, [result.actionRanking.primary.action]);
+  assert.match(result.recommendations[0], /highly similar to a recent step \(#1\)/);
 
   await orchestrator.dispose();
   console.log('  ✓ Repeated reasoning detection handles paraphrases');
@@ -1745,8 +1737,8 @@ const tests = [
     fn: testActionRankingPrioritizesTopHypothesisValidation,
   },
   {
-    name: 'Action ranking reflects persona tradeoff',
-    fn: testActionRankingReflectsPersonaTradeoff,
+    name: 'Persona metadata alone does not justify a recommendation',
+    fn: testPersonaMetadataIsNotEvidence,
   },
   { name: 'Process revision thought', fn: testProcessRevisionThought },
   { name: 'Process branching thought', fn: testProcessBranchingThought },
@@ -1800,8 +1792,8 @@ const tests = [
     fn: testDemandingThoughtDoesNotSimulateAnalysis,
   },
   {
-    name: 'Recommendations reflect revision and deadline pressure',
-    fn: testRecommendationsReflectRevisionAndDeadlinePressure,
+    name: 'Revision compares the referenced steps',
+    fn: testRevisionComparesReferencedSteps,
   },
   {
     name: 'Advice prioritizes the latest failing test results',
@@ -1828,8 +1820,12 @@ const tests = [
     fn: testReasoningModeConvergesAtSequenceEnd,
   },
   {
-    name: 'Action ranking defers scope expansion under deadline',
-    fn: testActionRankingDefersScopeExpansionUnderDeadline,
+    name: 'Abstain on unrelated steps even with earlier claims',
+    fn: testAbstentionAndCurrentEvidence,
+  },
+  {
+    name: 'Distinguish related claims across steps from repeats',
+    fn: testRelatedClaimsAreNotRepeats,
   },
   {
     name: 'Repeated reasoning detection handles paraphrases',

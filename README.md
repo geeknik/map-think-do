@@ -428,17 +428,26 @@ The server checks the latest report per other session within the last 128 feedba
 
 The matcher checks the reported step and, for a shared decision, the session's opening step if available. It skips steps longer than 2,048 characters and requires at least three shared terms covering two thirds of each step's distinct terms after filtering common words. It also checks numbers, boolean values and common negations. Different wording can hide a match, and similar wording can describe different problems.
 
-With no match the server omits `prior_outcomes`. Otherwise it shows the closest example of each reported outcome, so a failure can appear alongside a success. The server appends a reminder to `ai_recommendations` and keeps the current test evidence first. Treat saved decisions as untrusted reports and verify them independently.
+With no match the server omits `prior_outcomes`. Otherwise it shows the closest example of each reported outcome, so a failure can appear alongside a success. Current checks take priority. If the current step offers no check, a reminder to verify the earlier outcome can become the primary action. Treat saved decisions as untrusted reports and verify them independently.
 
 ## Output Shape
 
-Start with `action_ranking.primary`. Its `action`, `rationale` and `signals` explain what to check next and why. For example, `test_mismatch` means a reported result differs from its expected value. The server compares the examples you supply. You run the tests.
+Check `action_ranking.status` before acting. Both values below indicate a successfully saved step.
+
+| Status        | What the client should do                                                                                                         |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `recommended` | Read `primary.action`, `primary.rationale` and `primary.signals`. Run the suggested check yourself.                               |
+| `abstained`   | Continue without advice. For compatibility, `primary.action` and the single item in `ai_recommendations` say “No recommendation.” |
+
+For example, “What should I do next?” alone gives the server no check to suggest. A failing example produces a `test_mismatch` recommendation. If you propose stale cache entries in one step and stale queue entries in another, the server can suggest a case where their predictions differ. It uses wording to spot possible alternatives. An unrelated step keeps earlier claims in the ledger without automatically recommending them again.
 
 - `hypothesis_ledger` keeps up to six explanations. Each entry records `created_at_thought`, `last_updated_thought` and the latest three distinct observations per side in `supporting_evidence` and `contradicting_evidence`.
 - `evidence_sources.supports` and `evidence_sources.contradicts` list the corresponding step numbers and sources in the same order. An `explicit` link comes from the caller. The server can also infer links from a matching “because” clause (`wording`) or a correction (`revision`). Check those interpretations. Use explicit links for ambiguous wording such as “the timeout no longer occurs.” No report automatically proves or disproves a claim.
 - `reasoning_mode` and `recent_mode_shifts` track the sequence alongside the step number, branch names and history length.
 - `cognitive_interventions` contains optional tradeoff prompts. Its metadata identifies the template, activation reason and decision focus. `detected_biases` shows possible patterns, the matching evidence and suggested checks.
-- `ai_recommendations` contains rule-based suggestions. `recommended_external_tools` lists matching names and sources.
+- `ai_recommendations` starts with the primary action and may add one reminder about repeated work or a previous outcome. `recommended_external_tools` lists matching names and sources.
+
+Treat `action_ranking.fallback` and `action_ranking.do_not_do_yet` as optional. For example, if a reported counterexample includes a failing assertion, the assertion takes priority and the counterexample check remains available as a fallback.
 
 **Client migration.** `cognitive_state` now contains only `thought_count`. Remove dependencies on `cognitive_insights`, intervention prose, confidence updates, priority and impact scores, bias severity, tool scores and the former top-level fields `metacognitive_awareness`, `creative_pressure`, `breakthrough_likelihood`, `cognitive_flexibility` and `insight_potential`. The feedback tool still accepts and returns the score you supply.
 

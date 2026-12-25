@@ -291,6 +291,10 @@ async function testOutcomeRecall(): Promise<void> {
       assert.ok(!JSON.stringify(again).includes(initial.session_id));
       assert.ok(!JSON.stringify(again.ai_recommendations).includes(decision));
       assert.match(again.ai_recommendations.join(' '), /prior_outcomes/);
+      assert.equal(again.action_ranking.status, 'recommended');
+      assert.deepEqual(again.action_ranking.primary.signals, ['prior_outcomes']);
+      assert.deepEqual(again.ai_recommendations, [again.action_ranking.primary.action]);
+      assert.ok(!JSON.stringify(again.action_ranking).includes(decision));
       await report(client, again.session_id, 'success', 'Obsolete decision');
       await report(client, again.session_id, 'failure', 'Increase the retry count.');
       const partial = await step(client, problem);
@@ -339,6 +343,7 @@ async function testOutcomeRecall(): Promise<void> {
       assert.equal(check.prior_outcomes[0].reusable_decision, undefined);
       assert.ok(check.action_ranking.primary.signals.includes('test_mismatch'));
       assert.equal(check.ai_recommendations[0], check.action_ranking.primary.action);
+      assert.equal(check.ai_recommendations.length, 2);
       assert.match(check.ai_recommendations.at(-1), /failed/);
       const active = await step(
         client,

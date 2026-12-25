@@ -84,9 +84,10 @@ export interface RankedAction {
 }
 
 export interface ActionRanking {
+  status: 'recommended' | 'abstained';
   primary: RankedAction;
-  fallback: RankedAction;
-  do_not_do_yet: RankedAction;
+  fallback?: RankedAction;
+  do_not_do_yet?: RankedAction;
 }
 
 interface ThoughtResult {
@@ -268,7 +269,7 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
           insights: [],
           cognitiveState: this.snapshotCognitiveState(),
           recommendations: [GENERIC_REDUCED_FUNCTIONALITY_RECOMMENDATION],
-          actionRanking: this.buildDefaultActionRanking(thoughtData),
+          actionRanking: this.abstain(GENERIC_REDUCED_FUNCTIONALITY_RECOMMENDATION),
         };
       }
     );
@@ -317,28 +318,38 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
         }
       );
 
-      this.updateHypothesisLedger(thoughtData);
-      this.updateReasoningMode(thoughtData, context, insights);
-      const actionRanking = this.buildActionRanking(thoughtData, context, interventions, insights);
-
-      // Generate recommendations with error boundary
-      const recommendations = await this.generalBoundary.execute(
-        () =>
-          this.generateRecommendations(
-            thoughtData,
-            context,
-            interventions,
-            insights,
-            actionRanking
-          ),
-        { component: 'CognitiveOrchestrator', method: 'generateRecommendations' },
-        async () => {
-          console.error('💡 Recommendation generation failed, using fallback');
-          return [
-            'Cognitive processing completed with reduced functionality due to internal errors',
-          ];
-        }
+      const previousClaims = this.cognitiveState.hypothesis_ledger;
+      const currentClaims = this.updateHypothesisLedger(thoughtData);
+      const match = this.findRepeatedReasoningSignal(context, thoughtData.thought);
+      // Similar wording with a distinct claim calls for comparison. Never
+      // attach evidence or choose between multiple earlier claims by overlap.
+      const introduced = currentClaims.some(
+        claim => !previousClaims.some(old => old.id === claim.id)
       );
+      const repeat = introduced ? null : match;
+      const compareWith =
+        introduced &&
+        match &&
+        currentClaims.length === 1 &&
+        match.step !== thoughtData.thought_number &&
+        previousClaims.filter(old => old.created_at_thought === match.step).length === 1
+          ? match.step
+          : undefined;
+      this.updateReasoningMode(thoughtData, context, insights, currentClaims[0], repeat !== null);
+      const actionRanking = this.buildActionRanking(
+        thoughtData,
+        currentClaims,
+        repeat,
+        compareWith
+      );
+      const recommendations = [actionRanking.primary.action];
+      if (
+        repeat &&
+        actionRanking.primary.signals.includes('repeated_reasoning') &&
+        actionRanking.primary.action !== this.repeatWarning(repeat.step)
+      ) {
+        recommendations.push(this.repeatWarning(repeat.step));
+      }
 
       // Record output for reflection (secure logging)
       const thoughtContent = interventions.map(i => i.content).join('\n');
@@ -417,7 +428,7 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
         insights: [],
         cognitiveState: this.snapshotCognitiveState(),
         recommendations: [GENERIC_REDUCED_FUNCTIONALITY_RECOMMENDATION],
-        actionRanking: this.buildDefaultActionRanking(thoughtData),
+        actionRanking: this.abstain(GENERIC_REDUCED_FUNCTIONALITY_RECOMMENDATION),
       };
     }
   }
@@ -654,104 +665,6 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
   }
 
   /**
-   * Generate cognitive recommendations
-   */
-  private async generateRecommendations(
-    thoughtData: ValidatedThoughtData,
-    context: CognitiveContext,
-    interventions: PluginIntervention[],
-    insights: CognitiveInsight[],
-    actionRanking: ActionRanking
-  ): Promise<string[]> {
-    const topHypothesis = this.getTopUnresolvedHypothesis();
-    if (topHypothesis?.contradicting_evidence.length || topHypothesis?.supporting_evidence.length) {
-      return [actionRanking.primary.action];
-    }
-    const repeatedReasoning = this.findRepeatedReasoningSignal(context, thoughtData.thought);
-    const repeatWarning = repeatedReasoning
-      ? `This thought is highly similar to a recent step (${Math.round(repeatedReasoning.similarity * 100)}% overlap) - add new evidence, test a different assumption, or converge on a decision`
-      : undefined;
-    if (actionRanking.primary.signals.some(s => s === 'test_mismatch' || s === 'test_coverage')) {
-      const advice = [actionRanking.primary.action];
-      if (repeatWarning) advice.push(repeatWarning);
-      return advice;
-    }
-
-    const recommendations: string[] = [];
-    const remainingThoughts = Math.max(0, thoughtData.total_thoughts - thoughtData.thought_number);
-    const deadlineHours = this.getHoursUntilDeadline(context);
-    const currentMode = this.cognitiveState.reasoning_mode || 'exploration';
-    const latestModeShift = this.getLatestModeShift();
-
-    if (latestModeShift && latestModeShift.thought_number === thoughtData.thought_number) {
-      recommendations.push(
-        `Reasoning mode shifted from ${latestModeShift.from} to ${latestModeShift.to} - ${latestModeShift.reason}`
-      );
-    } else {
-      recommendations.push(
-        `Current reasoning mode: ${currentMode} - ${this.getReasoningModeGuidance(currentMode)}`
-      );
-    }
-
-    // Complexity-based recommendations
-    if (context.complexity >= 8) {
-      recommendations.push(
-        'High complexity detected - write down the key constraints, interfaces, and failure modes before moving on'
-      );
-    }
-
-    const primaryIntervention = interventions[0];
-    if (primaryIntervention?.metadata.activation_context) {
-      recommendations.push(
-        `Active intervention: ${primaryIntervention.metadata.plugin_id} engaged now because ${primaryIntervention.metadata.activation_context.reason}`
-      );
-    }
-
-    // Insight-based recommendations
-    if (insights.length > 0) {
-      recommendations.push(
-        `${insights.length} cognitive insight(s) detected - validate the highest-priority insight before expanding further`
-      );
-    }
-
-    if (topHypothesis) {
-      recommendations.push(
-        `Top hypothesis: "${topHypothesis.statement}" - ${topHypothesis.next_validation_step}`
-      );
-    }
-
-    if (thoughtData.is_revision) {
-      recommendations.push(
-        'Revision detected - compare the revised assumption against the original and note what changed'
-      );
-    }
-
-    if (thoughtData.branch_from_thought) {
-      recommendations.push(
-        'Branch exploration active - define the decision criteria that will determine whether this branch beats the main path'
-      );
-    }
-
-    if (deadlineHours !== undefined && deadlineHours <= 2) {
-      recommendations.push(
-        'A near deadline is in play - prioritize the next concrete action and defer speculative exploration'
-      );
-    }
-
-    if (repeatWarning) recommendations.push(repeatWarning);
-
-    if (remainingThoughts <= 1 && thoughtData.next_thought_needed) {
-      recommendations.push(
-        'You are near the planned end of the sequence - converge on a decision or revise total_thoughts explicitly'
-      );
-    }
-
-    recommendations.push(`Primary next action: ${actionRanking.primary.action}`);
-
-    return this.dedupeRecommendations(recommendations).slice(0, 5);
-  }
-
-  /**
    * Update memory with current cognitive state
    */
   private async updateMemory(
@@ -845,25 +758,17 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
     }
   }
 
-  private getHoursUntilDeadline(context: CognitiveContext): number | undefined {
-    if (!context.time_constraints?.deadline) {
-      return undefined;
-    }
-
-    return (context.time_constraints.deadline.getTime() - Date.now()) / (1000 * 60 * 60);
-  }
-
   private findRepeatedReasoningSignal(
     context: CognitiveContext,
     thought: string
-  ): { previousThought: string; similarity: number } | null {
+  ): { step: number; similarity: number } | null {
     const normalizedCurrent = this.normalizeThought(thought);
-    if (!normalizedCurrent) {
+    if (this.getSignificantTokens(normalizedCurrent).size < 2) {
       return null;
     }
 
     const recentThoughts = context.thought_history.slice(0, 5);
-    let strongestMatch: { previousThought: string; similarity: number } | null = null;
+    let strongestMatch: { step: number; similarity: number } | null = null;
 
     for (const previous of recentThoughts) {
       const normalizedPrevious = this.normalizeThought(previous.thought);
@@ -876,7 +781,7 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
         continue;
       }
       if (!strongestMatch || similarity > strongestMatch.similarity) {
-        strongestMatch = { previousThought: previous.thought, similarity };
+        strongestMatch = { step: previous.thought_number, similarity };
       }
     }
 
@@ -986,148 +891,105 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
     );
   }
 
-  private dedupeRecommendations(recommendations: string[]): string[] {
-    return Array.from(new Set(recommendations));
+  private abstain(rationale: string): ActionRanking {
+    return {
+      status: 'abstained',
+      primary: { action: 'No recommendation.', rationale, signals: [] },
+    };
+  }
+
+  private repeatWarning(step: number): string {
+    return `This is highly similar to a recent step (#${step}). Record the result or change one condition before repeating it.`;
   }
 
   private buildActionRanking(
-    thoughtData: ValidatedThoughtData,
-    context: CognitiveContext,
-    interventions: PluginIntervention[],
-    insights: CognitiveInsight[]
+    data: ValidatedThoughtData,
+    claims: HypothesisLedgerEntry[],
+    repeat: { step: number } | null,
+    compareWith: number | undefined
   ): ActionRanking {
-    const remainingThoughts = Math.max(0, thoughtData.total_thoughts - thoughtData.thought_number);
-    const repeatedReasoning = this.findRepeatedReasoningSignal(context, thoughtData.thought);
-    const deadlineHours = this.getHoursUntilDeadline(context);
-    const topHypothesis = this.getTopUnresolvedHypothesis();
-    const mode = this.cognitiveState.reasoning_mode || 'exploration';
-    const decisionFocus = this.extractDecisionFocus(interventions);
-    const signals = this.collectActionSignals(
-      thoughtData,
-      context,
-      insights,
-      topHypothesis,
-      decisionFocus,
-      repeatedReasoning,
-      deadlineHours,
-      remainingThoughts
-    );
-
-    const primary = this.buildPrimaryAction(
-      thoughtData,
-      context,
-      topHypothesis,
-      decisionFocus,
-      mode,
-      repeatedReasoning,
-      remainingThoughts,
-      signals
-    );
-    const fallback = this.buildFallbackAction(
-      thoughtData,
-      context,
-      topHypothesis,
-      decisionFocus,
-      mode,
-      signals
-    );
-    const doNotDoYet = this.buildDeferredAction(
-      thoughtData,
-      context,
-      topHypothesis,
-      decisionFocus,
-      mode,
-      repeatedReasoning,
-      deadlineHours,
-      signals
-    );
-
-    return {
-      primary,
-      fallback,
-      do_not_do_yet: doNotDoYet,
-    };
-  }
-
-  private buildDefaultActionRanking(thoughtData: ValidatedThoughtData): ActionRanking {
-    return {
-      primary: {
-        action: thoughtData.next_thought_needed
-          ? 'Test the strongest remaining assumption with one concrete check.'
-          : 'Summarize the decision, evidence, and immediate next implementation step.',
-        rationale:
-          'Fallback planning is in effect because richer cognitive signals were unavailable.',
-        signals: ['fallback'],
-      },
-      fallback: {
-        action: 'Document the current assumption and the evidence still missing.',
-        rationale: 'Keeps the reasoning recoverable if the primary step is blocked.',
-        signals: ['fallback'],
-      },
-      do_not_do_yet: {
-        action: 'Do not widen scope or open new branches until one assumption is tested.',
-        rationale: 'Avoids adding complexity while operating with reduced orchestration context.',
-        signals: ['fallback'],
-      },
-    };
-  }
-
-  private collectActionSignals(
-    thoughtData: ValidatedThoughtData,
-    context: CognitiveContext,
-    insights: CognitiveInsight[],
-    topHypothesis: HypothesisLedgerEntry | undefined,
-    decisionFocus:
-      | {
-          tradeoff: string;
-          primary_action: string;
-          deferred_action: string;
-        }
-      | undefined,
-    repeatedReasoning: { previousThought: string; similarity: number } | null,
-    deadlineHours: number | undefined,
-    remainingThoughts: number
-  ): string[] {
-    const signals: string[] = [`mode:${this.cognitiveState.reasoning_mode || 'exploration'}`];
-
-    if (topHypothesis) {
-      signals.push(`hypothesis:${topHypothesis.status}`);
+    const test = this.rankTestResults(data.thought, data.next_thought_needed);
+    const observed =
+      claims.find(entry => entry.contradicting_evidence.length) ??
+      claims.find(entry => entry.supporting_evidence.length);
+    const check = observed && this.evidenceCheck(observed);
+    if (observed && check) {
+      const signals = [`hypothesis:${observed.status}`];
+      const evidence = { ...check, signals };
+      const ranking: ActionRanking = test
+        ? { status: 'recommended', primary: test, fallback: evidence }
+        : { status: 'recommended', primary: evidence };
+      if (observed.contradicting_evidence.length) {
+        ranking.do_not_do_yet = {
+          action: `Hold off on accepting the claim from step ${observed.created_at_thought}.`,
+          rationale: 'A reported contradiction is still open.',
+          signals,
+        };
+      }
+      return ranking;
     }
-    if (decisionFocus) {
-      signals.push('persona_tradeoff');
+    if (test) {
+      if (repeat && data.next_thought_needed) test.signals.push('repeated_reasoning');
+      return { status: 'recommended', primary: test };
     }
-    if (context.confidence_level < 0.4) {
-      signals.push('low_confidence');
-    }
-    if (thoughtData.is_revision) {
-      signals.push('revision');
-    }
-    if (thoughtData.branch_from_thought) {
-      signals.push('branching');
-    }
-    if (repeatedReasoning) {
-      signals.push('repeated_reasoning');
-    }
-    if (deadlineHours !== undefined && deadlineHours <= 2) {
-      signals.push('near_deadline');
-    }
-    if (remainingThoughts <= 1) {
-      signals.push('near_sequence_end');
-    }
-    if (insights.length > 0) {
-      signals.push('insight_available');
+    if (!data.next_thought_needed) {
+      return this.abstain('The sequence ended without a new failure or linked observation.');
     }
 
-    return signals.slice(0, 4);
+    const reference = data.revises_thought ?? data.branch_from_thought;
+    if (reference !== undefined) {
+      return {
+        status: 'recommended',
+        primary: {
+          action: `Compare step ${reference} and step ${data.thought_number} on the same case. Record where their predictions differ and which matches the result.`,
+          rationale: data.is_revision
+            ? 'The revision changes an earlier step.'
+            : 'The branch offers an alternative to the original step.',
+          signals: [data.is_revision ? 'revision' : 'branching'],
+        },
+      };
+    }
+    if (repeat) {
+      return {
+        status: 'recommended',
+        primary: {
+          action: this.repeatWarning(repeat.step),
+          rationale: 'The recent wording matches without a detected change in conditions.',
+          signals: ['repeated_reasoning'],
+        },
+      };
+    }
+    if (claims.length > 1 || compareWith !== undefined) {
+      const steps =
+        compareWith === undefined
+          ? `step ${data.thought_number}`
+          : `steps ${compareWith} and ${data.thought_number}`;
+      return {
+        status: 'recommended',
+        primary: {
+          action: `Choose a case where the explanations in ${steps} predict different results. Write down each prediction before running the check.`,
+          rationale: 'A case where the predictions agree cannot distinguish these explanations.',
+          signals: ['competing_hypotheses'],
+        },
+      };
+    }
+    const [claim] = claims;
+    if (claim) {
+      return {
+        status: 'recommended',
+        primary: {
+          action: claim.next_validation_step,
+          rationale: `Step ${claim.created_at_thought} proposed an explanation without a separate observation.`,
+          signals: [`hypothesis:${claim.status}`],
+        },
+      };
+    }
+    return this.abstain('No supported check matched this step.');
   }
 
   // Only use the final contiguous block of scalar assertions. An old failure
   // in a pasted transcript must not override a later passing run or resolution.
-  private rankTestResults(
-    thought: string,
-    signals: string[],
-    more: boolean
-  ): RankedAction | undefined {
+  private rankTestResults(thought: string, more: boolean): RankedAction | undefined {
     const lines = thought.trimEnd().split(/\r?\n/);
     let count = 0;
     const checks: TestCheck[] = [];
@@ -1150,20 +1012,17 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
         if (!check.call?.probeTuple || !Number.isFinite(Number(check.actual))) return undefined;
         examples.push(check.call.probeTuple);
       }
-      return this.rankTestCoverage(examples, signals);
+      return this.rankTestCoverage(examples);
     }
     const hint = mismatchHint(failure.check, checks.length === count ? checks.reverse() : []);
     return {
       action: `Start with failing check ${count - failure.offset} of ${count}. ${hint} Derive the simplest rule from the specification and verify it against every example and one extra edge case.`,
       rationale: 'A concrete mismatch gives a reproducible starting point for the fix.',
-      signals: ['test_mismatch', ...signals.slice(0, 3)],
+      signals: ['test_mismatch'],
     };
   }
 
-  private rankTestCoverage(
-    examples: (number | boolean)[][],
-    signals: string[]
-  ): RankedAction | undefined {
+  private rankTestCoverage(examples: (number | boolean)[][]): RankedAction | undefined {
     const first = examples[0];
     if (
       examples.some(
@@ -1197,288 +1056,9 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
         probes.join(', ') +
         '. Derive the expected result independently and compare it with the patch.',
       rationale: 'The reported examples agree but leave these boundaries untested.',
-      signals: ['test_coverage', ...signals.slice(0, 3)],
+      signals: ['test_coverage'],
       test_probes: plan,
     };
-  }
-
-  private buildPrimaryAction(
-    thoughtData: ValidatedThoughtData,
-    context: CognitiveContext,
-    topHypothesis: HypothesisLedgerEntry | undefined,
-    decisionFocus:
-      | {
-          tradeoff: string;
-          primary_action: string;
-          deferred_action: string;
-        }
-      | undefined,
-    mode: ReasoningMode,
-    repeatedReasoning: { previousThought: string; similarity: number } | null,
-    remainingThoughts: number,
-    signals: string[]
-  ): RankedAction {
-    const testAction = this.rankTestResults(
-      thoughtData.thought,
-      signals,
-      thoughtData.next_thought_needed
-    );
-    if (testAction) return testAction;
-
-    if (topHypothesis) {
-      const check = this.evidenceCheck(topHypothesis);
-      if (check) return { ...check, signals };
-      const personalizedValidationAction = this.personalizeValidationAction(topHypothesis);
-      return {
-        action: personalizedValidationAction,
-        rationale: this.appendDecisionFocusRationale(
-          `The hypothesis from step ${topHypothesis.created_at_thought} still needs a check.`,
-          decisionFocus
-        ),
-        signals,
-      };
-    }
-
-    if (decisionFocus) {
-      return {
-        action: decisionFocus.primary_action,
-        rationale: `This primary action is selected to resolve the active persona tradeoff: ${decisionFocus.tradeoff}`,
-        signals,
-      };
-    }
-
-    if (mode === 'revision') {
-      return {
-        action:
-          'List what changed, what evidence broke the prior view, and the replacement assumption now under test.',
-        rationale:
-          'Revision mode is active, so belief update quality matters more than adding new scope.',
-        signals,
-      };
-    }
-
-    if (mode === 'branching') {
-      return {
-        action:
-          'Define the decision criterion that will determine whether this branch beats the main path.',
-        rationale: 'Branching only helps if the branch can be compared against the incumbent path.',
-        signals,
-      };
-    }
-
-    if (mode === 'convergence' || (!thoughtData.next_thought_needed && remainingThoughts <= 1)) {
-      return {
-        action:
-          'Summarize the chosen path, the evidence supporting it, and the next executable step.',
-        rationale:
-          'The sequence is already converging, so the best move is to lock in the decision and act.',
-        signals,
-      };
-    }
-
-    if (repeatedReasoning || context.confidence_level < 0.4) {
-      return {
-        action: 'Run one targeted check that can falsify the current strongest assumption.',
-        rationale: 'A new observation can distinguish the current explanation from an alternative.',
-        signals,
-      };
-    }
-
-    return {
-      action: 'Write down the key constraint and choose one assumption to test next.',
-      rationale:
-        'The problem is still in exploration mode and benefits from narrowing to one learnable step.',
-      signals,
-    };
-  }
-
-  private buildFallbackAction(
-    thoughtData: ValidatedThoughtData,
-    context: CognitiveContext,
-    topHypothesis: HypothesisLedgerEntry | undefined,
-    decisionFocus:
-      | {
-          tradeoff: string;
-          primary_action: string;
-          deferred_action: string;
-        }
-      | undefined,
-    mode: ReasoningMode,
-    signals: string[]
-  ): RankedAction {
-    if (topHypothesis) {
-      return {
-        action: `Document what evidence would strengthen or reject "${topHypothesis.statement}".`,
-        rationale:
-          'If the primary check is blocked, the next-best move is to make the validation threshold explicit.',
-        signals,
-      };
-    }
-
-    if (decisionFocus) {
-      return {
-        action: 'Write down the decision rule that will tell you when this tradeoff is resolved.',
-        rationale: `If the primary action is blocked, make the tradeoff explicit and measurable: ${decisionFocus.tradeoff}`,
-        signals,
-      };
-    }
-
-    if (mode === 'convergence') {
-      return {
-        action: 'Record the tradeoff you are accepting before implementation starts.',
-        rationale:
-          'A captured tradeoff keeps convergence honest if the chosen path is questioned later.',
-        signals,
-      };
-    }
-
-    if (thoughtData.branch_from_thought) {
-      return {
-        action: 'Compare this branch against the main path using one shared success metric.',
-        rationale: 'A branch without a comparison rule turns into open-ended exploration.',
-        signals,
-      };
-    }
-
-    if (context.complexity >= 8) {
-      return {
-        action: 'List the main interfaces and failure modes before expanding the solution.',
-        rationale: 'High complexity makes structural clarity the safest fallback move.',
-        signals,
-      };
-    }
-
-    return {
-      action: 'Capture the current assumption, missing evidence, and the cheapest next check.',
-      rationale:
-        'This preserves momentum even if the preferred action is not immediately possible.',
-      signals,
-    };
-  }
-
-  private buildDeferredAction(
-    thoughtData: ValidatedThoughtData,
-    context: CognitiveContext,
-    topHypothesis: HypothesisLedgerEntry | undefined,
-    decisionFocus:
-      | {
-          tradeoff: string;
-          primary_action: string;
-          deferred_action: string;
-        }
-      | undefined,
-    mode: ReasoningMode,
-    repeatedReasoning: { previousThought: string; similarity: number } | null,
-    deadlineHours: number | undefined,
-    signals: string[]
-  ): RankedAction {
-    if (topHypothesis?.contradicting_evidence.length) {
-      return {
-        action: 'Hold off on accepting this explanation until the counterexample is resolved.',
-        rationale: 'A reported contradiction is still open.',
-        signals,
-      };
-    }
-    if (deadlineHours !== undefined && deadlineHours <= 2) {
-      return {
-        action:
-          'Do not open a new branch or redesign the approach before the next concrete check lands.',
-        rationale: 'Near-deadline work should reduce uncertainty, not expand the option tree.',
-        signals,
-      };
-    }
-
-    if (mode === 'convergence') {
-      return {
-        action: 'Do not restart broad exploration unless new contradictory evidence appears.',
-        rationale: 'Convergence is only useful if it resists avoidable thrash.',
-        signals,
-      };
-    }
-
-    if (repeatedReasoning || context.confidence_level < 0.4) {
-      return {
-        action: 'Do not commit to implementation or declare the root cause settled yet.',
-        rationale: 'Evidence quality is still too weak to justify commitment.',
-        signals,
-      };
-    }
-
-    if (decisionFocus) {
-      return {
-        action: decisionFocus.deferred_action,
-        rationale: `Avoid collapsing the current persona tradeoff too early: ${decisionFocus.tradeoff}`,
-        signals,
-      };
-    }
-
-    if (thoughtData.branch_from_thought || topHypothesis?.status === 'revised') {
-      return {
-        action:
-          'Do not treat this branch or revised hypothesis as the chosen answer without a comparison check.',
-        rationale: 'Alternative paths need explicit validation before they become commitments.',
-        signals,
-      };
-    }
-
-    return {
-      action: 'Do not add more scope until the next action produces a concrete signal.',
-      rationale: 'Limiting expansion keeps the reasoning grounded and testable.',
-      signals,
-    };
-  }
-
-  private personalizeValidationAction(topHypothesis: HypothesisLedgerEntry): string {
-    if (!this.isGenericValidationStep(topHypothesis.next_validation_step)) {
-      return topHypothesis.next_validation_step;
-    }
-
-    return `Test whether "${this.summarizeHypothesis(topHypothesis.statement)}" holds by collecting one concrete confirming or falsifying signal.`;
-  }
-
-  private isGenericValidationStep(step: string): boolean {
-    const normalizedStep = step.trim().toLowerCase();
-    const genericSteps = [
-      'test the weakest assumption in this hypothesis with one concrete piece of evidence.',
-      'validate this insight against one concrete counterexample before relying on it.',
-    ];
-
-    return genericSteps.includes(normalizedStep);
-  }
-
-  private summarizeHypothesis(statement: string): string {
-    const normalized = statement.replace(/\s+/g, ' ').trim();
-    return normalized.length > 100 ? `${normalized.slice(0, 97)}...` : normalized;
-  }
-
-  private extractDecisionFocus(interventions: PluginIntervention[]):
-    | {
-        tradeoff: string;
-        primary_action: string;
-        deferred_action: string;
-      }
-    | undefined {
-    return interventions.find(
-      intervention =>
-        intervention.metadata.plugin_id === 'persona' && intervention.metadata.decision_focus
-    )?.metadata.decision_focus;
-  }
-
-  private appendDecisionFocusRationale(
-    rationale: string,
-    decisionFocus:
-      | {
-          tradeoff: string;
-          primary_action: string;
-          deferred_action: string;
-        }
-      | undefined
-  ): string {
-    if (!decisionFocus) {
-      return rationale;
-    }
-
-    return `${rationale} This also resolves the active persona tradeoff: ${decisionFocus.tradeoff}`;
   }
 
   private snapshotCognitiveState(): CognitiveState {
@@ -1499,10 +1079,18 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
   private updateReasoningMode(
     thoughtData: ValidatedThoughtData,
     context: CognitiveContext,
-    insights: CognitiveInsight[]
+    insights: CognitiveInsight[],
+    topHypothesis: HypothesisLedgerEntry | undefined,
+    repeatedReasoning: boolean
   ): void {
     const previousMode = this.cognitiveState.reasoning_mode || 'exploration';
-    const nextMode = this.inferReasoningMode(thoughtData, context, insights);
+    const nextMode = this.inferReasoningMode(
+      thoughtData,
+      context,
+      insights,
+      topHypothesis,
+      repeatedReasoning
+    );
 
     this.cognitiveState.reasoning_mode = nextMode.mode;
 
@@ -1526,12 +1114,12 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
   private inferReasoningMode(
     thoughtData: ValidatedThoughtData,
     context: CognitiveContext,
-    insights: CognitiveInsight[]
+    insights: CognitiveInsight[],
+    topHypothesis: HypothesisLedgerEntry | undefined,
+    repeatedReasoning: boolean
   ): { mode: ReasoningMode; reason: string } {
     const remainingThoughts = Math.max(0, thoughtData.total_thoughts - thoughtData.thought_number);
-    const repeatedReasoning = this.findRepeatedReasoningSignal(context, thoughtData.thought);
     const thought = thoughtData.thought.toLowerCase();
-    const topHypothesis = this.getTopUnresolvedHypothesis();
 
     if (thoughtData.is_revision) {
       return {
@@ -1577,7 +1165,7 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
     if (topHypothesis && repeatedReasoning) {
       return {
         mode: 'validation',
-        reason: `recent reasoning is looping around "${topHypothesis.statement}" and needs a concrete check`,
+        reason: `recent reasoning repeats the claim from step ${topHypothesis.created_at_thought}`,
       };
     }
 
@@ -1593,28 +1181,9 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
     );
   }
 
-  private getReasoningModeGuidance(mode: ReasoningMode): string {
-    switch (mode) {
-      case 'validation':
-        return 'test the strongest claim with evidence before widening the search';
-      case 'revision':
-        return 'document what changed and why the earlier assumption weakened';
-      case 'branching':
-        return 'compare this branch against the main path with explicit decision criteria';
-      case 'convergence':
-        return 'summarize the decision, supporting evidence, and immediate next action';
-      case 'exploration':
-      default:
-        return 'map constraints and alternatives before committing to a single explanation';
-    }
-  }
-
-  private getLatestModeShift(): ReasoningModeShift | undefined {
-    const shifts = this.cognitiveState.recent_mode_shifts || [];
-    return shifts[shifts.length - 1];
-  }
-
-  private updateHypothesisLedger(thoughtData: ValidatedThoughtData): void {
+  // Return the entries touched by this call. A retained claim alone does not
+  // justify a recommendation on an unrelated step, even if numbers are reused.
+  private updateHypothesisLedger(thoughtData: ValidatedThoughtData): HypothesisLedgerEntry[] {
     const updatedLedger = [...this.cognitiveState.hypothesis_ledger];
     const link = thoughtData.evidence;
     if (link) {
@@ -1630,7 +1199,7 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
         })
       );
       this.cognitiveState.hypothesis_ledger = updatedLedger;
-      return;
+      return [updatedLedger[0]];
     }
     const candidates = this.extractHypothesisCandidates(thoughtData);
 
@@ -1651,17 +1220,23 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
           candidate,
           thoughtData
         );
-      } else {
+      } else if (
+        thoughtData.is_revision ||
+        thoughtData.branch_from_thought ||
+        this.isClaim(candidate)
+      ) {
         updatedLedger.push(this.createHypothesisEntry(candidate, thoughtData));
       }
     }
 
     // Caller-supplied step numbers can go backwards on a branch.
     const previous = this.cognitiveState.hypothesis_ledger;
+    const current = updatedLedger.filter(entry => !previous.includes(entry));
     this.cognitiveState.hypothesis_ledger = [
-      ...updatedLedger.filter(entry => !previous.includes(entry)),
+      ...current,
       ...updatedLedger.filter(entry => previous.includes(entry)),
     ].slice(0, 6);
+    return current;
   }
 
   private extractHypothesisCandidates(thoughtData: ValidatedThoughtData): string[] {
@@ -1669,14 +1244,25 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
       return [thoughtData.thought.trim()];
     }
     const thoughtSentences = thoughtData.thought
-      .split(/[.!?]\s+/)
+      .split(/[.!]\s+|(?<=\?)\s+/)
       .map(sentence => sentence.trim())
       .filter(sentence => sentence.length > 0);
 
-    const hypothesisCue =
-      /\b(root cause|caused by|because|due to|suggests?|indicates?|likely|probably|appears?|seems?|assume|hypothesis|means|implies|points to)\b/i;
+    // A reason may update an existing claim without introducing a new one.
+    return thoughtSentences
+      .filter(
+        sentence =>
+          !sentence.endsWith('?') && (this.isClaim(sentence) || /\bbecause\s+/i.test(sentence))
+      )
+      .slice(0, 6);
+  }
 
-    return thoughtSentences.filter(sentence => hypothesisCue.test(sentence)).slice(0, 6);
+  private isClaim(sentence: string): boolean {
+    const cue =
+      /\b(root cause (?:is|appears|looks|still)|caused by|due to|likely|probably|assume|hypothesis:|points to)\s+\S/i;
+    const unresolved = /\b(?:is|still|remains|hypothesis:)\s+(?:unknown|unclear|undetermined)$/i;
+    if (!cue.test(sentence) || unresolved.test(this.observationKey(sentence))) return false;
+    return this.getSignificantTokens(this.normalizeThought(sentence)).size >= 2;
   }
 
   private findMatchingHypothesisIndex(
@@ -1724,8 +1310,7 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
       confidence: 0.5, // Required by the legacy state type. Never rank or validate by this value.
       supporting_evidence: [],
       contradicting_evidence: [],
-      next_validation_step:
-        'Test the weakest assumption in this hypothesis with one concrete piece of evidence.',
+      next_validation_step: `Test the claim from step ${thoughtData.thought_number} on the same input with and without the suspected cause. Record whether the outcome changes.`,
       last_updated_thought: thoughtData.thought_number,
     };
   }
@@ -1837,12 +1422,6 @@ export class CognitiveOrchestrator extends EventEmitter implements Disposable {
       };
     }
     return undefined;
-  }
-
-  private getTopUnresolvedHypothesis(): HypothesisLedgerEntry | undefined {
-    return (this.cognitiveState.hypothesis_ledger || []).find(
-      hypothesis => hypothesis.status !== 'validated' && hypothesis.status !== 'rejected'
-    );
   }
 
   private inferDomain(
