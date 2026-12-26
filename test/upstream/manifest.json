@@ -1,0 +1,178 @@
+{
+  "id": "v1",
+  "schema": 1,
+  "definition": "upstream-junit-v1",
+  "hypothesis": "triage-upstream-01",
+  "ledger": [
+    "Question: Can the installed compare command separate observed regressions from newly failing IDs in third-party pytest XML?",
+    "Assume stable test IDs within a project. Any unequal output field or wrong exit falsifies exact agreement.",
+    "Selected modules, four releases per project. Reports generated and outcomes inspected before freezing the CLI replay. No held-out or speed claim.",
+    "Compare every prefix with at least two reports. Each key indexes library then suite in archive order. Library step 4 reuses the oldest build for a staged rollback.",
+    "Primary: exact pass-to-fail ID set for CLI, failed-ID subtraction and previous-pass intersection. Secondary: complete JSON and exit against pytest event histories. Count input rejection as incorrect.",
+    "Preserve every row, event vectors (p pass, f fail, s skip, - absent), canonical output hashes, wall ms and child CPU ms and max RSS (Darwin bytes, including setup). No retries or resume."
+  ],
+  "engine": "@geeknik/map-think-do 1.0.0",
+  "cli_commit": "c7799c82a0d0b866dae10529a761336954dcb332",
+  "source_commit": "e24d5a805f142e106ae8f8c1a9662051c9a08a36",
+  "source": {
+    "index.ts": "a4db13d31e6063430eb7f58f038d8d56eac1d1f030cf3b50a1a92d0eb078fe1a",
+    "src/compare-cli.ts": "68f3d94d198b601c053ca6df1770a3263ba3d542cda8b97cb6537386ce2df817",
+    "src/cognitive/test-run-comparison.ts": "99e768ab10dfedd23bb43d80a9244f2f00682cf83a9212255752816ad730defc",
+    "package.json": "1e3aeb969470babd4b63f36c3ee4fd6fc4350ea8e8bd0d1321d27cb23cbc3af6",
+    "package-lock.json": "6b2a1335bd13a979f3f6ea45ccc25d575df174642f2b7ed3aba4fef52c4c3795",
+    "tsconfig.json": "5bebd6ed025b1262d8e8ba97f5eb0f6969a4abbfadfe6ccaafee6c74261ae89c",
+    "test/upstream/capture.py": "f3b9f3dd1f9b5a7386f6bcbdbcf8ae2150d892e5bb6c92a91431a43e84110ea7",
+    "test/upstream/run.py": "f3543eb158ec788b82ba7583151525531a69f5ee021e2411ad7d1aff0b11a206"
+  },
+  "build": {
+    "index.js": "0358ebf71e239e86b208fb9b800b7161a16ef2edaf8a380e45ebdd7048600eab",
+    "src/compare-cli.js": "eb7e459a7abf9e5ae35a5f2127caaf142704ecfc8f46532d49408238811de42b",
+    "src/cognitive/test-run-comparison.js": "35307ca29ba2fae52522c88becbfb76b8b824e73e45f6a08c3a9db43bf5533aa"
+  },
+  "dependencies": { "zod": "4.6.7", "saxes": "6.0.0", "xmlchars": "2.2.0" },
+  "python": "3.12.16",
+  "node": "v26.14.0",
+  "capture": {
+    "pytest": "8.4.2",
+    "MarkupSafe": "3.0.2",
+    "iniconfig": "2.3.1",
+    "packaging": "26.4",
+    "pluggy": "1.7.0",
+    "pygments": "2.21.1",
+    "platform": "macOS-27.4-arm64-arm-64bit",
+    "seed": 0,
+    "timeout_s": 25,
+    "cpu_s": 15
+  },
+  "budget": {
+    "workers": 1,
+    "wall_s": 60,
+    "per_process_cpu_s": 30,
+    "per_file_mib": 2,
+    "per_cli_wall_s": 5,
+    "node_old_space_mib": 128,
+    "retries": 0
+  },
+  "output": "v1/results.json",
+  "reports": ["00", "01", "02", "03", "13", "23", "33"],
+  "histories": { "library": [3, 4, 5, 6, 3], "suite": [0, 1, 2, 3] },
+  "projects": {
+    "click": {
+      "modules": ["options", "commands"],
+      "archives": {
+        "8.1.7": "ca9853ad459e787e2192211578cc907e7594e294c7ccc834310722b41b9ca6de",
+        "8.1.8": "ed53c9d8990d83c2a27deae68e4ee337473f6330c040a31d4225c9574d16096a",
+        "8.2.0": "f5452aeddd9988eefa20f90f05ab66f17fce1ee2a36907fd30b05bbb5953814d",
+        "8.2.1": "27c491cc05d968d271d5a1db13e3b5a184636d9d930f148c50b038f0d0646202"
+      },
+      "inputs": {
+        "00": {
+          "report.xml": "9740d4bc19da1847cd57cdceed0f109de63e4fa1297a1ef14d3106a92ddcdaab",
+          "events.json": "12b672f895efde4a610061d642b851bfcfd49cfc4b047dfcd288c1686caec0a7"
+        },
+        "01": {
+          "report.xml": "4a1a225dca2fc509bae861ba2bf5b780df85ca4deeef36849ab8c3de3974897d",
+          "events.json": "63a10fba3b2485c10da8314881a3aff31738bcad6206f6827d2d31f39a2dbccc"
+        },
+        "02": {
+          "report.xml": "e885414ed614208d39588d8d7d7cbd4849177d7610f602bec50e7a9038e634ce",
+          "events.json": "e99147ffb4f2384351386033e014979a141b77d6b94772c3f61aeb4a46c348f5"
+        },
+        "03": {
+          "report.xml": "5eada6419c6aa3dda06742e687fdab74349493e26cb9201d220ece124ba3dcc7",
+          "events.json": "2a6baa280014300ca4cb822b2187ba73d20fb13bddd50cdb917df63bc57f1dd5"
+        },
+        "13": {
+          "report.xml": "e1383051cecf65835d9aa5b1426a0bf0d5d15fd88101cff4bb0e5739bcec845a",
+          "events.json": "07a7630992e58cbc6d205a466071ae7d1421337b80975f580a6b8814ddac9dd8"
+        },
+        "23": {
+          "report.xml": "ee934c7147425a7b82891c4a504a9d299e8ebb3357fba2d2800dd6a711b40967",
+          "events.json": "372da0728f0c3f1deb74ae362ac23c9c4687c9d7c8926863e572bb853dd67c40"
+        },
+        "33": {
+          "report.xml": "e68639dbed47a3a02a3cd0af6983146f0096f7ccdccb3b74ff63618b74fc63e4",
+          "events.json": "f8b9b198329084287c1c9efae298fb5c4a3460833ca35f19fd544c35dd8cbd9b"
+        }
+      }
+    },
+    "jinja2": {
+      "modules": ["filters", "core_tags"],
+      "archives": {
+        "3.0.3": "611bb273cd68f3b993fabdc4064fc858c5b47a973cb5aa7999ec1ba405c87cd7",
+        "3.1.0": "a2f09a92f358b96b5f6ca6ecb4502669c4acb55d8733bbb2b2c9c4af5564c605",
+        "3.1.4": "4a3aee7acbbe7303aede8e9648d13b8bf88a429282aa6122a993f0ac800cb369",
+        "3.1.6": "0137fb05990d35f1275a587e9aee6d56da821fc83491a0fb838183be43f66d6d"
+      },
+      "inputs": {
+        "00": {
+          "report.xml": "bc7a84439ca98a6f2f9f394171cb8f0b2df9a8e403e9e64e5dae651912b9443d",
+          "events.json": "1e7b58190af5e73840870dd26ed3335ff87e6ad31bd5346afee750a01b2049eb"
+        },
+        "01": {
+          "report.xml": "1d7a0b817c1d6863edb88e02c74c0334e9629f683de102806522f1800fe3bfaa",
+          "events.json": "b59d092b04ca191d788c9b85226e5a61d9510786726aca4e57063cfd5dd8ded7"
+        },
+        "02": {
+          "report.xml": "d122feec94fab070575fe26cf34427408614a3f37e39269ac3fd75c67306b408",
+          "events.json": "bfb4646085274c00df29e04e1a06a4cfeb00ad0d84f93cb6a2848aef381f6a25"
+        },
+        "03": {
+          "report.xml": "85809879711b78c88d25666787eee3a1ea2c164dfc681d742d8f71d67a5b9cfe",
+          "events.json": "38a6eb9e1007f8f99fc6780ec401baab3686da29593c75cb371db54517488917"
+        },
+        "13": {
+          "report.xml": "caf39a35ede4c9710c7b61ae5201cdb60f0ed1c0b9bcc3cf2fb65e189523231e",
+          "events.json": "ef9f65424d44ea56f9a79e8ad373f640f2bb92179e78c3d72602414cadfd87e2"
+        },
+        "23": {
+          "report.xml": "dac3d9d436628cc640d631a0580d18e5fa4650c595dc6fd226957e4817104d7c",
+          "events.json": "656e2a9b32445d5045ea336e8e19065e202010602c3efa182f5a39b5fb0c1760"
+        },
+        "33": {
+          "report.xml": "a1c882715d8a586baec36c9ab10c2d168f32882678d22ef84c01ff217722618f",
+          "events.json": "2dc563db26bdfc52b7abb977fba96568453dfe75c570eb32567f46a37470f614"
+        }
+      }
+    },
+    "more-itertools": {
+      "modules": ["recipes"],
+      "archives": {
+        "9.1.0": "cabaa341ad0389ea83c17a94566a53ae4c9d07349861ecb14dc6d0345cf9ac5d",
+        "10.0.0": "cd65437d7c4b615ab81c0640c0480bc29a550ea032891977681efd28344d51e1",
+        "10.3.0": "e5d93ef411224fbcef366a6e8ddc4c5781bc6359d43412a65dd5964e46111463",
+        "10.5.0": "5482bfef7849c25dc3c6dd53a6173ae4795da2a41a80faea6700d9f5846c5da6"
+      },
+      "inputs": {
+        "00": {
+          "report.xml": "249219a3e3bc92ff5d6c778917350d03930054eca704b49fc0c0320f3c441716",
+          "events.json": "b3a91d1ffab4711ef65ffd7423aa30b92c1bf99d556f251784be6c0425918c81"
+        },
+        "01": {
+          "report.xml": "7a5e1f65a74c0a01f6a95fc60bab63ae1a5dc40f4c2b6a3709fcc45a0e1eb26f",
+          "events.json": "35e751411405832aa7b42f52c06528fe5e53bddbc5b0572b7a1f2cd5bf351d93"
+        },
+        "02": {
+          "report.xml": "10d21290d233ac95700025424042f9296d70132ff8b317cd346f10105047bf8f",
+          "events.json": "93519a853bb9fb2e29287aede03c6967b8336fbbad2cf7997a395643e4cf0cd5"
+        },
+        "03": {
+          "report.xml": "53d174a8f4645ad420fa51f81987b6a4ae77e6d02f67eaba2fe48bdb82fd6740",
+          "events.json": "469d32bc97cf3b7595bd921120c1a03f05e67d151b789ba6a381e145e3437309"
+        },
+        "13": {
+          "report.xml": "bade643b62ea285d5844dd262209e5987fe0ccaacb808c85f8619610a73b36b0",
+          "events.json": "fd71e0d5ccc7abb16a797ebc92d9cd8f733a3f94ff8c313030186355166f317e"
+        },
+        "23": {
+          "report.xml": "797bc6cec12c6c702fbf6784173d7f141de8cda57303830ce3ad1163fa39cf59",
+          "events.json": "8ad026b91d41bc2119d7c20bb074705dec802fc09a0a2e55088169ad164e7884"
+        },
+        "33": {
+          "report.xml": "f8a6c1f777ac3c472df31ca8af0f3bd8f92a2619a50a43c7730020035e161e9b",
+          "events.json": "8ad026b91d41bc2119d7c20bb074705dec802fc09a0a2e55088169ad164e7884"
+        }
+      }
+    }
+  }
+}
