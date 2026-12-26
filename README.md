@@ -13,7 +13,72 @@ The server advertises two tools over stdio.
 
 The server still accepts `code-reasoning` as an alias for `map-think-do` from older clients. Only the two advertised names appear in `tools/list`.
 
-[Installation](#installation) · [Repair advice](#does-repair-advice-help) · [New bugs](#do-saved-checks-help-on-new-bugs) · [Targeted retries](#does-replaying-a-failure-help) · [Failure recall](#does-failure-recall-prevent-repeat-mistakes) · [Choosing one test](#which-test-is-worth-running-first) · [Historical bugs](#historical-bug-benchmark) · [Multi-file debugging](#multi-file-debugging-benchmark) · [Bug repair](#bug-repair-benchmark) · [Repeat detection](#benchmark-for-spotting-repeated-work)
+[Installation](#installation) · [Compare test runs](#compare-test-runs) · [Repair advice](#does-repair-advice-help) · [New bugs](#do-saved-checks-help-on-new-bugs) · [Targeted retries](#does-replaying-a-failure-help) · [Failure recall](#does-failure-recall-prevent-repeat-mistakes) · [Choosing one test](#which-test-is-worth-running-first) · [Historical bugs](#historical-bug-benchmark) · [Multi-file debugging](#multi-file-debugging-benchmark) · [Bug repair](#bug-repair-benchmark) · [Repeat detection](#benchmark-for-spotting-repeated-work)
+
+## Compare test runs
+
+**Two runs can show the same failures and call for different triage.** In a controlled rollback of this repository, the runner named `CognitiveOrchestrator` and `ServerTool` on both failing runs after the green build. The MCP client could tell when those failures came back and when they simply continued.
+
+| Build                 | Ordinary runner | `test_run_comparison` with prior runs |
+| --------------------- | --------------- | ------------------------------------- |
+| First run (`950ad11`) | 15/17 passing   | Baseline                              |
+| Update (`379ccf2`)    | 17/17 passing   | 2 fixed                               |
+| Rollback (`950ad11`)  | 15/17 passing   | 2 regressed, both recurring           |
+| Repeat (`950ad11`)    | 15/17 passing   | 2 still failing, 0 regressed          |
+
+We held all 17 suites at `379ccf2` and changed the implementation under test. The older build lacked behavior those suites expected. All three transitions agreed with a direct comparison of the suite IDs. This demonstrates a way to automate triage over MCP. A local script can make the same comparison. We haven't measured time saved or better repairs.
+
+### Try it with your results
+
+Run your tests locally. Send 2–8 complete reports, oldest first, in the `arguments` of a `map-think-do` call. Use the same test selection and environment. For example, here is a single test across three runs.
+
+```json
+{
+  "thought": "Compare the checkout test across builds.",
+  "thought_number": 1,
+  "total_thoughts": 1,
+  "next_thought_needed": false,
+  "test_runs": [
+    { "run_id": "build-40", "passed": [], "failed": ["checkout:empty"] },
+    { "run_id": "build-41", "passed": ["checkout:empty"], "failed": [] },
+    { "run_id": "build-42", "passed": [], "failed": ["checkout:empty"] }
+  ]
+}
+```
+
+Read `test_run_comparison` even if `action_ranking` abstains. Here `regressed` contains `checkout:empty` and `recurring` identifies `build-40` as its last failure. Count it once. A recurring test ID can have a different cause this time.
+
+- The last two runs determine `regressed` (pass → fail), `fixed` (fail → pass), `still_failing` and the `still_passing` count. Earlier runs only establish recurrence.
+- Include `passed` and `failed` even when empty. Use `skipped` for tests that didn't run. Tests absent from the latest report appear in `missing` if present in the previous one. Neither counts as a fix. Without a prior pass or failure in the immediately preceding run, the server lists `unclassified_failures` and counts `unclassified_passes`.
+- Use distinct run IDs (1–64 ASCII letters, digits, dots, underscores or hyphens, starting with a letter or digit). Each run needs 1–512 distinct, case-sensitive test IDs (1–128 characters, same alphabet plus `:` and `/`, with a leading underscore also allowed).
+- Send only stable, non-sensitive IDs. Keep logs local. The server runs no tests and retains no report history. Resend the relevant runs each time. The ordinary `thought` is [saved locally](./PRIVACY.md).
+
+<details>
+<summary>Reproduce the suite comparison with this repository’s runner</summary>
+
+On Node 22.19.0, build isolated copies of both revisions with `npm ci`. Use a fresh copy of the built `379ccf2` tree for each row. Replace only `dist/src` and `dist/index.js` with the corresponding build from the table. Run `node dist/test/unit-test-runner.js` with a fresh home directory, capturing stdout and stderr together. Expect exit codes 1, 0, 1 and 1. Keep the complete logs, including the summary.
+
+Use this adapter on each trusted local log. Give each row a different run ID, even when the commit repeats. Send the first two reports, then the first three, then all four.
+
+```js
+function suiteRun(run_id, log) {
+  const passed = Array.from(log.matchAll(/^✅ (\w+) tests completed successfully$/gm), m => m[1]);
+  const failed = Array.from(log.matchAll(/^❌ (\w+) tests (?:failed:|had )/gm), m => m[1]);
+  const ids = [...passed, ...failed];
+  if (
+    !ids.length ||
+    new Set(ids).size !== ids.length ||
+    !log.includes('   Total Suites: ' + ids.length + '\n') ||
+    !log.includes('   Passed: ' + passed.length + '\n') ||
+    !log.includes('   Failed: ' + failed.length + '\n')
+  ) {
+    throw new Error('Incomplete or inconsistent suite results');
+  }
+  return { run_id, passed, failed };
+}
+```
+
+</details>
 
 ## Does repair advice help?
 
@@ -703,6 +768,7 @@ Check `action_ranking.status` before acting. Both values below indicate a succes
 
 For example, “What should I do next?” alone gives the server no check to suggest. A failing example produces a `test_mismatch` recommendation. If you propose stale cache entries in one step and stale queue entries in another, the server can suggest a case where their predictions differ. It uses wording to spot possible alternatives. An unrelated step keeps earlier claims in the ledger without automatically recommending them again.
 
+- [`test_run_comparison`](#compare-test-runs) reports changes when you supply `test_runs`. It is independent of the advice above.
 - `hypothesis_ledger` keeps up to six explanations. Each entry records `created_at_thought`, `last_updated_thought` and the latest three distinct observations per side in `supporting_evidence` and `contradicting_evidence`.
 - `evidence_sources.supports` and `evidence_sources.contradicts` list the corresponding step numbers and sources in the same order. An `explicit` link comes from the caller. The server can also infer links from a matching “because” clause (`wording`) or a correction (`revision`). Check those interpretations. Use explicit links for ambiguous wording such as “the timeout no longer occurs.” No report automatically proves or disproves a claim.
 - `reasoning_mode` and `recent_mode_shifts` track the sequence alongside the step number, branch names and history length.

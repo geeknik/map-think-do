@@ -117,6 +117,34 @@ function testToolSchemaMatchesRuntimeValidation(): void {
   assert.equal((schema.properties?.thought_number as Record<string, unknown>).type, 'integer');
   assert.equal((schema.properties?.next_thought_needed as Record<string, unknown>).type, 'boolean');
   assert.equal((schema.properties?.repair_hints as Record<string, unknown>)?.type, 'boolean');
+  const runs = schema.properties?.test_runs as Record<string, unknown>;
+  assert.equal(runs?.minItems, 2);
+  assert.equal(runs.maxItems, 8);
+  const base = { run_id: 'base', passed: ['unit:a'], failed: [] };
+  const head = { run_id: 'head', passed: [], failed: ['unit:a'] };
+  const passed = Array.from({ length: 512 }, (_, i) => String(i));
+  const full = Array.from({ length: 8 }, (_, i) => ({ ...base, run_id: String(i), passed }));
+  assert.equal(
+    validateThoughtData({ ...validThought, test_runs: full }).test_runs?.still_passing,
+    512
+  );
+  for (const test_runs of [
+    [base],
+    [base, base],
+    [base, { ...head, run_id: '' }],
+    [base, { ...head, failed: [] }],
+    [base, { ...head, log: 'unexpected' }],
+    [base, { ...head, failed: ['a', 'a'] }],
+    [base, { ...head, passed: ['unit:a'] }],
+    [base, { ...head, skipped: ['unit:a'] }],
+    [base, { ...head, failed: ['bad\nid'] }],
+    [base, { ...head, passed: ['x'.repeat(129)] }],
+    [base, { ...head, failed: [false] }],
+    [base, { ...head, passed }],
+    [base, { ...base, run_id: 'head', passed: [...passed, 'extra'] }],
+    Array.from({ length: 9 }, (_, i) => ({ ...head, run_id: String(i) })),
+  ])
+    assert.throws(() => validateThoughtData({ ...validThought, test_runs }));
   for (const repair_hints of ['true', 1, null, {}]) {
     assert.throws(() => validateThoughtData({ ...validThought, repair_hints }));
   }
@@ -393,6 +421,56 @@ async function testOutcomeRecall(): Promise<void> {
     });
   let originalSession = '';
   try {
+    await run(async client => {
+      const args = {
+        thought: 'Compare the suite results.',
+        thought_number: 1,
+        total_thoughts: 1,
+        next_thought_needed: false,
+      };
+      const history = { run_id: 'old', passed: [], failed: ['private_suite', 'existing'] };
+      const base = {
+        run_id: 'base',
+        passed: ['unchanged', 'private_suite', 'fresh'],
+        failed: ['existing', 'resolved', 'gone', 'not_run'],
+        skipped: ['unknown'],
+      };
+      const head = {
+        run_id: 'head',
+        passed: ['added', 'resolved', 'unchanged'],
+        failed: ['unknown', 'fresh', 'existing', 'private_suite', 'new_failure'],
+        skipped: ['not_run'],
+      };
+      const invalid = await client.callTool({
+        name: 'map-think-do',
+        arguments: { ...args, test_runs: [base, { ...head, skipped: ['private_suite'] }] },
+      });
+      assert.equal(invalid.isError, true);
+      assert.match(JSON.stringify(invalid.content), /test_runs/);
+      assert.doesNotMatch(JSON.stringify(invalid.content), /private_suite/);
+      const result = await call(client, 'map-think-do', {
+        ...args,
+        test_runs: [history, base, head],
+      });
+      const { test_run_comparison, ...rest } = result;
+      assert.deepEqual(test_run_comparison, {
+        baseline: 'base',
+        current: 'head',
+        regressed: ['fresh', 'private_suite'],
+        recurring: [{ test: 'private_suite', last_failed: 'old' }],
+        still_failing: ['existing'],
+        unclassified_failures: ['new_failure', 'unknown'],
+        fixed: ['resolved'],
+        still_passing: 1,
+        unclassified_passes: 1,
+        skipped: ['not_run'],
+        missing: ['gone'],
+      });
+      assert.doesNotMatch(JSON.stringify(rest), /private_suite/);
+      const next = await call(client, 'map-think-do', { ...args, test_runs: [base, head] });
+      assert.deepEqual(next.test_run_comparison, { ...test_run_comparison, recurring: [] });
+      assert.equal((await call(client, 'map-think-do', args)).test_run_comparison, undefined);
+    });
     await run(async client => {
       const thought = [
         '(1) returned 0, expected false, before 0.',
@@ -731,6 +809,7 @@ async function testOutcomeRecall(): Promise<void> {
     const legacy = new Database(join(home, '.map-think-do', 'memory.db'), { fileMustExist: true });
     try {
       assert.ok(!legacy.serialize().includes('unsaved_option'));
+      assert.ok(!legacy.serialize().includes('private_suite'));
       assert.ok(!legacy.serialize().includes('987654321'));
       assert.ok(!legacy.serialize().includes(key.toUpperCase()));
       legacy.exec('ALTER TABLE outcomes DROP COLUMN reusable_decision');

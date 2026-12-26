@@ -14,6 +14,7 @@ The default location is `~/.map-think-do/` in the home directory of the account 
 - **Feedback.** The same database stores reported outcomes, scores, optional comments, and optional `reusable_decision` text. The server uses these records for local summaries and to recall similar cases.
 - **Failing examples.** If you include a `counterexample` in feedback, the server saves its key, inputs, expected result and observed result in `memory.db`. It does not extract examples from thoughts or comments. A lookup alone does not save the `regression_key` in your thought history.
 - **Comparing fixes.** The server compares `regression_results` in memory. It leaves that field out of SQLite, thought history and plugin inputs. The response includes saved cases and can identify which candidates failed. Anything you also put in the `thought` text is saved as usual.
+- **Test runs.** The server compares `test_runs` in memory and returns run IDs and test IDs to your client. It keeps the reports and comparison out of SQLite, thought history and plugin inputs. Text copied into a thought or feedback is saved as usual.
 - **Prompt defaults.** `prompt_values.json` can save `working_directory` across prompts and `language` per prompt. Later clients can receive these values in prompt completions and rendered prompts. Older installations may also have prompt files under `~/.code-reasoning/`.
 
 ## Who can see it
