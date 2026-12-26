@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: [ main ]
 
+permissions:
+  contents: read
+
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
@@ -16,6 +19,8 @@ jobs:
     
     steps:
     - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
     
     - name: Use Node.js ${{ matrix.node-version }}
       uses: actions/setup-node@v4
@@ -36,3 +41,64 @@ jobs:
     
     - name: Run tests
       run: npm run test:all
+
+    - name: Verify the bundled comparison CLI
+      run: |
+        npm exec --yes --ignore-scripts --package=esbuild@0.28.2 -- esbuild src/compare-cli.ts \
+          --platform=node --target=node24 --bundle --format=cjs --minify --supported:template-literal=false --legal-comments=inline \
+          --footer:js='process.exitCode = module.exports.compareCli(process.argv.slice(2));' \
+          --banner:js="$(sed '/^\*\/$/q' action/compare.cjs)" --outfile="$RUNNER_TEMP/compare.cjs"
+        cmp action/compare.cjs "$RUNNER_TEMP/compare.cjs"
+
+    - name: Prepare example reports
+      id: example
+      run: |
+        dir=$(mktemp -d triage.XXXXXXXX)
+        echo '{"passed":[],"failed":["cart"]}' > "$dir/old.json"
+        echo '{"passed":["cart","gone"],"failed":["fixed","known"]}' > "$dir/base.json"
+        echo '{"passed":["fixed"],"failed":["cart","known","new"],"skipped":["later"]}' > "$dir/head.json"
+        echo "dir=$dir" >> "$GITHUB_OUTPUT"
+        echo 'The following triage summary uses sample reports to test the action.' >> "$GITHUB_STEP_SUMMARY"
+
+    - name: Exercise the local action on a recurring regression
+      id: triage
+      uses: ./
+      with:
+        reports: |
+          ${{ steps.example.outputs.dir }}/old.json
+          ${{ steps.example.outputs.dir }}/base.json
+          ${{ steps.example.outputs.dir }}/head.json
+
+    - name: Check the action outputs, failure policy and redaction
+      env:
+        COUNTS: ${{ toJSON(steps.triage.outputs) }}
+        EXAMPLE: ${{ steps.example.outputs.dir }}
+      run: |
+        node <<'JS'
+        const assert = require('node:assert/strict');
+        const counts = JSON.parse(process.env.COUNTS);
+        for (const name of ['regressed', 'recurring', 'still-failing', 'unclassified', 'fixed', 'skipped', 'missing']) {
+          assert.equal(counts[name], '1', name);
+        }
+        const { spawnSync } = require('node:child_process');
+        const { readFileSync } = require('node:fs');
+        const dir = process.env.EXAMPLE;
+        function check(paths, status) {
+          const summary = dir + '/summary-' + status;
+          const result = spawnSync(process.execPath, ['action/index.js'], {
+            encoding: 'utf8', timeout: 20000,
+            env: {
+              GITHUB_WORKSPACE: process.cwd(), GITHUB_STEP_SUMMARY: summary,
+              GITHUB_OUTPUT: dir + '/counts-' + status, 'INPUT_FAIL-ON-REGRESSION': 'true',
+              INPUT_REPORTS: paths.map(path => dir + '/' + path).join('\n'),
+            },
+          });
+          assert.equal(result.status, status);
+          assert.equal(result.stdout, '');
+          assert.doesNotMatch(result.stderr, /cart|known|private/);
+          if (status !== 2) assert.doesNotMatch(readFileSync(summary, 'utf8'), /cart|known/);
+        }
+        check(['base.json', 'head.json'], 1);
+        check(['head.json', 'head.json'], 0);
+        check(['base.json', 'private.json'], 2);
+        JS

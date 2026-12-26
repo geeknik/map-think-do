@@ -1,0 +1,30 @@
+name: Map Think Do test triage
+description: Compare local test reports and summarize regressions, recurring failures and gaps.
+inputs:
+  reports:
+    description: Two to eight workspace-relative paths, oldest first, one per line.
+    required: true
+  fail-on-regression:
+    description: Fail the step if a previously passing test now fails.
+    default: 'false'
+  show-test-names:
+    description: Include up to ten test IDs per category in the job summary.
+    default: 'false'
+outputs:
+  regressed:
+    description: Tests that passed in the baseline and now fail.
+  recurring:
+    description: Regressions that also failed before the baseline.
+  still-failing:
+    description: Tests that failed in both runs.
+  unclassified:
+    description: Failures with no pass or fail result in the baseline.
+  fixed:
+    description: Tests that failed in the baseline and now pass.
+  skipped:
+    description: Tests skipped in the current run.
+  missing:
+    description: Baseline tests absent from the current run.
+runs:
+  using: node24
+  main: action/index.js
