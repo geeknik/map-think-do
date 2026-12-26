@@ -1,5 +1,6 @@
 import assert from 'assert/strict';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { spawnSync } from 'node:child_process';
+import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -20,6 +21,7 @@ export async function runServerToolTests(): Promise<void> {
   testToolSchemaMatchesRuntimeValidation();
   testRunnerReports();
   testJUnitReports();
+  await testCompareCli();
   testFeedbackToolSchemaAndValidation();
   await testOutcomeRecall();
 
@@ -109,6 +111,101 @@ function reportRun(run_id: string, failed: boolean, skip = 'pending') {
       ],
     },
   };
+}
+
+async function testCompareCli(): Promise<void> {
+  const home = await mkdtemp(join(tmpdir(), 'compare reports '));
+  const entry = fileURLToPath(new URL('../index.js', import.meta.url));
+  const run = (exit: number, ...args: string[]) => {
+    const result = spawnSync(process.execPath, [entry, 'compare', ...args], {
+      cwd: home,
+      env: { ...process.env, HOME: home, USERPROFILE: home },
+      encoding: 'utf8',
+      timeout: 10000,
+    });
+    assert.ifError(result.error);
+    assert.equal(result.status, exit);
+    assert.doesNotMatch(
+      result.stdout + result.stderr,
+      /runner-path|runner-diagnostic|private-input/
+    );
+    if (exit === 2) {
+      assert.equal(result.stdout, '');
+      assert.ok(result.stderr.trim());
+    } else assert.equal(result.stderr, '');
+    return result.stdout;
+  };
+  try {
+    assert.match(run(0, '--help'), /--json/);
+    const files = ['old.json', 'base run.json', 'current.json'];
+    const test_runs = files.map((_, i) => reportRun('run-' + (i + 1), i !== 1));
+    for (const [i, file] of files.entries()) {
+      await writeFile(join(home, file), JSON.stringify(test_runs[i].report));
+    }
+    const expected = validateThoughtData({
+      thought: 'Compare.',
+      thought_number: 1,
+      total_thoughts: 1,
+      next_thought_needed: false,
+      test_runs,
+    }).test_runs;
+    assert.deepEqual(JSON.parse(run(1, '--json', ...files)), expected);
+    assert.match(run(1, ...files), /checkout empty cart.*run-1/);
+    assert.deepEqual(JSON.parse(run(0, '--json', files[0], files[1])).fixed, [
+      'checkout empty cart',
+    ]);
+    assert.deepEqual(JSON.parse(run(0, '--json', files[0], files[2])).still_failing, [
+      'checkout empty cart',
+    ]);
+
+    const xml = (body: string) =>
+      '<testsuite><testcase classname="Cart" name="refund">' + body + '</testcase></testsuite>';
+    await writeFile(join(home, 'before.xml'), xml(''));
+    await writeFile(join(home, 'after.xml'), xml('<error>private-input</error>'));
+    assert.deepEqual(JSON.parse(run(1, '--json', 'before.xml', 'after.xml')).regressed, [
+      'Cart::refund',
+    ]);
+    await writeFile(join(home, 'ids.json'), JSON.stringify({ passed: ['a'], failed: ['b'] }));
+    await writeFile(
+      join(home, 'more.json'),
+      JSON.stringify({ passed: [], failed: ['new'], skipped: ['b'] })
+    );
+    const partial = JSON.parse(run(0, '--json', 'ids.json', 'more.json'));
+    assert.deepEqual(partial.unclassified_failures, ['new']);
+    assert.deepEqual(partial.skipped, ['b']);
+    assert.deepEqual(partial.missing, ['a']);
+    assert.deepEqual(partial.fixed, []);
+    await writeFile(
+      join(home, '-history.json'),
+      JSON.stringify({ run_id: 'green', passed: ['a'], failed: [] })
+    );
+    assert.equal(JSON.parse(run(0, '--json', '--', '-history.json', 'ids.json')).baseline, 'green');
+
+    const withMetadata = (extra: unknown) => JSON.stringify({ ...test_runs[0].report, extra });
+    await writeFile(join(home, 'private-input'), withMetadata('"['.repeat(100)));
+    run(0, files[0], 'private-input');
+    const nested = Array.from({ length: 64 }).reduce<unknown>(value => [value], 0);
+    await writeFile(join(home, 'private-input'), withMetadata(nested));
+    run(2, files[0], 'private-input');
+
+    run(2, 'ids.json');
+    run(2, ...Array(9).fill('ids.json'));
+    run(2, '--unknown', ...files);
+    run(2, 'before.xml', 'ids.json');
+    run(2, 'before.xml', 'private-input-missing');
+    run(2, 'before.xml', '.');
+    for (const invalid of [
+      '{"private-input":',
+      Buffer.from([0xff]),
+      ' '.repeat(1024 * 1024) + '{}',
+    ]) {
+      await writeFile(join(home, 'private-input'), invalid);
+      run(2, '--json', 'ids.json', 'private-input');
+    }
+    assert.ok(!(await readdir(home)).includes('.map-think-do'));
+  } finally {
+    await rm(home, { recursive: true, force: true });
+  }
 }
 
 function testRunnerReports(): void {

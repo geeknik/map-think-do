@@ -2,6 +2,8 @@
 
 Map. Think. Do. is an experimental MCP server for working through a problem one step at a time. You can revise a step, explore a branch, and report how the solution worked out. When a similar problem comes up, the server can [recall past outcomes](#recall-past-outcomes) from local SQLite history and [check which fixes already failed](#check-before-retrying-a-fix).
 
+You can also [compare test reports from the terminal](#compare-from-the-terminal) to see which failures just appeared, came back or persisted. This works without an MCP client or a model.
+
 **Privacy.** The server saves thoughts and feedback locally in an unencrypted database. It sends no telemetry to the maintainers. Read the [privacy policy](./PRIVACY.md) for what other clients can see and how to clear your history.
 
 The server advertises two tools over stdio.
@@ -37,6 +39,8 @@ const reopen = new Set(recurring.map(row => row.test));
 const open = regressed.filter(test => !reopen.has(test));
 ```
 
+**Standalone CLI replay.** We replayed the same 24 histories with the installed [`compare --json` command](#compare-from-the-terminal), using one file of pass and fail IDs per build. Applying the rule above to its output matched both [expected lists](./test/triage/results.json) in **24 of 24** cases. The command flagged regressions in 18 cases and found none in six. This checks the CLI against existing cases without a model. It provides no evidence of a speed or accuracy advantage over the script.
+
 This policy assumes stable IDs and treats any earlier failure as a reason to reopen. Check the cause and ticket history before updating a real issue. The study made no ticket changes.
 
 <details>
@@ -65,7 +69,32 @@ To regenerate the input reports, build each listed revision's `src`, `index.ts` 
 
 We held all 17 suites at `379ccf2` and changed the implementation under test. The older build lacked behavior those suites expected. All three transitions agreed with a direct comparison of the suite IDs. This demonstrates a way to automate triage over MCP. A local script can make the same comparison. We haven't measured time saved or better repairs.
 
-### Try it with your results
+### Compare from the terminal
+
+Pass 2–8 reports from the same test selection, oldest first. The command compares the last two runs. Earlier reports tell you whether a regression failed before. From a [built checkout](#installation), replace `map-think-do` with `node dist/index.js`.
+
+```bash
+map-think-do compare earlier.xml base.xml head.xml
+map-think-do compare --json base.json head.json
+```
+
+Use one format throughout. Each file must be a regular UTF-8 file with 1–512 distinct tests. The command rejects symlink files. Use `--` before paths that start with a dash.
+
+- JUnit XML up to 256 KiB per report, such as the output of `pytest --junitxml=base.xml`.
+- Jest or Vitest JSON up to 1 MiB per report, with at most 64 levels of nesting.
+- [Explicit test IDs](#supply-test-ids-directly) in a JSON file per run, such as `{"passed":["cart"],"failed":[],"skipped":[]}`. The same JSON limits apply.
+
+The command labels runs `run-1`, `run-2` and so on. An explicit ID list can supply its own unique `run_id`. With `--json`, stdout contains the [`test_run_comparison` object](#does-mcp-help-triage-failures) directly. Errors go to stderr.
+
+| Exit | Meaning                                                                                                   |
+| ---: | --------------------------------------------------------------------------------------------------------- |
+|    0 | No confirmed regression. Continuing failures and failures without a baseline result can still be present. |
+|    1 | At least one test passed in the baseline and failed in the current run.                                   |
+|    2 | Usage error or unreadable, invalid or incompatible reports.                                               |
+
+In CI, preserve the test runner's exit status separately. A comparison can exit 0 even when tests failed. Review test names before sharing logs because they can include input data.
+
+### Compare through MCP
 
 Run the same selection of tests in the same environment. Send 2–8 runs, oldest first. Use one format throughout. Each run can contain 1–512 tests. Keep the entire serialized MCP request under 1 MiB.
 

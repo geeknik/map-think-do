@@ -6,6 +6,10 @@ Last updated December 26, 2026
 
 **The server saves data on the machine running it.** It does not encrypt its SQLite database or saved prompt values. Avoid including secrets or personal information in your inputs.
 
+## Comparing reports from the terminal
+
+`map-think-do compare` reads the local files you name and compares them in memory. It sends no data over the network, starts no MCP server and writes no history or report files. Its output includes run and test IDs, which can contain private test inputs. Your shell history may retain file paths, and redirected output or CI logs may retain the comparison.
+
 ## What the server saves
 
 The default location is `~/.map-think-do/` in the home directory of the account running the server.
