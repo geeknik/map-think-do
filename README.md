@@ -46,7 +46,7 @@ We ran the same 54 CognitiveOrchestrator tests from [31b38e2](https://github.com
 
 The [runner](./test/triage/run.js) sent the same routing instructions in 72 fresh local chats. Each presentation order occurred once per category. The script compared sets of failed IDs. The MCP client sent explicit passes and failures and forwarded only the comparison. Both tools' direct ticket lists were checked against each test's three outcomes. Invalid replies counted as failures and were discarded. The [results](./test/triage/results.json) retain normalized lists, grades, prompt hashes and timings.
 
-The [manifest](./test/triage/manifest.json) and scoring rules were committed before sampling. At the commit containing these results, run `npm ci` and `node test/triage/run.js --verify` to regenerate the comparisons, check hashes and rescore the saved answers without a model. Use `node test/triage/run.js --smoke` to check routing and scoring against a newer build.
+The [manifest](./test/triage/manifest.json) and scoring rules were committed before sampling. At [f665327](https://github.com/geeknik/map-think-do/commit/f66532702391f4415e034015ec8321afe6b8031a), run `npm ci` and `node test/triage/run.js --verify` to regenerate the comparisons, check hashes and rescore the saved answers without a model. Use `node test/triage/run.js --smoke` to check routing and scoring against a newer build.
 
 To regenerate the input reports, build each listed revision's `src`, `index.ts` and `globals.d.ts` with its `tsconfig.json` and package metadata in an isolated directory using Node 26.14.0 and the dependencies from `31b38e2`. Copy the compiled `dist/test/cognitive-orchestrator.test.js` from `31b38e2` into each build. Run it with a fresh home directory, match each ✗ line to its test name and confirm that the summary accounts for all 54 tests.
 
@@ -67,7 +67,42 @@ We held all 17 suites at `379ccf2` and changed the implementation under test. Th
 
 ### Try it with your results
 
-Run your tests locally. Send 2–8 complete reports, oldest first, in the `arguments` of a `map-think-do` call. Use the same test selection and environment. For example, here is a single test across three runs.
+Run the same selection of tests in the same environment. Send 2–8 runs, oldest first. Use either JSON reports throughout or explicit ID lists throughout.
+
+#### Import Jest or Vitest JSON
+
+Save one report per revision. For example, run `npx jest --json --outputFile=base.json` or `npx vitest run --reporter=json --outputFile=base.json` with your project's installed runner. Repeat on the next revision with `head.json`. A failed test can still produce a complete report.
+
+Pass the parsed JSON objects directly. Here is an example with a connected MCP client in Node.js.
+
+```js
+import base from './base.json' with { type: 'json' };
+import head from './head.json' with { type: 'json' };
+
+const reply = await client.callTool({
+  name: 'map-think-do',
+  arguments: {
+    thought: 'Compare checkout tests.',
+    thought_number: 1,
+    total_thoughts: 1,
+    next_thought_needed: false,
+    test_runs: [
+      { run_id: 'base', report: base },
+      { run_id: 'head', report: head },
+    ],
+  },
+});
+if (reply.isError) throw new Error('Check test reports before triage.');
+const { test_run_comparison } = JSON.parse(reply.content[0].text);
+```
+
+- Tested with Jest 30.2.0 and Vitest 4.1.12. The server matches assertions by exact `fullName` across files. Keep names stable and unique within each run (1–256 characters). Use explicit IDs if names collide or contain sensitive values.
+- The server checks test totals against the assertions and rejects interrupted runs, empty suites and inconsistent results. It treats `pending`, `skipped` and `todo` as skipped. A consistent report can still cover only part of a project.
+- The client handles the entire report, including any file paths and failure messages. Review it before sharing. The server accepts objects, never opens report paths, and discards diagnostics. Keep the entire serialized MCP request under 1 MiB. Use explicit lists for large or sensitive reports.
+
+#### Supply test IDs directly
+
+For other runners, pass lists in the `arguments` of a `map-think-do` call. This example tracks one test across three runs.
 
 ```json
 {
@@ -86,8 +121,8 @@ Run your tests locally. Send 2–8 complete reports, oldest first, in the `argum
 Read `test_run_comparison` even if `action_ranking` abstains. Here `regressed` contains `checkout:empty` and `recurring` identifies `build-40` as its last failure. Count it once. A recurring test ID can have a different cause this time.
 
 - The last two runs determine `regressed` (pass → fail), `fixed` (fail → pass), `still_failing` and the `still_passing` count. Earlier runs only establish recurrence.
-- Include `passed` and `failed` even when empty. Use `skipped` for tests that didn't run. Tests absent from the latest report appear in `missing` if present in the previous one. Neither counts as a fix. Without a prior pass or failure in the immediately preceding run, the server lists `unclassified_failures` and counts `unclassified_passes`.
-- Use distinct run IDs (1–64 ASCII letters, digits, dots, underscores or hyphens, starting with a letter or digit). Each run needs 1–512 distinct, case-sensitive test IDs (1–128 characters, same alphabet plus `:` and `/`, with a leading underscore also allowed).
+- For explicit lists, include `passed` and `failed` even when empty. Use `skipped` for tests that didn't run. Tests absent from the latest report appear in `missing` if present in the previous one. Neither counts as a fix. Without a prior pass or failure in the immediately preceding run, the server lists `unclassified_failures` and counts `unclassified_passes`.
+- Use distinct run IDs (1–64 ASCII letters, digits, dots, underscores or hyphens, starting with a letter or digit). Each run needs 1–512 distinct, case-sensitive test IDs (explicit IDs use 1–128 characters, same alphabet plus `:` and `/`, with a leading underscore also allowed).
 - Send only stable, non-sensitive IDs. Keep logs local. The server runs no tests and retains no report history. Resend the relevant runs each time. The ordinary `thought` is [saved locally](./PRIVACY.md).
 
 <details>

@@ -17,12 +17,13 @@ const ids = boundedList(
     .regex(/^[A-Za-z0-9_][A-Za-z0-9_.:/-]*$/),
   maxTests
 );
+const runId = z
+  .string()
+  .max(64)
+  .regex(/^[A-Za-z0-9][A-Za-z0-9._-]*$/);
 const run = z
   .strictObject({
-    run_id: z
-      .string()
-      .max(64)
-      .regex(/^[A-Za-z0-9][A-Za-z0-9._-]*$/),
+    run_id: runId,
     passed: ids,
     failed: ids,
     skipped: ids.optional(),
@@ -32,8 +33,90 @@ const run = z
     return tests.length > 0 && tests.length <= maxTests && new Set(tests).size === tests.length;
   }, 'Supply 1–512 distinct test IDs per run.');
 
-export const TestRuns = boundedList(run, 8, 2)
+// Jest and Vitest include paths, stack traces and other runner metadata.
+// Strip unknown fields at every report level. Only fullName identifies a test.
+const assertion = z.object({
+  fullName: z
+    .string()
+    .min(1)
+    .max(256)
+    .refine(name => name.trim().length > 0 && !/[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u.test(name)),
+  status: z.enum(['passed', 'failed', 'pending', 'skipped', 'todo']),
+});
+const suite = z.object({
+  status: z.enum(['passed', 'failed', 'skipped', 'focused']),
+  assertionResults: boundedList(assertion, maxTests, 1),
+});
+const count = z.number().int().min(0).max(maxTests);
+const report = z
+  .object({
+    success: z.boolean(),
+    wasInterrupted: z.literal(false).optional(),
+    numRuntimeErrorTestSuites: z.literal(0).optional(),
+    numTotalTests: count.min(1),
+    numPassedTests: count,
+    numFailedTests: count,
+    numPendingTests: count,
+    numTodoTests: count,
+    testResults: z.preprocess((suites: z.input<typeof suite>[]) => {
+      // Bound the aggregate before Zod visits the individual assertions.
+      if (!Array.isArray(suites) || suites.length > maxTests) return null;
+      let total = 0;
+      for (const entry of suites) {
+        if (!Array.isArray(entry?.assertionResults)) return null;
+        total += entry.assertionResults.length;
+        if (total > maxTests) return null;
+      }
+      return suites;
+    }, z.array(suite).min(1).max(maxTests)),
+  })
+  .transform((data, ctx) => {
+    const passed: string[] = [],
+      failed: string[] = [],
+      skipped: string[] = [];
+    let todo = 0;
+    for (const file of data.testResults) {
+      const hasFailure = file.assertionResults.some(test => test.status === 'failed');
+      if (
+        (file.status === 'failed') !== hasFailure ||
+        (file.status === 'skipped' && file.assertionResults.some(test => test.status === 'passed'))
+      ) {
+        ctx.addIssue({ code: 'custom', message: 'Suite status disagrees with assertions.' });
+        return z.NEVER;
+      }
+      for (const { fullName, status } of file.assertionResults) {
+        if (status === 'passed') passed.push(fullName);
+        else if (status === 'failed') failed.push(fullName);
+        else {
+          skipped.push(fullName);
+          if (status === 'todo') todo++;
+        }
+      }
+    }
+    const names = [...passed, ...failed, ...skipped];
+    if (
+      data.success !== (failed.length === 0) ||
+      names.length !== data.numTotalTests ||
+      new Set(names).size !== names.length ||
+      passed.length !== data.numPassedTests ||
+      failed.length !== data.numFailedTests ||
+      todo !== data.numTodoTests ||
+      skipped.length - todo !== data.numPendingTests
+    ) {
+      ctx.addIssue({ code: 'custom', message: 'Check report totals and unique test names.' });
+      return z.NEVER;
+    }
+    return { passed, failed, skipped };
+  });
+
+const reportedRun = z.strictObject({ run_id: runId, report });
+export const TestRuns = boundedList(z.union([run, reportedRun]), 8, 2)
   .refine(runs => new Set(runs.map(r => r.run_id)).size === runs.length, 'Use distinct run IDs.')
+  .refine(
+    runs => runs.every(r => 'report' in r) || runs.every(r => !('report' in r)),
+    'Use the same input format for all runs.'
+  )
+  .transform(runs => runs.map(r => ('report' in r ? { run_id: r.run_id, ...r.report } : r)))
   .transform(compareRuns);
 
 // Only an observed pass immediately before a failure establishes a regression.

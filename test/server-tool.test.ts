@@ -18,6 +18,7 @@ import {
 
 export async function runServerToolTests(): Promise<void> {
   testToolSchemaMatchesRuntimeValidation();
+  testRunnerReports();
   testFeedbackToolSchemaAndValidation();
   await testOutcomeRecall();
 
@@ -79,6 +80,115 @@ export async function runServerToolTests(): Promise<void> {
   console.log('✅ server-tool tests passed');
 }
 
+// Minimal Jest/Vitest JSON with the runner's optional diagnostic fields.
+function reportRun(run_id: string, failed: boolean, skip = 'pending') {
+  return {
+    run_id,
+    report: {
+      success: !failed,
+      numTotalTests: 3,
+      numPassedTests: failed ? 0 : 1,
+      numFailedTests: failed ? 1 : 0,
+      numPendingTests: 1,
+      numTodoTests: 1,
+      testResults: [
+        {
+          name: '/private/runner-path.test.js',
+          status: failed ? 'failed' : 'focused',
+          assertionResults: [
+            {
+              fullName: 'checkout empty cart',
+              status: failed ? 'failed' : 'passed',
+              failureMessages: ['runner-diagnostic'],
+            },
+            { fullName: 'checkout later', status: skip },
+            { fullName: 'checkout future', status: 'todo' },
+          ],
+        },
+      ],
+    },
+  };
+}
+
+function testRunnerReports(): void {
+  const base = reportRun('base', false);
+  const head = reportRun('head', true, 'skipped');
+  const parse = (last: unknown) =>
+    validateThoughtData({
+      thought: 'Compare reports.',
+      thought_number: 1,
+      total_thoughts: 1,
+      next_thought_needed: false,
+      test_runs: [base, last],
+    }).test_runs;
+  assert.deepEqual(parse(head)?.regressed, ['checkout empty cart']);
+  const suite = head.report.testResults[0];
+  const tests = suite.assertionResults;
+  const otherFile = {
+    status: 'skipped',
+    assertionResults: [{ fullName: 'cart quantity', status: 'pending' }],
+  };
+  const multi = {
+    ...head.report,
+    numTotalTests: 4,
+    numPendingTests: 2,
+    testResults: [suite, otherFile],
+  };
+  assert.deepEqual(parse({ ...head, report: multi })?.skipped, [
+    'cart quantity',
+    'checkout future',
+    'checkout later',
+  ]);
+  const bulk = (n: number) => ({
+    ...head,
+    report: {
+      ...head.report,
+      numTotalTests: n + 3,
+      numPassedTests: n,
+      testResults: [
+        suite,
+        {
+          status: 'passed',
+          assertionResults: Array.from({ length: n }, (_, i) => ({
+            fullName: 'row ' + i,
+            status: 'passed',
+          })),
+        },
+      ],
+    },
+  });
+  assert.equal(parse(bulk(509))?.unclassified_passes, 509);
+  assert.throws(() => parse(bulk(510)));
+  for (const change of [
+    { ...multi, testResults: [suite, { ...otherFile, assertionResults: [tests[1]] }] },
+    { success: true },
+    { wasInterrupted: true },
+    { numRuntimeErrorTestSuites: 1 },
+    { numTotalTests: 2 },
+    { numPendingTests: 0 },
+    { numTodoTests: 2 },
+    { numFailedTests: 0 },
+    { numPassedTests: 1 },
+    { testResults: [] },
+    { testResults: [{ ...suite, status: 'passed' }] },
+    { testResults: [{ ...suite, assertionResults: [] }] },
+    { testResults: Array(513).fill(suite) },
+    ...[
+      { status: 'unknown' },
+      { fullName: '  ' },
+      { fullName: 'bad\nname' },
+      { fullName: 'x'.repeat(257) },
+      { fullName: tests[1].fullName },
+    ].map(patch => ({
+      testResults: [{ ...suite, assertionResults: [{ ...tests[0], ...patch }, ...tests.slice(1)] }],
+    })),
+  ])
+    assert.throws(() => parse({ ...head, report: { ...head.report, ...change } }));
+  assert.throws(() => parse({ ...head, passed: [] }));
+  assert.throws(() => parse({ run_id: 'head', passed: ['other'], failed: [] }));
+  assert.throws(() => parse({ run_id: 'head', report: 'results.json' }));
+}
+
 function testToolSchemaMatchesRuntimeValidation(): void {
   const validThought = validateThoughtData({
     thought: 'Investigate the failure mode before choosing a fix.',
@@ -120,6 +230,7 @@ function testToolSchemaMatchesRuntimeValidation(): void {
   const runs = schema.properties?.test_runs as Record<string, unknown>;
   assert.equal(runs?.minItems, 2);
   assert.equal(runs.maxItems, 8);
+  assert.match(JSON.stringify(runs), /assertionResults/);
   const base = { run_id: 'base', passed: ['unit:a'], failed: [] };
   const head = { run_id: 'head', passed: [], failed: ['unit:a'] };
   const passed = Array.from({ length: 512 }, (_, i) => String(i));
@@ -469,6 +580,24 @@ async function testOutcomeRecall(): Promise<void> {
       assert.doesNotMatch(JSON.stringify(rest), /private_suite/);
       const next = await call(client, 'map-think-do', { ...args, test_runs: [base, head] });
       assert.deepEqual(next.test_run_comparison, { ...test_run_comparison, recurring: [] });
+      const reports = [
+        reportRun('old', true),
+        reportRun('base', false),
+        reportRun('head', true, 'skipped'),
+      ];
+      const imported = await call(client, 'map-think-do', { ...args, test_runs: reports });
+      assert.deepEqual(imported.test_run_comparison.recurring, [
+        { test: 'checkout empty cart', last_failed: 'old' },
+      ]);
+      assert.deepEqual(imported.test_run_comparison.skipped, ['checkout future', 'checkout later']);
+      assert.doesNotMatch(JSON.stringify(imported), /runner-path|runner-diagnostic/);
+      reports[2].report.numTotalTests++;
+      const broken = await client.callTool({
+        name: 'map-think-do',
+        arguments: { ...args, test_runs: reports },
+      });
+      assert.equal(broken.isError, true);
+      assert.doesNotMatch(JSON.stringify(broken.content), /checkout|runner-path|runner-diagnostic/);
       assert.equal((await call(client, 'map-think-do', args)).test_run_comparison, undefined);
     });
     await run(async client => {
@@ -810,6 +939,8 @@ async function testOutcomeRecall(): Promise<void> {
     try {
       assert.ok(!legacy.serialize().includes('unsaved_option'));
       assert.ok(!legacy.serialize().includes('private_suite'));
+      for (const text of ['checkout empty cart', 'runner-path', 'runner-diagnostic'])
+        assert.ok(!legacy.serialize().includes(text));
       assert.ok(!legacy.serialize().includes('987654321'));
       assert.ok(!legacy.serialize().includes(key.toUpperCase()));
       legacy.exec('ALTER TABLE outcomes DROP COLUMN reusable_decision');
