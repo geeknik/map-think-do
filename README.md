@@ -13,7 +13,44 @@ The server advertises two tools over stdio.
 
 The server still accepts `code-reasoning` as an alias for `map-think-do` from older clients. Only the two advertised names appear in `tools/list`.
 
-[Installation](#installation) · [Compare test runs](#compare-test-runs) · [Repair advice](#does-repair-advice-help) · [New bugs](#do-saved-checks-help-on-new-bugs) · [Targeted retries](#does-replaying-a-failure-help) · [Failure recall](#does-failure-recall-prevent-repeat-mistakes) · [Choosing one test](#which-test-is-worth-running-first) · [Historical bugs](#historical-bug-benchmark) · [Multi-file debugging](#multi-file-debugging-benchmark) · [Bug repair](#bug-repair-benchmark) · [Repeat detection](#benchmark-for-spotting-repeated-work)
+[Installation](#installation) · [Triage results](#does-mcp-help-triage-failures) · [Compare test runs](#compare-test-runs) · [Repair advice](#does-repair-advice-help) · [New bugs](#do-saved-checks-help-on-new-bugs) · [Targeted retries](#does-replaying-a-failure-help) · [Failure recall](#does-failure-recall-prevent-repeat-mistakes) · [Choosing one test](#which-test-is-worth-running-first) · [Historical bugs](#historical-bug-benchmark) · [Multi-file debugging](#multi-file-debugging-benchmark) · [Bug repair](#bug-repair-benchmark) · [Repeat detection](#benchmark-for-spotting-repeated-work)
+
+## Does MCP help triage failures?
+
+**Ternary Bonsai 27B routed 20 of 24 batches correctly with MCP, 16 with a local comparison script and 3 with raw failure lists.** When the client applied the routing rule directly, both the script and MCP got **24 of 24**. For automatic ticket routing, use the structured results directly.
+
+| What Bonsai saw                                                      | Exact batches | Wrong lists | Invalid replies |
+| -------------------------------------------------------------------- | ------------: | ----------: | --------------: |
+| Failed test IDs for each run                                         |          3/24 |          18 |               3 |
+| Local script grouping regressions, recurring and continuing failures |         16/24 |           1 |               7 |
+| MCP `test_run_comparison` JSON                                       |         20/24 |           2 |               2 |
+
+**Why the gap matters.** MCP won six paired comparisons against the script and lost two. Five wins came when the script-assisted reply was invalid. On the 16 batches with valid replies from both, each got 15 right. The observed lead came from fewer unusable replies. These data give little reason to replace a working script. If your assistant already speaks MCP, it can get a structured comparison without implementing that script.
+
+**The decision.** Given complete runs A, B and C, open a ticket for each test that passed A and B but failed C. Reopen one if it failed A, passed B and failed C. Leave continuing failures alone. Both lists had to be exactly right, ignoring order. In batch 7, for example, Bonsai used the MCP comparison and proposed fresh tickets for tests 10 and 12. Both had failed before. The script-assisted reply correctly suggested reopening both.
+
+A client can derive the two lists from [the server response](#compare-test-runs) without another model call.
+
+```js
+const { regressed, recurring } = result.test_run_comparison;
+const reopen = new Set(recurring.map(row => row.test));
+const open = regressed.filter(test => !reopen.has(test));
+```
+
+This policy assumes stable IDs and treats any earlier failure as a reason to reopen. Check the cause and ticket history before updating a real issue. The study made no ticket changes.
+
+<details>
+<summary>Test selection, scoring and offline replay</summary>
+
+We ran the same 54 CognitiveOrchestrator tests from [31b38e2](https://github.com/geeknik/map-think-do/commit/31b38e2a6f0e1a2f5189260a7eb5b50607f8b13d) against 14 builds of this repository. The [reports](./test/triage/reports.json) identify tests by their one-based position in the suite. Older builds can lack features that newer tests expect. We staged 24 previously unevaluated three-run histories from the nine distinct failure sets. Six had no new regressions, six had only first-time regressions, six had only recurring regressions and six mixed both. The histories overlap. This is one repository and one model. We didn't measure human decisions, time saved or repair success.
+
+The [runner](./test/triage/run.js) sent the same routing instructions in 72 fresh local chats. Each presentation order occurred once per category. The script compared sets of failed IDs. The MCP client sent explicit passes and failures and forwarded only the comparison. Both tools' direct ticket lists were checked against each test's three outcomes. Invalid replies counted as failures and were discarded. The [results](./test/triage/results.json) retain normalized lists, grades, prompt hashes and timings.
+
+The [manifest](./test/triage/manifest.json) and scoring rules were committed before sampling. At the commit containing these results, run `npm ci` and `node test/triage/run.js --verify` to regenerate the comparisons, check hashes and rescore the saved answers without a model. Use `node test/triage/run.js --smoke` to check routing and scoring against a newer build.
+
+To regenerate the input reports, build each listed revision's `src`, `index.ts` and `globals.d.ts` with its `tsconfig.json` and package metadata in an isolated directory using Node 26.14.0 and the dependencies from `31b38e2`. Copy the compiled `dist/test/cognitive-orchestrator.test.js` from `31b38e2` into each build. Run it with a fresh home directory, match each ✗ line to its test name and confirm that the summary accounts for all 54 tests.
+
+</details>
 
 ## Compare test runs
 

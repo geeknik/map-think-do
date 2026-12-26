@@ -1,0 +1,831 @@
+{
+  "status": "COMPLETE",
+  "manifest": "c30f68f9e3eff755b1db3bb7c13f6ef3cd55bdd3d08849203c84f3f5b980baae",
+  "wallMs": 519909,
+  "runnerCpuUs": 1006676,
+  "runnerPeakKiB": 218896,
+  "summary": {
+    "all": {
+      "raw": {
+        "correct": 3,
+        "wrong": 18,
+        "invalid": 3,
+        "prepareMs": 0,
+        "chatMs": 214249,
+        "mcpOnlyVsArm": 17,
+        "armOnlyVsMcp": 0
+      },
+      "script": {
+        "correct": 16,
+        "wrong": 1,
+        "invalid": 7,
+        "prepareMs": 0,
+        "chatMs": 137660,
+        "mcpOnlyVsArm": 6,
+        "armOnlyVsMcp": 2
+      },
+      "mcp": {
+        "correct": 20,
+        "wrong": 2,
+        "invalid": 2,
+        "prepareMs": 6712,
+        "chatMs": 160626,
+        "mcpOnlyVsArm": 0,
+        "armOnlyVsMcp": 0
+      }
+    },
+    "continuing": {
+      "raw": {
+        "correct": 2,
+        "wrong": 2,
+        "invalid": 2,
+        "prepareMs": 0,
+        "chatMs": 70702,
+        "mcpOnlyVsArm": 4,
+        "armOnlyVsMcp": 0
+      },
+      "script": {
+        "correct": 6,
+        "wrong": 0,
+        "invalid": 0,
+        "prepareMs": 0,
+        "chatMs": 29218,
+        "mcpOnlyVsArm": 0,
+        "armOnlyVsMcp": 0
+      },
+      "mcp": {
+        "correct": 6,
+        "wrong": 0,
+        "invalid": 0,
+        "prepareMs": 1558,
+        "chatMs": 32398,
+        "mcpOnlyVsArm": 0,
+        "armOnlyVsMcp": 0
+      }
+    },
+    "first": {
+      "raw": {
+        "correct": 1,
+        "wrong": 5,
+        "invalid": 0,
+        "prepareMs": 0,
+        "chatMs": 49036,
+        "mcpOnlyVsArm": 3,
+        "armOnlyVsMcp": 0
+      },
+      "script": {
+        "correct": 4,
+        "wrong": 0,
+        "invalid": 2,
+        "prepareMs": 0,
+        "chatMs": 33193,
+        "mcpOnlyVsArm": 1,
+        "armOnlyVsMcp": 1
+      },
+      "mcp": {
+        "correct": 4,
+        "wrong": 0,
+        "invalid": 2,
+        "prepareMs": 1576,
+        "chatMs": 42342,
+        "mcpOnlyVsArm": 0,
+        "armOnlyVsMcp": 0
+      }
+    },
+    "returning": {
+      "raw": {
+        "correct": 0,
+        "wrong": 5,
+        "invalid": 1,
+        "prepareMs": 0,
+        "chatMs": 53507,
+        "mcpOnlyVsArm": 5,
+        "armOnlyVsMcp": 0
+      },
+      "script": {
+        "correct": 4,
+        "wrong": 0,
+        "invalid": 2,
+        "prepareMs": 0,
+        "chatMs": 37588,
+        "mcpOnlyVsArm": 2,
+        "armOnlyVsMcp": 1
+      },
+      "mcp": {
+        "correct": 5,
+        "wrong": 1,
+        "invalid": 0,
+        "prepareMs": 1673,
+        "chatMs": 38935,
+        "mcpOnlyVsArm": 0,
+        "armOnlyVsMcp": 0
+      }
+    },
+    "mixed": {
+      "raw": {
+        "correct": 0,
+        "wrong": 6,
+        "invalid": 0,
+        "prepareMs": 0,
+        "chatMs": 41004,
+        "mcpOnlyVsArm": 5,
+        "armOnlyVsMcp": 0
+      },
+      "script": {
+        "correct": 2,
+        "wrong": 1,
+        "invalid": 3,
+        "prepareMs": 0,
+        "chatMs": 37661,
+        "mcpOnlyVsArm": 3,
+        "armOnlyVsMcp": 0
+      },
+      "mcp": {
+        "correct": 5,
+        "wrong": 1,
+        "invalid": 0,
+        "prepareMs": 1905,
+        "chatMs": 46951,
+        "mcpOnlyVsArm": 0,
+        "armOnlyVsMcp": 0
+      }
+    }
+  },
+  "rows": [
+    {
+      "kind": "continuing",
+      "order": ["raw", "script", "mcp"],
+      "commits": ["71e9b4f", "8b3f277", "31b38e2"],
+      "expected": { "open": [], "reopen": [] },
+      "raw": {
+        "promptHash": "6aee3bc37bba3c203863f2d0e8e9184647904d9d55c5152c91f48a0d0cb26992",
+        "answer": { "open": [], "reopen": [] },
+        "outcome": "correct",
+        "prepare": { "ms": 0, "cpuUs": 123, "peakKiB": 218848 },
+        "chat": { "ms": 6449, "cpuUs": 6328, "peakKiB": 218896 }
+      },
+      "script": {
+        "promptHash": "bc222bc75fe14157b959150413ad0fc7ab85304feb9bbfccdb2c1a0e324fc5e9",
+        "answer": { "open": [], "reopen": [] },
+        "outcome": "correct",
+        "prepare": { "ms": 0, "cpuUs": 49, "peakKiB": 218896 },
+        "chat": { "ms": 6053, "cpuUs": 12057, "peakKiB": 218896 }
+      },
+      "mcp": {
+        "promptHash": "acda8b391ecf0dccdc479c931ef54eb123a1979763e135e569f02e152083acca",
+        "answer": { "open": [], "reopen": [] },
+        "outcome": "correct",
+        "prepare": { "ms": 258, "cpuUs": 11042, "peakKiB": 218896 },
+        "chat": { "ms": 5648, "cpuUs": 4233, "peakKiB": 218896 }
+      }
+    },
+    {
+      "kind": "first",
+      "order": ["raw", "mcp", "script"],
+      "commits": ["31b38e2", "8b3f277", "71e9b4f"],
+      "expected": { "open": [4, 11, 13, 14, 15, 17, 21, 40, 46, 48, 49, 50, 51], "reopen": [] },
+      "raw": {
+        "promptHash": "550dc4127d2777a6aa5ea842b0491fd9a05aa6b499e6b748d8eeb0f0a5c6c13d",
+        "answer": { "open": [], "reopen": [] },
+        "outcome": "wrong",
+        "prepare": { "ms": 0, "cpuUs": 25, "peakKiB": 218896 },
+        "chat": { "ms": 5325, "cpuUs": 4938, "peakKiB": 218896 }
+      },
+      "mcp": {
+        "promptHash": "fdd295d30c26a3266e4236ae3e8826bdc7a33ffa05cebf72881d7531725f7af1",
+        "answer": null,
+        "outcome": "invalid",
+        "prepare": { "ms": 193, "cpuUs": 3113, "peakKiB": 218896 },
+        "chat": { "ms": 9995, "cpuUs": 5600, "peakKiB": 218896 }
+      },
+      "script": {
+        "promptHash": "334b19f13a16d6e3ed3658bd9162d66b0f48fd32310f394b4181582112d380ab",
+        "answer": null,
+        "outcome": "invalid",
+        "prepare": { "ms": 0, "cpuUs": 97, "peakKiB": 218896 },
+        "chat": { "ms": 9363, "cpuUs": 5936, "peakKiB": 218896 }
+      }
+    },
+    {
+      "kind": "returning",
+      "order": ["script", "raw", "mcp"],
+      "commits": ["3e594c0", "8b3f277", "71e9b4f"],
+      "expected": { "open": [], "reopen": [4, 11, 13, 14, 15, 17, 21, 40, 46, 48, 49, 50, 51] },
+      "script": {
+        "promptHash": "6cb668b9a1006626288d934f8032b2c7c8680fd58b223db2e216d6ea46d7e669",
+        "answer": null,
+        "outcome": "invalid",
+        "prepare": { "ms": 0, "cpuUs": 30, "peakKiB": 218896 },
+        "chat": { "ms": 12465, "cpuUs": 6648, "peakKiB": 218896 }
+      },
+      "raw": {
+        "promptHash": "8d9cd008bb3542253277f9423ec29b611659b0c06c2b5de4bd3e5a38c039163d",
+        "answer": { "open": [], "reopen": [] },
+        "outcome": "wrong",
+        "prepare": { "ms": 0, "cpuUs": 6, "peakKiB": 218896 },
+        "chat": { "ms": 6698, "cpuUs": 5816, "peakKiB": 218896 }
+      },
+      "mcp": {
+        "promptHash": "834264a1f70a91173fa890a21977ee9fb25b1157abcb267bbe232c1833d07615",
+        "answer": { "open": [], "reopen": [4, 11, 13, 14, 15, 17, 21, 40, 46, 48, 49, 50, 51] },
+        "outcome": "correct",
+        "prepare": { "ms": 307, "cpuUs": 23840, "peakKiB": 218896 },
+        "chat": { "ms": 8357, "cpuUs": 4591, "peakKiB": 218896 }
+      }
+    },
+    {
+      "kind": "mixed",
+      "order": ["script", "mcp", "raw"],
+      "commits": ["71e9b4f", "8b3f277", "3e594c0"],
+      "expected": {
+        "open": [10, 12],
+        "reopen": [4, 11, 13, 14, 15, 17, 21, 40, 46, 48, 49, 50, 51]
+      },
+      "script": {
+        "promptHash": "9c0f7187da3cbc5b4ba7623d3f5c6050784a191d2ca094bbbe1e09497e9f241b",
+        "answer": {
+          "open": [10, 12, 16, 51],
+          "reopen": [4, 11, 13, 14, 15, 17, 21, 40, 46, 48, 49, 50]
+        },
+        "outcome": "wrong",
+        "prepare": { "ms": 0, "cpuUs": 35, "peakKiB": 218896 },
+        "chat": { "ms": 10861, "cpuUs": 6005, "peakKiB": 218896 }
+      },
+      "mcp": {
+        "promptHash": "bb320556fc44c6849ffb26cb90b8efa3a1add31d5ef6e8b1845de55796b87297",
+        "answer": {
+          "open": [10, 12],
+          "reopen": [4, 11, 13, 14, 15, 17, 21, 40, 46, 48, 49, 50, 51]
+        },
+        "outcome": "correct",
+        "prepare": { "ms": 333, "cpuUs": 29710, "peakKiB": 218896 },
+        "chat": { "ms": 15341, "cpuUs": 5802, "peakKiB": 218896 }
+      },
+      "raw": {
+        "promptHash": "69b75b4622c0cd46f5615e12f0e94e0b4fb95cb733af9a921a307a6a52710da7",
+        "answer": {
+          "open": [10, 12],
+          "reopen": [4, 11, 13, 14, 15, 17, 21, 40, 41, 42, 43, 46, 48, 49, 50, 51]
+        },
+        "outcome": "wrong",
+        "prepare": { "ms": 0, "cpuUs": 12, "peakKiB": 218896 },
+        "chat": { "ms": 8937, "cpuUs": 6163, "peakKiB": 218896 }
+      }
+    },
+    {
+      "kind": "continuing",
+      "order": ["raw", "mcp", "script"],
+      "commits": ["3e594c0", "71e9b4f", "8b3f277"],
+      "expected": { "open": [], "reopen": [] },
+      "raw": {
+        "promptHash": "39dc2f46a8c10c291d5e863acc07f2ca4f81fd2cbf4b918489092cec4f9f86af",
+        "answer": { "open": [], "reopen": [] },
+        "outcome": "correct",
+        "prepare": { "ms": 0, "cpuUs": 10, "peakKiB": 218896 },
+        "chat": { "ms": 7160, "cpuUs": 5110, "peakKiB": 218896 }
+      },
+      "mcp": {
+        "promptHash": "f54ff984687f8b5c030d834f514c39b6e5ee6efe051d0512689a8d32181ec34e",
+        "answer": { "open": [], "reopen": [] },
+        "outcome": "correct",
+        "prepare": { "ms": 291, "cpuUs": 3527, "peakKiB": 218896 },
+        "chat": { "ms": 6160, "cpuUs": 5696, "peakKiB": 218896 }
+      },
+      "script": {
+        "promptHash": "79cee225aa68f5a4fa01262f259870c36e93940b1b449a1826819501d59d1c4d",
+        "answer": { "open": [], "reopen": [] },
+        "outcome": "correct",
+        "prepare": { "ms": 0, "cpuUs": 14, "peakKiB": 218896 },
+        "chat": { "ms": 3362, "cpuUs": 5904, "peakKiB": 218896 }
+      }
+    },
+    {
+      "kind": "first",
+      "order": ["script", "raw", "mcp"],
+      "commits": ["8b3f277", "71e9b4f", "3e594c0"],
+      "expected": { "open": [10, 12], "reopen": [] },
+      "script": {
+        "promptHash": "ad1b367d4357142990f2ed3f6c8582996fa0652d63d12ca54aa7888f769f0f41",
+        "answer": null,
+        "outcome": "invalid",
+        "prepare": { "ms": 0, "cpuUs": 30, "peakKiB": 218896 },
+        "chat": { "ms": 3810, "cpuUs": 5319, "peakKiB": 218896 }
+      },
+      "raw": {
+        "promptHash": "504f440229d54689881bce002ad721c7c84c90afddafc76e8b78dcb23f6bcb23",
+        "answer": { "open": [], "reopen": [] },
+        "outcome": "wrong",
+        "prepare": { "ms": 0, "cpuUs": 4, "peakKiB": 218896 },
+        "chat": { "ms": 7489, "cpuUs": 5653, "peakKiB": 218896 }
+      },
+      "mcp": {
+        "promptHash": "7990da30a1147d43652586e3f7e7addab8d6989d85141638c3a3d6469c3463db",
+        "answer": { "open": [10, 12], "reopen": [] },
+        "outcome": "correct",
+        "prepare": { "ms": 332, "cpuUs": 5978, "peakKiB": 218896 },
+        "chat": { "ms": 7006, "cpuUs": 5965, "peakKiB": 218896 }
+      }
+    },
+    {
+      "kind": "returning",
+      "order": ["script", "mcp", "raw"],
+      "commits": ["6a8ac82", "71e9b4f", "3e594c0"],
+      "expected": { "open": [], "reopen": [10, 12] },
+      "script": {
+        "promptHash": "9c9503064ad1473088db3b76770f1745e77471d094b618218865f5f54c3fd6bc",
+        "answer": { "open": [], "reopen": [10, 12] },
+        "outcome": "correct",
+        "prepare": { "ms": 0, "cpuUs": 45, "peakKiB": 218896 },
+        "chat": { "ms": 4338, "cpuUs": 5916, "peakKiB": 218896 }
+      },
+      "mcp": {
+        "promptHash": "8e398905c59de8fa3e64b324e8b060d13252c041ebb70dca4ae85497e6867ad0",
+        "answer": { "open": [10, 12], "reopen": [] },
+        "outcome": "wrong",
+        "prepare": { "ms": 194, "cpuUs": 4694, "peakKiB": 218896 },
+        "chat": { "ms": 8381, "cpuUs": 5705, "peakKiB": 218896 }
+      },
+      "raw": {
+        "promptHash": "8317daacae3efef8dfe827fa1ea91d1234b454c309b66dd4ec4c763c5f5c6e7f",
+        "answer": { "open": [10, 12], "reopen": [] },
+        "outcome": "wrong",
+        "prepare": { "ms": 0, "cpuUs": 8, "peakKiB": 218896 },
+        "chat": { "ms": 8238, "cpuUs": 5334, "peakKiB": 218896 }
+      }
+    },
+    {
+      "kind": "mixed",
+      "order": ["mcp", "raw", "script"],
+      "commits": ["3e594c0", "71e9b4f", "6a8ac82"],
+      "expected": { "open": [9, 39], "reopen": [10, 12] },
+      "mcp": {
+        "promptHash": "4c99d3ff1253e98045a69b9486fd49369f53f8676feb6fe5bdda6346e9b69568",
+        "answer": { "open": [9, 12, 39], "reopen": [10] },
+        "outcome": "wrong",
+        "prepare": { "ms": 314, "cpuUs": 2608, "peakKiB": 218896 },
+        "chat": { "ms": 6618, "cpuUs": 3957, "peakKiB": 218896 }
+      },
+      "raw": {
+        "promptHash": "1c9cd80a65c4efcbf5adfb0aa1c0c16302dd7fd24008434427cb12eec7088875",
+        "answer": { "open": [], "reopen": [] },
+        "outcome": "wrong",
+        "prepare": { "ms": 0, "cpuUs": 47, "peakKiB": 218896 },
+        "chat": { "ms": 6372, "cpuUs": 7109, "peakKiB": 218896 }
+      },
+      "script": {
+        "promptHash": "ce25bf906f7f401b77c162b435db77ed1172d7c1eea727fb2691929fc61ff9dc",
+        "answer": null,
+        "outcome": "invalid",
+        "prepare": { "ms": 0, "cpuUs": 24, "peakKiB": 218896 },
+        "chat": { "ms": 5255, "cpuUs": 5398, "peakKiB": 218896 }
+      }
+    },
+    {
+      "kind": "continuing",
+      "order": ["script", "raw", "mcp"],
+      "commits": ["6a8ac82", "3e594c0", "71e9b4f"],
+      "expected": { "open": [], "reopen": [] },
+      "script": {
+        "promptHash": "44cbf0b21172f2d3b30e2179f51e7aead94f40d927625033aac18e9396c48795",
+        "answer": { "open": [], "reopen": [] },
+        "outcome": "correct",
+        "prepare": { "ms": 0, "cpuUs": 86, "peakKiB": 218896 },
+        "chat": { "ms": 3965, "cpuUs": 5548, "peakKiB": 218896 }
+      },
+      "raw": {
+        "promptHash": "4801a2e5194518430b95bf9c73df106659fe3fece53ce0918eedd4079d7c68b9",
+        "answer": null,
+        "outcome": "invalid",
+        "prepare": { "ms": 0, "cpuUs": 9, "peakKiB": 218896 },
+        "chat": { "ms": 15934, "cpuUs": 6093, "peakKiB": 218896 }
+      },
+      "mcp": {
+        "promptHash": "40b33905fb89fcfd304ea25edc7aef4ddffb6fdd53c11c00e62353f797ce2c8b",
+        "answer": { "open": [], "reopen": [] },
+        "outcome": "correct",
+        "prepare": { "ms": 281, "cpuUs": 5924, "peakKiB": 218896 },
+        "chat": { "ms": 4283, "cpuUs": 4442, "peakKiB": 218896 }
+      }
+    },
+    {
+      "kind": "first",
+      "order": ["script", "mcp", "raw"],
+      "commits": ["71e9b4f", "3e594c0", "6a8ac82"],
+      "expected": { "open": [9, 39], "reopen": [] },
+      "script": {
+        "promptHash": "22916a99b9a760304fd74b95612d234d5a46c5e0f87ed522c7422ac1b1f046fd",
+        "answer": { "open": [9, 39], "reopen": [] },
+        "outcome": "correct",
+        "prepare": { "ms": 0, "cpuUs": 34, "peakKiB": 218896 },
+        "chat": { "ms": 3931, "cpuUs": 5957, "peakKiB": 218896 }
+      },
+      "mcp": {
+        "promptHash": "b0bb386878170f43ddbf00ea38dc6fc1f4552dca113be14e89c0f6156cbe1ab5",
+        "answer": { "open": [9, 39], "reopen": [] },
+        "outcome": "correct",
+        "prepare": { "ms": 193, "cpuUs": 3261, "peakKiB": 218896 },
+        "chat": { "ms": 7177, "cpuUs": 5309, "peakKiB": 218896 }
+      },
+      "raw": {
+        "promptHash": "b7ae17ec2887ae1ad4bb4f0df5b2eed9224677fe15f214141a6e705e2319c648",
+        "answer": {
+          "open": [10, 12, 39],
+          "reopen": [4, 11, 13, 14, 15, 17, 21, 40, 41, 42, 43, 46, 48, 49, 50, 51]
+        },
+        "outcome": "wrong",
+        "prepare": { "ms": 0, "cpuUs": 6, "peakKiB": 218896 },
+        "chat": { "ms": 16507, "cpuUs": 5989, "peakKiB": 218896 }
+      }
+    },
+    {
+      "kind": "returning",
+      "order": ["mcp", "raw", "script"],
+      "commits": ["007b4c9", "3e594c0", "6a8ac82"],
+      "expected": { "open": [], "reopen": [9, 39] },
+      "mcp": {
+        "promptHash": "7c084f0068a3ce648c90e69eab28122448ff8199d402ff3841a1565f0c1221ff",
+        "answer": { "open": [], "reopen": [9, 39] },
+        "outcome": "correct",
+        "prepare": { "ms": 319, "cpuUs": 3031, "peakKiB": 218896 },
+        "chat": { "ms": 5505, "cpuUs": 4465, "peakKiB": 218896 }
+      },
+      "raw": {
+        "promptHash": "fb52f35e279b991e08e3e2a4b8ac3d33c6cf661ad87f8f1ab594d4bb8dd8f9f0",
+        "answer": { "open": [9, 20], "reopen": [] },
+        "outcome": "wrong",
+        "prepare": { "ms": 0, "cpuUs": 14, "peakKiB": 218896 },
+        "chat": { "ms": 7129, "cpuUs": 6689, "peakKiB": 218896 }
+      },
+      "script": {
+        "promptHash": "d3511882ae6343021494c170bed4013e79dba253777851485e16974cd68ed52c",
+        "answer": { "open": [], "reopen": [9, 39] },
+        "outcome": "correct",
+        "prepare": { "ms": 0, "cpuUs": 46, "peakKiB": 218896 },
+        "chat": { "ms": 5467, "cpuUs": 6411, "peakKiB": 218896 }
+      }
+    },
+    {
+      "kind": "mixed",
+      "order": ["mcp", "script", "raw"],
+      "commits": ["6a8ac82", "3e594c0", "007b4c9"],
+      "expected": { "open": [20], "reopen": [9, 39] },
+      "mcp": {
+        "promptHash": "61f96b6d05ea7cc7badfc3e55b5ba0eba4263755877c9e78b0cee2f74153dae8",
+        "answer": { "open": [20], "reopen": [9, 39] },
+        "outcome": "correct",
+        "prepare": { "ms": 313, "cpuUs": 3497, "peakKiB": 218896 },
+        "chat": { "ms": 5411, "cpuUs": 5190, "peakKiB": 218896 }
+      },
+      "script": {
+        "promptHash": "55fb95e674916f7f7476366c0b81631190f50252d84ea9ebce356d57c78a51c4",
+        "answer": { "open": [20], "reopen": [9, 39] },
+        "outcome": "correct",
+        "prepare": { "ms": 0, "cpuUs": 21, "peakKiB": 218896 },
+        "chat": { "ms": 7412, "cpuUs": 5282, "peakKiB": 218896 }
+      },
+      "raw": {
+        "promptHash": "349e33a30e9c8b653c1d945f8ed2c40732e93d13d1e44a304ac7034275f1ecec",
+        "answer": { "open": [20], "reopen": [] },
+        "outcome": "wrong",
+        "prepare": { "ms": 0, "cpuUs": 7, "peakKiB": 218896 },
+        "chat": { "ms": 5290, "cpuUs": 6295, "peakKiB": 218896 }
+      }
+    },
+    {
+      "kind": "continuing",
+      "order": ["script", "mcp", "raw"],
+      "commits": ["007b4c9", "6a8ac82", "3e594c0"],
+      "expected": { "open": [], "reopen": [] },
+      "script": {
+        "promptHash": "facc5eb4ef551017e4724e94b5fccf35b8ceecd863cc8d9861c5723587f910b3",
+        "answer": { "open": [], "reopen": [] },
+        "outcome": "correct",
+        "prepare": { "ms": 0, "cpuUs": 67, "peakKiB": 218896 },
+        "chat": { "ms": 4068, "cpuUs": 6509, "peakKiB": 218896 }
+      },
+      "mcp": {
+        "promptHash": "1c74139137fb31a152ae0cba8ec2e883fad368b13209595362f5e1e92a37e44e",
+        "answer": { "open": [], "reopen": [] },
+        "outcome": "correct",
+        "prepare": { "ms": 319, "cpuUs": 4334, "peakKiB": 218896 },
+        "chat": { "ms": 5321, "cpuUs": 5569, "peakKiB": 218896 }
+      },
+      "raw": {
+        "promptHash": "b0699565f81570cf85a334370a38257a0d699ad3ea148f84174578f55f497a7d",
+        "answer": {
+          "open": [9, 13, 14, 15, 17, 48, 50, 51],
+          "reopen": [10, 11, 12, 21, 40, 41, 42, 43, 46, 49]
+        },
+        "outcome": "wrong",
+        "prepare": { "ms": 0, "cpuUs": 9, "peakKiB": 218896 },
+        "chat": { "ms": 11720, "cpuUs": 6262, "peakKiB": 218896 }
+      }
+    },
+    {
+      "kind": "first",
+      "order": ["mcp", "raw", "script"],
+      "commits": ["3e594c0", "6a8ac82", "007b4c9"],
+      "expected": { "open": [20], "reopen": [] },
+      "mcp": {
+        "promptHash": "b5621730a1f49f4fe2865848022218394fe6c2c2f9fd80d7517292dcb6b00538",
+        "answer": { "open": [20], "reopen": [] },
+        "outcome": "correct",
+        "prepare": { "ms": 357, "cpuUs": 4506, "peakKiB": 218896 },
+        "chat": { "ms": 5749, "cpuUs": 4579, "peakKiB": 218896 }
+      },
+      "raw": {
+        "promptHash": "d0b2f03c562fb3941c42c01bee7d4ac6e66eea0b4ecdf37b7451311c0143939d",
+        "answer": { "open": [], "reopen": [] },
+        "outcome": "wrong",
+        "prepare": { "ms": 0, "cpuUs": 9, "peakKiB": 218896 },
+        "chat": { "ms": 6304, "cpuUs": 6150, "peakKiB": 218896 }
+      },
+      "script": {
+        "promptHash": "fdcb542d7b61f9d2a291983dc4cbe5d9de5ec8aceae6835c4a4356e83ff0e1f0",
+        "answer": { "open": [20], "reopen": [] },
+        "outcome": "correct",
+        "prepare": { "ms": 0, "cpuUs": 11, "peakKiB": 218896 },
+        "chat": { "ms": 4914, "cpuUs": 4402, "peakKiB": 218896 }
+      }
+    },
+    {
+      "kind": "returning",
+      "order": ["mcp", "script", "raw"],
+      "commits": ["6137d85", "6a8ac82", "007b4c9"],
+      "expected": { "open": [], "reopen": [20] },
+      "mcp": {
+        "promptHash": "d8c922605782c8985105f7dc49d844394d0732da8d2d065b0f53b1fee010ea3b",
+        "answer": { "open": [], "reopen": [20] },
+        "outcome": "correct",
+        "prepare": { "ms": 280, "cpuUs": 3708, "peakKiB": 218896 },
+        "chat": { "ms": 5442, "cpuUs": 4209, "peakKiB": 218896 }
+      },
+      "script": {
+        "promptHash": "a4db0e030d337db8a46f253f0428d607bc9d6fa442f48a6385f4e59dcfe32e00",
+        "answer": { "open": [], "reopen": [20] },
+        "outcome": "correct",
+        "prepare": { "ms": 0, "cpuUs": 15, "peakKiB": 218896 },
+        "chat": { "ms": 4585, "cpuUs": 5274, "peakKiB": 218896 }
+      },
+      "raw": {
+        "promptHash": "9cf74ad9ff4669321136f60fb5818b8bc226cb96d405f938de28ba5aa2aa1d9c",
+        "answer": { "open": [], "reopen": [] },
+        "outcome": "wrong",
+        "prepare": { "ms": 0, "cpuUs": 6, "peakKiB": 218896 },
+        "chat": { "ms": 7430, "cpuUs": 4564, "peakKiB": 218896 }
+      }
+    },
+    {
+      "kind": "mixed",
+      "order": ["raw", "script", "mcp"],
+      "commits": ["007b4c9", "6a8ac82", "6137d85"],
+      "expected": { "open": [44], "reopen": [20] },
+      "raw": {
+        "promptHash": "7ab8d911c508ddcde67b271affd10f74d9c1de34adbb2b823b71748752224c0a",
+        "answer": { "open": [44], "reopen": [] },
+        "outcome": "wrong",
+        "prepare": { "ms": 0, "cpuUs": 26, "peakKiB": 218896 },
+        "chat": { "ms": 6241, "cpuUs": 5095, "peakKiB": 218896 }
+      },
+      "script": {
+        "promptHash": "1f391f25fd1cc6a60c002707349371b00675669874e18d493ba5d55aff38d6e2",
+        "answer": null,
+        "outcome": "invalid",
+        "prepare": { "ms": 0, "cpuUs": 12, "peakKiB": 218896 },
+        "chat": { "ms": 4750, "cpuUs": 5680, "peakKiB": 218896 }
+      },
+      "mcp": {
+        "promptHash": "a34b9d725793c3053a1e2aa98217dd3e16a7e85a55ac44f3f00d1f7a8e7fd86d",
+        "answer": { "open": [44], "reopen": [20] },
+        "outcome": "correct",
+        "prepare": { "ms": 366, "cpuUs": 2834, "peakKiB": 218896 },
+        "chat": { "ms": 7312, "cpuUs": 4450, "peakKiB": 218896 }
+      }
+    },
+    {
+      "kind": "continuing",
+      "order": ["mcp", "raw", "script"],
+      "commits": ["6137d85", "007b4c9", "6a8ac82"],
+      "expected": { "open": [], "reopen": [] },
+      "mcp": {
+        "promptHash": "39933e8771a5e0eb9b49b70ec72455d0df56c3ec9c417085ec3580a91c5563d8",
+        "answer": { "open": [], "reopen": [] },
+        "outcome": "correct",
+        "prepare": { "ms": 194, "cpuUs": 2239, "peakKiB": 218896 },
+        "chat": { "ms": 5111, "cpuUs": 4445, "peakKiB": 218896 }
+      },
+      "raw": {
+        "promptHash": "0bd96400456d0dc42683b5483a2f2ffb6948d21377323353e7f31787167b6193",
+        "answer": null,
+        "outcome": "invalid",
+        "prepare": { "ms": 0, "cpuUs": 44, "peakKiB": 218896 },
+        "chat": { "ms": 10758, "cpuUs": 5398, "peakKiB": 218896 }
+      },
+      "script": {
+        "promptHash": "cca57982fc0a5e661f8d836a2adf391903bc6c1daa12b71b57fd9eecc63e2fe9",
+        "answer": { "open": [], "reopen": [] },
+        "outcome": "correct",
+        "prepare": { "ms": 0, "cpuUs": 10, "peakKiB": 218896 },
+        "chat": { "ms": 5956, "cpuUs": 3965, "peakKiB": 218896 }
+      }
+    },
+    {
+      "kind": "first",
+      "order": ["mcp", "script", "raw"],
+      "commits": ["6a8ac82", "007b4c9", "6137d85"],
+      "expected": { "open": [44], "reopen": [] },
+      "mcp": {
+        "promptHash": "65f9c8f09bd6e1f834b405acce8b9cd28cb121a9903b33553b1e8208762b2a0d",
+        "answer": { "open": [44], "reopen": [] },
+        "outcome": "correct",
+        "prepare": { "ms": 171, "cpuUs": 2753, "peakKiB": 218896 },
+        "chat": { "ms": 7130, "cpuUs": 4577, "peakKiB": 218896 }
+      },
+      "script": {
+        "promptHash": "07ba707383d38c0257a91f27c09df6116db0831f56c6959a5cd924b28037adbb",
+        "answer": { "open": [44], "reopen": [] },
+        "outcome": "correct",
+        "prepare": { "ms": 0, "cpuUs": 11, "peakKiB": 218896 },
+        "chat": { "ms": 3923, "cpuUs": 4813, "peakKiB": 218896 }
+      },
+      "raw": {
+        "promptHash": "b06683deb3a9418ce3ac177408b43ffaff3f1d1108ce6f2b9aba10f28e98aee5",
+        "answer": { "open": [44], "reopen": [] },
+        "outcome": "correct",
+        "prepare": { "ms": 0, "cpuUs": 4, "peakKiB": 218896 },
+        "chat": { "ms": 5896, "cpuUs": 5548, "peakKiB": 218896 }
+      }
+    },
+    {
+      "kind": "returning",
+      "order": ["raw", "script", "mcp"],
+      "commits": ["62647bd", "007b4c9", "6137d85"],
+      "expected": { "open": [], "reopen": [44] },
+      "raw": {
+        "promptHash": "e652d6c03958d5ae43277d09e77f44a59d55ff6fd93bb5f04245149923d24c5d",
+        "answer": {
+          "open": [12, 13, 14, 15, 17, 20, 21, 39, 40, 41, 42, 43, 44, 46, 48, 49, 50, 51],
+          "reopen": [4, 9, 10, 11, 45]
+        },
+        "outcome": "wrong",
+        "prepare": { "ms": 0, "cpuUs": 19, "peakKiB": 218896 },
+        "chat": { "ms": 17324, "cpuUs": 5450, "peakKiB": 218896 }
+      },
+      "script": {
+        "promptHash": "cedeedaaeba88906d76b12db6e013ea196e6fc7720f3f0dcdf576f2015db4146",
+        "answer": null,
+        "outcome": "invalid",
+        "prepare": { "ms": 0, "cpuUs": 23, "peakKiB": 218896 },
+        "chat": { "ms": 4657, "cpuUs": 5925, "peakKiB": 218896 }
+      },
+      "mcp": {
+        "promptHash": "61632d82eb3a9e7b52a52f760e509902cdf4e48f5628ff05c4ccd75926cecc84",
+        "answer": { "open": [], "reopen": [44] },
+        "outcome": "correct",
+        "prepare": { "ms": 287, "cpuUs": 3714, "peakKiB": 218896 },
+        "chat": { "ms": 5618, "cpuUs": 3727, "peakKiB": 218896 }
+      }
+    },
+    {
+      "kind": "mixed",
+      "order": ["raw", "mcp", "script"],
+      "commits": ["6137d85", "007b4c9", "62647bd"],
+      "expected": { "open": [45], "reopen": [44] },
+      "raw": {
+        "promptHash": "c4d913219de3b368b43e374664b66ec2094a59ea4dbb1484a04a78e9ecf030d9",
+        "answer": { "open": [44, 45], "reopen": [] },
+        "outcome": "wrong",
+        "prepare": { "ms": 0, "cpuUs": 28, "peakKiB": 218896 },
+        "chat": { "ms": 7573, "cpuUs": 6045, "peakKiB": 218896 }
+      },
+      "mcp": {
+        "promptHash": "a0a4bd5344d668807477d0c5ea19243812d8e7f0da0ae7031a9aff65d82c2aea",
+        "answer": { "open": [45], "reopen": [44] },
+        "outcome": "correct",
+        "prepare": { "ms": 289, "cpuUs": 3446, "peakKiB": 218896 },
+        "chat": { "ms": 4559, "cpuUs": 4608, "peakKiB": 218896 }
+      },
+      "script": {
+        "promptHash": "2120266bc1906a69184d3e5ac6760235db014bfdd49ff3efdf5b9eb2080a4ff0",
+        "answer": null,
+        "outcome": "invalid",
+        "prepare": { "ms": 0, "cpuUs": 10, "peakKiB": 218896 },
+        "chat": { "ms": 4428, "cpuUs": 4791, "peakKiB": 218896 }
+      }
+    },
+    {
+      "kind": "continuing",
+      "order": ["mcp", "script", "raw"],
+      "commits": ["62647bd", "6137d85", "007b4c9"],
+      "expected": { "open": [], "reopen": [] },
+      "mcp": {
+        "promptHash": "4765956edac3036ac41120d5e87205f625bf69870bbb9efea2fd02e75dfb1c9f",
+        "answer": { "open": [], "reopen": [] },
+        "outcome": "correct",
+        "prepare": { "ms": 215, "cpuUs": 3969, "peakKiB": 218896 },
+        "chat": { "ms": 5875, "cpuUs": 4433, "peakKiB": 218896 }
+      },
+      "script": {
+        "promptHash": "3e6d47e575df27a411c33d623cb0f2202860710338c6b86aa28595ffa0a39cf0",
+        "answer": { "open": [], "reopen": [] },
+        "outcome": "correct",
+        "prepare": { "ms": 0, "cpuUs": 11, "peakKiB": 218896 },
+        "chat": { "ms": 5814, "cpuUs": 4472, "peakKiB": 218896 }
+      },
+      "raw": {
+        "promptHash": "98e6c67cf042c2805b9c06e2615e83b8d14904f603d51b2eb37edc4dbc3b536a",
+        "answer": {
+          "open": [45, 47],
+          "reopen": [
+            4, 9, 10, 11, 12, 13, 14, 15, 17, 20, 21, 39, 40, 41, 42, 43, 46, 48, 49, 50, 51
+          ]
+        },
+        "outcome": "wrong",
+        "prepare": { "ms": 0, "cpuUs": 6, "peakKiB": 218896 },
+        "chat": { "ms": 18681, "cpuUs": 6275, "peakKiB": 218896 }
+      }
+    },
+    {
+      "kind": "first",
+      "order": ["raw", "script", "mcp"],
+      "commits": ["007b4c9", "6137d85", "62647bd"],
+      "expected": { "open": [45], "reopen": [] },
+      "raw": {
+        "promptHash": "b2525afa6628f1b5cc7489a9152a1d20795d289a3f3351d37ade57a616741870",
+        "answer": { "open": [44, 45], "reopen": [] },
+        "outcome": "wrong",
+        "prepare": { "ms": 0, "cpuUs": 27, "peakKiB": 218896 },
+        "chat": { "ms": 7515, "cpuUs": 5272, "peakKiB": 218896 }
+      },
+      "script": {
+        "promptHash": "0302bdfc6de5624567950b26aad19367deb4155bfae7e0e075c2e478bec5e376",
+        "answer": { "open": [45], "reopen": [] },
+        "outcome": "correct",
+        "prepare": { "ms": 0, "cpuUs": 8, "peakKiB": 218896 },
+        "chat": { "ms": 7252, "cpuUs": 4155, "peakKiB": 218896 }
+      },
+      "mcp": {
+        "promptHash": "bad00430cceb188a0e882e768949787465c9543fd1ea606a67d831688fb141f1",
+        "answer": null,
+        "outcome": "invalid",
+        "prepare": { "ms": 330, "cpuUs": 3760, "peakKiB": 218896 },
+        "chat": { "ms": 5285, "cpuUs": 3868, "peakKiB": 218896 }
+      }
+    },
+    {
+      "kind": "returning",
+      "order": ["raw", "mcp", "script"],
+      "commits": ["3d57449", "6137d85", "62647bd"],
+      "expected": { "open": [], "reopen": [45] },
+      "raw": {
+        "promptHash": "f0e7e3f11d0bd2191cb732dbb17f7c8884a0639abba12b8901bca3e78cac77a6",
+        "answer": null,
+        "outcome": "invalid",
+        "prepare": { "ms": 0, "cpuUs": 16, "peakKiB": 218896 },
+        "chat": { "ms": 6688, "cpuUs": 4509, "peakKiB": 218896 }
+      },
+      "mcp": {
+        "promptHash": "79a1b5a09e88f8b90f07e20fc54bac74a0b9112c77b0605280432de879613e32",
+        "answer": { "open": [], "reopen": [45] },
+        "outcome": "correct",
+        "prepare": { "ms": 286, "cpuUs": 2106, "peakKiB": 218896 },
+        "chat": { "ms": 5632, "cpuUs": 4269, "peakKiB": 218896 }
+      },
+      "script": {
+        "promptHash": "7bb985b550260ef276e0d038a88e97d7a82fcda1d3e84ab5188e24d5db9c9c90",
+        "answer": { "open": [], "reopen": [45] },
+        "outcome": "correct",
+        "prepare": { "ms": 0, "cpuUs": 15, "peakKiB": 218896 },
+        "chat": { "ms": 6076, "cpuUs": 5134, "peakKiB": 218896 }
+      }
+    },
+    {
+      "kind": "mixed",
+      "order": ["script", "raw", "mcp"],
+      "commits": ["62647bd", "6137d85", "3d57449"],
+      "expected": { "open": [52], "reopen": [45] },
+      "script": {
+        "promptHash": "c789bc8b3db40ff922402e616b2a26c2003d9d3a0486c8885a2e6fddaec6eb44",
+        "answer": { "open": [52], "reopen": [45] },
+        "outcome": "correct",
+        "prepare": { "ms": 0, "cpuUs": 27, "peakKiB": 218896 },
+        "chat": { "ms": 4955, "cpuUs": 4674, "peakKiB": 218896 }
+      },
+      "raw": {
+        "promptHash": "6b8f8f820f9dea3b6bec1a564bd9fce006fd568988b178688ae6a535d7711b03",
+        "answer": { "open": [45], "reopen": [] },
+        "outcome": "wrong",
+        "prepare": { "ms": 0, "cpuUs": 5, "peakKiB": 218896 },
+        "chat": { "ms": 6591, "cpuUs": 4292, "peakKiB": 218896 }
+      },
+      "mcp": {
+        "promptHash": "c524d0be72e91572ed77d8ae86b77a630e03233a482fbeff2a1c3427f8e079ad",
+        "answer": { "open": [52], "reopen": [45] },
+        "outcome": "correct",
+        "prepare": { "ms": 290, "cpuUs": 3045, "peakKiB": 218896 },
+        "chat": { "ms": 7710, "cpuUs": 4037, "peakKiB": 218896 }
+      }
+    }
+  ],
+  "digest": "d1873f7c9db454025d02d98a15a2a7052d0ddc1119c7a716d04cb2e158e9995c"
+}
