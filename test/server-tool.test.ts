@@ -19,6 +19,7 @@ import {
 export async function runServerToolTests(): Promise<void> {
   testToolSchemaMatchesRuntimeValidation();
   testRunnerReports();
+  testJUnitReports();
   testFeedbackToolSchemaAndValidation();
   await testOutcomeRecall();
 
@@ -189,6 +190,80 @@ function testRunnerReports(): void {
   assert.throws(() => parse({ run_id: 'head', report: 'results.json' }));
 }
 
+function testJUnitReports(): void {
+  const wrap = (body: string) => '<testsuite name="cart">' + body + '</testsuite>';
+  const item = (outcome = '') =>
+    '<testcase classname="Cart" name="a &amp; b">' + outcome + '</testcase>';
+  const parse = (...reports: unknown[]) =>
+    validateThoughtData({
+      thought: 'Compare the runs.',
+      thought_number: 1,
+      total_thoughts: 1,
+      next_thought_needed: false,
+      test_runs: reports.map((report, i) => ({ run_id: String(i), report })),
+    }).test_runs;
+  const base = wrap(item() + '<testcase classname="Other" name="a &amp; b"><error/></testcase>');
+  const head =
+    '<?xml version="1.0"?><testsuites tests="3" errors="0" failures="1" skipped="1">' +
+    wrap(
+      item('<failure><![CDATA[expected <value>]]></failure>') +
+        '<testcase classname="Other" name="a &amp; b"/><testcase classname="Cart" name="later"><skipped/></testcase>'
+    ) +
+    '</testsuites>';
+  assert.deepEqual(parse(wrap(item('<error/>')), base, head), {
+    baseline: '1',
+    current: '2',
+    regressed: ['Cart::a & b'],
+    recurring: [{ test: 'Cart::a & b', last_failed: '0' }],
+    still_failing: [],
+    unclassified_failures: [],
+    fixed: ['Other::a & b'],
+    still_passing: 0,
+    unclassified_passes: 0,
+    skipped: ['Cart::later'],
+    missing: [],
+  });
+  assert.deepEqual(parse(wrap(item('<skipped/>')), head)?.unclassified_failures, ['Cart::a & b']);
+  const sibling = '<testsuite tests="1"><testcase classname="Second" name="check"/></testsuite>';
+  const nested = wrap(wrap(item()) + sibling);
+  assert.equal(parse(nested, nested)?.still_passing, 2);
+  const many = (n: number) =>
+    wrap(
+      Array.from({ length: n }, (_, i) => '<testcase classname="C" name="' + i + '"/>').join('')
+    );
+  assert.equal(parse(many(512), many(512))?.still_passing, 512);
+  for (const invalid of [
+    '',
+    'results.xml',
+    '<testsuite>',
+    base + base,
+    '<testsuites/>',
+    wrap('unexpected'),
+    '<!DOCTYPE testsuite>' + base,
+    '<?custom data?>' + base,
+    wrap(item().replace('&amp;', '&missing;')),
+    wrap(item().replace('a &amp; b', ' ')),
+    wrap(item() + item()),
+    wrap(item('<failure/><skipped/>')),
+    wrap(item('<unknown/>')),
+    wrap('<testcase name="x" classname="X" status="notrun"/>'),
+    wrap('<testcase name="x" classname="X" skipped="true"/>'),
+    nested.replace('tests="1"', 'tests="2"'),
+    wrap('<system-out>' + item() + '</system-out>'),
+    wrap('<testcase/>'),
+    head.replace('tests="3"', 'tests="2"'),
+    head.replace('errors="0"', 'errors="1"'),
+    head.replace('failures="1"', 'failures="-1"'),
+    base.replace('<testsuite ', '<testsuite skipped="1" '),
+    many(513),
+    wrap(item('<failure>' + 'x'.repeat(262144) + '</failure>')),
+    wrap(item('<failure>' + 'é'.repeat(131072) + '</failure>')),
+    '<testsuite>'.repeat(20) + item() + '</testsuite>'.repeat(20),
+    reportRun('json', false).report,
+  ])
+    assert.throws(() => parse(base, invalid));
+}
+
 function testToolSchemaMatchesRuntimeValidation(): void {
   const validThought = validateThoughtData({
     thought: 'Investigate the failure mode before choosing a fix.',
@@ -231,6 +306,7 @@ function testToolSchemaMatchesRuntimeValidation(): void {
   assert.equal(runs?.minItems, 2);
   assert.equal(runs.maxItems, 8);
   assert.match(JSON.stringify(runs), /assertionResults/);
+  assert.match(JSON.stringify(runs), /JUnit XML/);
   const base = { run_id: 'base', passed: ['unit:a'], failed: [] };
   const head = { run_id: 'head', passed: [], failed: ['unit:a'] };
   const passed = Array.from({ length: 512 }, (_, i) => String(i));
@@ -598,6 +674,27 @@ async function testOutcomeRecall(): Promise<void> {
       });
       assert.equal(broken.isError, true);
       assert.doesNotMatch(JSON.stringify(broken.content), /checkout|runner-path|runner-diagnostic/);
+      const xml = (result: string) =>
+        '<testsuite tests="1"><properties><property name="key" value="xml-private"/></properties><testcase classname="Cart" name="xml-case">' +
+        result +
+        '</testcase></testsuite>';
+      const xmlRuns = [
+        { run_id: 'before', report: xml('') },
+        { run_id: 'after', report: xml('<error>xml-diagnostic</error>') },
+      ];
+      const compared = await call(client, 'map-think-do', { ...args, test_runs: xmlRuns });
+      assert.deepEqual(compared.test_run_comparison.regressed, ['Cart::xml-case']);
+      assert.doesNotMatch(JSON.stringify(compared), /xml-diagnostic|xml-private/);
+      xmlRuns[1].report = xml('<failure>xml-diagnostic');
+      const invalidXml = await client.callTool({
+        name: 'map-think-do',
+        arguments: { ...args, test_runs: xmlRuns },
+      });
+      assert.equal(invalidXml.isError, true);
+      assert.doesNotMatch(
+        JSON.stringify(invalidXml.content),
+        /xml-diagnostic|xml-private|xml-case/
+      );
       assert.equal((await call(client, 'map-think-do', args)).test_run_comparison, undefined);
     });
     await run(async client => {
@@ -939,7 +1036,14 @@ async function testOutcomeRecall(): Promise<void> {
     try {
       assert.ok(!legacy.serialize().includes('unsaved_option'));
       assert.ok(!legacy.serialize().includes('private_suite'));
-      for (const text of ['checkout empty cart', 'runner-path', 'runner-diagnostic'])
+      for (const text of [
+        'checkout empty cart',
+        'runner-path',
+        'runner-diagnostic',
+        'xml-private',
+        'xml-diagnostic',
+        'xml-case',
+      ])
         assert.ok(!legacy.serialize().includes(text));
       assert.ok(!legacy.serialize().includes('987654321'));
       assert.ok(!legacy.serialize().includes(key.toUpperCase()));

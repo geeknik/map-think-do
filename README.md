@@ -67,7 +67,37 @@ We held all 17 suites at `379ccf2` and changed the implementation under test. Th
 
 ### Try it with your results
 
-Run the same selection of tests in the same environment. Send 2–8 runs, oldest first. Use either JSON reports throughout or explicit ID lists throughout.
+Run the same selection of tests in the same environment. Send 2–8 runs, oldest first. Use one format throughout. Each run can contain 1–512 tests. Keep the entire serialized MCP request under 1 MiB.
+
+**Check reports for private data first.** Your client handles the entire report, including any environment properties, paths, logs and failure messages. The server compares results in memory, discards diagnostics, and never opens report paths. It returns test identifiers to the client. Use [explicit IDs](#supply-test-ids-directly) for large or sensitive reports.
+
+#### Import JUnit XML
+
+Pass the XML text as `report`. For Python, run `pytest --junitxml=base.xml`, then repeat on the next revision with `head.xml`. For Java, use the corresponding JUnit Platform XML report from each build, such as `TEST-junit-jupiter.xml`. With a connected MCP client and two reviewed local reports, send them in one call.
+
+```js
+import { readFile } from 'node:fs/promises';
+
+const reply = await client.callTool({
+  name: 'map-think-do',
+  arguments: {
+    thought: 'Compare checkout tests.',
+    thought_number: 1,
+    total_thoughts: 1,
+    next_thought_needed: false,
+    test_runs: [
+      { run_id: 'base', report: await readFile('base.xml', 'utf8') },
+      { run_id: 'head', report: await readFile('head.xml', 'utf8') },
+    ],
+  },
+});
+if (reply.isError) throw new Error('Check JUnit reports before triage.');
+const { test_run_comparison } = JSON.parse(reply.content[0].text);
+```
+
+- Tested with pytest 9.2.0 and JUnit Platform Console 1.11.4. Both `testsuite` and `testsuites` roots work. Each test needs a unique, stable `classname::name` (up to 256 characters). The class name cannot contain `::` or end with a colon.
+- A `failure` or `error` counts as failed. A `skipped` element counts as skipped. A test case with none of these elements counts as passed. The server checks any declared `tests`, `failures`, `errors` and `skipped` totals, including nested suites.
+- Each report is limited to 256 KiB of UTF-8, 12 levels and 8,192 elements. Empty suites, DTDs, processing instructions, conflicting outcomes and unsupported elements are rejected. Supported test case attributes are `classname`, `name`, `time`, `file`, `line`, `assertions` and `group`. Use explicit IDs for other dialects.
 
 #### Import Jest or Vitest JSON
 
@@ -98,7 +128,6 @@ const { test_run_comparison } = JSON.parse(reply.content[0].text);
 
 - Tested with Jest 30.2.0 and Vitest 4.1.12. The server matches assertions by exact `fullName` across files. Keep names stable and unique within each run (1–256 characters). Use explicit IDs if names collide or contain sensitive values.
 - The server checks test totals against the assertions and rejects interrupted runs, empty suites and inconsistent results. It treats `pending`, `skipped` and `todo` as skipped. A consistent report can still cover only part of a project.
-- The client handles the entire report, including any file paths and failure messages. Review it before sharing. The server accepts objects, never opens report paths, and discards diagnostics. Keep the entire serialized MCP request under 1 MiB. Use explicit lists for large or sensitive reports.
 
 #### Supply test IDs directly
 

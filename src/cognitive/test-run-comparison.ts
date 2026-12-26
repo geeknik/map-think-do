@@ -1,3 +1,4 @@
+import { SaxesParser } from 'saxes';
 import { z } from 'zod';
 
 const maxTests = 512;
@@ -33,14 +34,15 @@ const run = z
     return tests.length > 0 && tests.length <= maxTests && new Set(tests).size === tests.length;
   }, 'Supply 1–512 distinct test IDs per run.');
 
+const testName = z
+  .string()
+  .min(1)
+  .max(256)
+  .refine(name => name.trim().length > 0 && !/[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u.test(name));
 // Jest and Vitest include paths, stack traces and other runner metadata.
 // Strip unknown fields at every report level. Only fullName identifies a test.
 const assertion = z.object({
-  fullName: z
-    .string()
-    .min(1)
-    .max(256)
-    .refine(name => name.trim().length > 0 && !/[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u.test(name)),
+  fullName: testName,
   status: z.enum(['passed', 'failed', 'pending', 'skipped', 'todo']),
 });
 const suite = z.object({
@@ -106,18 +108,147 @@ const report = z
       ctx.addIssue({ code: 'custom', message: 'Check report totals and unique test names.' });
       return z.NEVER;
     }
-    return { passed, failed, skipped };
+    return { format: 'json', passed, failed, skipped };
   });
 
-const reportedRun = z.strictObject({ run_id: runId, report });
+// JUnit XML has no single schema. Accept only known structural elements, so
+// unsupported outcome markers cannot silently turn a failed test into a pass.
+const diagnosticTags = new Set([
+  'system-out',
+  'system-err',
+  'property',
+  'failure',
+  'error',
+  'skipped',
+]);
+const caseAttributes = new Set([
+  'classname',
+  'name',
+  'time',
+  'file',
+  'line',
+  'assertions',
+  'group',
+]);
+const maxXmlBytes = 256 * 1024;
+function invalidXml(): never {
+  throw new Error('Invalid JUnit report');
+}
+
+function parseJUnit(xml: string) {
+  if (Buffer.byteLength(xml) > maxXmlBytes) invalidXml();
+  const parser = new SaxesParser();
+  const stack: string[] = [];
+  const totals = { tests: 0, failures: 0, errors: 0, skipped: 0 };
+  const starts: (typeof totals)[] = [];
+  const results = {
+    format: 'xml',
+    passed: [] as string[],
+    failed: [] as string[],
+    skipped: [] as string[],
+  };
+  const seen = new Set<string>();
+  let id = '';
+  let outcome: 'failure' | 'error' | 'skipped' | undefined;
+  let elements = 0;
+  const checkText = (text: string) => {
+    if (text.trim() && !diagnosticTags.has(stack.at(-1) ?? '')) invalidXml();
+  };
+  parser.on('doctype', invalidXml);
+  parser.on('processinginstruction', invalidXml);
+  parser.on('text', checkText);
+  parser.on('cdata', checkText);
+  parser.on('opentag', ({ name, attributes }) => {
+    if (stack.length >= 12 || ++elements > 8192) invalidXml();
+    const parent = stack.at(-1);
+    stack.push(name);
+    if (name === 'testsuites' || name === 'testsuite') {
+      if (parent && (name === 'testsuites' || !['testsuites', 'testsuite'].includes(parent)))
+        invalidXml();
+      starts.push({ ...totals });
+    } else if (name === 'testcase' && parent === 'testsuite') {
+      const owner = attributes.classname;
+      if (
+        !owner?.trim() ||
+        owner.includes('::') ||
+        owner.endsWith(':') ||
+        !attributes.name?.trim() ||
+        Object.keys(attributes).some(key => !caseAttributes.has(key))
+      )
+        invalidXml();
+      id = owner + '::' + attributes.name;
+      if (!testName.safeParse(id).success || seen.has(id) || seen.size >= maxTests) invalidXml();
+      seen.add(id);
+      outcome = undefined;
+    } else if (
+      parent === 'testcase' &&
+      (name === 'failure' || name === 'error' || name === 'skipped')
+    ) {
+      if (outcome) invalidXml();
+      outcome = name;
+    } else {
+      // Property values, messages and captured logs are never copied to results.
+      if (parent === 'properties' && name === 'property') return;
+      if (
+        !parent ||
+        !['testsuite', 'testcase'].includes(parent) ||
+        !['properties', 'system-out', 'system-err'].includes(name)
+      )
+        invalidXml();
+    }
+  });
+  parser.on('closetag', ({ name, attributes }) => {
+    stack.pop();
+    if (name === 'testcase') {
+      totals.tests++;
+      if (outcome === 'failure') totals.failures++;
+      if (outcome === 'error') totals.errors++;
+      if (outcome === 'skipped') totals.skipped++;
+      results[outcome === 'skipped' ? 'skipped' : outcome ? 'failed' : 'passed'].push(id);
+    } else if (name === 'testsuite' || name === 'testsuites') {
+      // Each suite's totals include descendants but exclude its siblings.
+      const start = starts.pop();
+      if (!start || totals.tests === start.tests) invalidXml();
+      for (const key of ['tests', 'failures', 'errors', 'skipped'] as const) {
+        const value = attributes[key];
+        if (value !== undefined && value !== String(totals[key] - start[key])) invalidXml();
+      }
+    }
+  });
+  parser.write(xml).close();
+  if (!totals.tests) invalidXml();
+  return results;
+}
+
+const junit = z
+  .string()
+  .min(1)
+  .max(maxXmlBytes)
+  .describe(
+    'JUnit XML text, up to 256 KiB. Supply unique classname and name pairs. No paths or DTDs.'
+  )
+  .transform((xml, ctx) => {
+    try {
+      return parseJUnit(xml);
+    } catch {
+      // Parser diagnostics may include report contents.
+      ctx.addIssue({ code: 'custom', message: 'Check JUnit XML structure, test IDs and totals.' });
+      return z.NEVER;
+    }
+  });
+
+const reportedRun = z.strictObject({ run_id: runId, report: z.union([report, junit]) });
 export const TestRuns = boundedList(z.union([run, reportedRun]), 8, 2)
   .refine(runs => new Set(runs.map(r => r.run_id)).size === runs.length, 'Use distinct run IDs.')
   .refine(
-    runs => runs.every(r => 'report' in r) || runs.every(r => !('report' in r)),
+    runs => new Set(runs.map(r => ('report' in r ? r.report.format : 'lists'))).size === 1,
     'Use the same input format for all runs.'
   )
   .transform(runs => runs.map(r => ('report' in r ? { run_id: r.run_id, ...r.report } : r)))
-  .transform(compareRuns);
+  .transform(compareRuns)
+  .describe(
+    'Oldest first. Use one format throughout: explicit ID lists, report as a Jest/Vitest JSON object, or report as JUnit XML text. The client sends the full report. Remove sensitive data.'
+  );
 
 // Only an observed pass immediately before a failure establishes a regression.
 // Older failures can establish recurrence, never fill in a missing baseline.
