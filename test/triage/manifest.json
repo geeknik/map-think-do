@@ -1,0 +1,229 @@
+{
+  "schema": 1,
+  "run": "triage-v1",
+  "output": "test-results/triage-v1",
+  "source_commit": "pending",
+  "sources": {
+    "test/recall/run.js": "50b5a0961bbd1dec10b4890a514ce58e2a78a1283744f92ca6155b86d0bafba8",
+    "test/repair/run.js": "752b103496b63a049dc8b7e7ebaeb742377bb27ca8c5f57d15ec144bd8479cf9",
+    "package.json": "0166e4a27c213910aef4d77f924ff38e363b10d1458de3b6d544063e12effa78",
+    "package-lock.json": "ee2adb30f708ee8c6cc6e8ff99f33448cb214f9e8cc1cafdc8a129b9a7f12d79",
+    "tsconfig.json": "5bebd6ed025b1262d8e8ba97f5eb0f6969a4abbfadfe6ccaafee6c74261ae89c",
+    "index.ts": "431c249ad817261c10c3548bc97ecbeecde3b37be7b1fdb05c7999e34852ec3c",
+    "test/repair/cases.js": "522373b300eebae79fc60035f83733cf6c5f68362ab0e062c93464886d3fc8c1",
+    "test/repair/manifest.json": "d4f5b08bf47a6677020e0e3a2e843e31a6ea91d0f30dad1f6df1e11b7e9767e8",
+    "test/repair/results.json": "11a7db5d7038aa7acacb613ad5c22b3e521102827bec5d64af7b02e64ed53710",
+    "test/history/cases.js": "9064d15bbc58bfe5a59815dee0a69e7ad7c77c847841fadfa028bca1c444cc1e",
+    "test/history/manifest.json": "751235a004f8dda7563004b63fb2ba710b4caad81191b50bb189740a6125f8e3",
+    "test/history/results.json": "da27158d003816bb6c3e68c2f438b739db8afc92bcb641d4503c8cc3cd755fca",
+    "test/external/cases.js": "d2b5bd99da70101848f25314541fec936b5b454b57fa3574c2265621e2c4796a",
+    "test/external/manifest.json": "b325a2837253da09c5100c8aac643bae4ba7ac694a8ff96cafea219804774fb0",
+    "test/external/results.json": "996943b2b56acc0a4f94c135f72a403849c2bd0fba416f0e9782b745a0bd7c3e",
+    "test/comparison/cases.js": "26968066796afa592f4cb8b158ec5c5d4d0cfe8329a5cdf338d2bb89668d1719",
+    "test/comparison/manifest.json": "f5ac3f20f2c3f6bc860d673b86ecf4db6336955eaad7c0aa820f4cf18ae72474",
+    "test/comparison/results.json": "c3c9c95170ec68365f2abc50d2e3769761b21cb76b96fc8f40161e659b268586",
+    "test/triage/run.js": "4ef13498d5459df812ab98e5243c7cd2b1c11d800ed4ed33b53e92332b5dd571",
+    "test/triage/reports.json": "71fb449708b64894b8d096be16fac61f554661c4dae42eca0b418230ffff0511",
+    "test/cognitive-orchestrator.test.ts": "391ee4f8b2ebb870fa9fcd5df72be0e9d820577a13648d658104255a0c931734"
+  },
+  "serverSource": "f1597c01e75dd93ce5c17a422b9401a093c1697ca5a4ccc17c67f18e4a005cda",
+  "build": "168cf489e0471778c0101344175ae84da081f8398c9d18f8e5ecd3d75ae2ebd4",
+  "hypothesis": "H15. Bonsai with MCP routes more entire batches correctly than both raw failure lists and a local set difference. Tying or losing to either fails the prediction.",
+  "population": "24 staged histories of 54 tests. Four routing patterns at each of six baseline ranks among nine distinct failure sets from 14 builds. Overlapping histories, descriptive only.",
+  "domain": [
+    {
+      "kind": "continuing",
+      "order": ["raw", "script", "mcp"],
+      "commits": ["71e9b4f", "8b3f277", "31b38e2"],
+      "reports": "156224a0196d02b8e081d4aa441694da5410a9396fab7a88ad9ec52128de8fd3",
+      "target": "0057def8a7bec48d25761a654b1570f15349bc51550374dac5d8b1a55c9d19a7"
+    },
+    {
+      "kind": "first",
+      "order": ["raw", "mcp", "script"],
+      "commits": ["31b38e2", "8b3f277", "71e9b4f"],
+      "reports": "aa7c8923e237cb85b6becc557229634fd1990ba92ab0f38c98aa155a9b79953c",
+      "target": "dfb22706d56a9f3d6087aae491e3808f588b69e62d78c0dcb25d4dc22de79f65"
+    },
+    {
+      "kind": "returning",
+      "order": ["script", "raw", "mcp"],
+      "commits": ["3e594c0", "8b3f277", "71e9b4f"],
+      "reports": "4a62b74316a3036a674c8ac8663860a7c0cf7211df40ddbd22c839d78f624c6c",
+      "target": "59fc9f635f4693c1ac5fe8e53ea62a9b6815f0c09c28353a83d19eaf72a23598"
+    },
+    {
+      "kind": "mixed",
+      "order": ["script", "mcp", "raw"],
+      "commits": ["71e9b4f", "8b3f277", "3e594c0"],
+      "reports": "0c57fa4eb217ec734dbf66601dc2d9292ed0cede253db881537448af7e816d42",
+      "target": "fd72dc859f1e1a362328a03c0f123843d1f671d691805e2a5731a878c076dc9a"
+    },
+    {
+      "kind": "continuing",
+      "order": ["raw", "mcp", "script"],
+      "commits": ["3e594c0", "71e9b4f", "8b3f277"],
+      "reports": "7db16e451a1161ce889bdc6c5c0c33d336b2a681f8bfeb550f31e4eb2651d165",
+      "target": "0057def8a7bec48d25761a654b1570f15349bc51550374dac5d8b1a55c9d19a7"
+    },
+    {
+      "kind": "first",
+      "order": ["script", "raw", "mcp"],
+      "commits": ["8b3f277", "71e9b4f", "3e594c0"],
+      "reports": "54be8b7a250618426295a97df16a78e931c554a845152be4c174762b6f9734fe",
+      "target": "c7c9fd73743896fff92cc92efc3cd0c64b762b30c18311aa497cac22e74ce7ff"
+    },
+    {
+      "kind": "returning",
+      "order": ["script", "mcp", "raw"],
+      "commits": ["6a8ac82", "71e9b4f", "3e594c0"],
+      "reports": "322a1d2db1c3a4a39eeff47cff69b9fb5e9390a8dc2d1832c3daae2f320af516",
+      "target": "ef97a68ece125e904d81924607a14fd7b23b15cf31b3805e004956e69fe5c506"
+    },
+    {
+      "kind": "mixed",
+      "order": ["mcp", "raw", "script"],
+      "commits": ["3e594c0", "71e9b4f", "6a8ac82"],
+      "reports": "86c70237c5a47513b051b04af2ed8769a628f12ebf7c86d09d64d39102e46039",
+      "target": "5c36cfcae6c8048847adfe2677eda87123c88b5c231f129fa453b6e3d43cf6db"
+    },
+    {
+      "kind": "continuing",
+      "order": ["script", "raw", "mcp"],
+      "commits": ["6a8ac82", "3e594c0", "71e9b4f"],
+      "reports": "fd81ec6cc5bcbb0239c4348500f5e831edfc2ee1a59853da363b590f1769736c",
+      "target": "0057def8a7bec48d25761a654b1570f15349bc51550374dac5d8b1a55c9d19a7"
+    },
+    {
+      "kind": "first",
+      "order": ["script", "mcp", "raw"],
+      "commits": ["71e9b4f", "3e594c0", "6a8ac82"],
+      "reports": "7b0615f10ce7529f8e8fe0266f99d47e29733db2ea8a17568b04f0912e9e2787",
+      "target": "dbc9e1ceff66d29cf2272f1f5f7d4ec548294f51c77d729d8e6beff90383c2f9"
+    },
+    {
+      "kind": "returning",
+      "order": ["mcp", "raw", "script"],
+      "commits": ["007b4c9", "3e594c0", "6a8ac82"],
+      "reports": "a765d1c3e1ec0b3041ee8033210c1b9c9292bd5f75a04e621e21197d4e6a3570",
+      "target": "f0f186fc18132b349361f79e168b237242810f08afe21904c37a6204c7f6a4be"
+    },
+    {
+      "kind": "mixed",
+      "order": ["mcp", "script", "raw"],
+      "commits": ["6a8ac82", "3e594c0", "007b4c9"],
+      "reports": "caa9d10ea128c0b67e5dad427fec3f8124824aa3bc2169b0bb86895122f4a304",
+      "target": "1d84924d3868db5e1b67ec5213c06bb1f5d5b909dc6da0c5d2653dc36df2ff3e"
+    },
+    {
+      "kind": "continuing",
+      "order": ["script", "mcp", "raw"],
+      "commits": ["007b4c9", "6a8ac82", "3e594c0"],
+      "reports": "9259eddbdb5053eac1a482ec9bab39c7575b617b6e97acda06c055a4a0797ba6",
+      "target": "0057def8a7bec48d25761a654b1570f15349bc51550374dac5d8b1a55c9d19a7"
+    },
+    {
+      "kind": "first",
+      "order": ["mcp", "raw", "script"],
+      "commits": ["3e594c0", "6a8ac82", "007b4c9"],
+      "reports": "36651c889264670e06d0d2688bbbcef9365abcc538e49dd0ad77d5e7cdf4f530",
+      "target": "2cd4dbac8ccfcda3ae729c63b31db44002805797f945a6da88436acc24ca6d0a"
+    },
+    {
+      "kind": "returning",
+      "order": ["mcp", "script", "raw"],
+      "commits": ["6137d85", "6a8ac82", "007b4c9"],
+      "reports": "43946b2188512dd332e4b3ca47dc95ccebb0c722a15707e97491b68ee5ac9eb2",
+      "target": "a870c5bc3496377cf9b2335f16a7f631c35e2b05690d9953d8a5723fc35d6a40"
+    },
+    {
+      "kind": "mixed",
+      "order": ["raw", "script", "mcp"],
+      "commits": ["007b4c9", "6a8ac82", "6137d85"],
+      "reports": "1a2f4f021d6c915daa0449f039ded2274834560e6e8f04ba3bf1c2a6d60dc8b8",
+      "target": "86afdcbfbf916c0193d1ffea2a94b53bdafcff9b019e2a72810060f610839f1f"
+    },
+    {
+      "kind": "continuing",
+      "order": ["mcp", "raw", "script"],
+      "commits": ["6137d85", "007b4c9", "6a8ac82"],
+      "reports": "a181964661c2e6d66e8b843fcabd592a3912e79a1a6295b0d4da0cd396f3d6f5",
+      "target": "0057def8a7bec48d25761a654b1570f15349bc51550374dac5d8b1a55c9d19a7"
+    },
+    {
+      "kind": "first",
+      "order": ["mcp", "script", "raw"],
+      "commits": ["6a8ac82", "007b4c9", "6137d85"],
+      "reports": "d7bf2da86b85462063b37a5a64450bf12e3cec76223763012a21084974aa28e0",
+      "target": "672cb93dde17b93960acfde4ac31e291982f7a893d7de3352e7a28ade611e16c"
+    },
+    {
+      "kind": "returning",
+      "order": ["raw", "script", "mcp"],
+      "commits": ["62647bd", "007b4c9", "6137d85"],
+      "reports": "7fc636289372677a137436fd340449277e84d49bc26269672c665770753934cf",
+      "target": "b8366204cb6a3e8597939305766914703b9a9517e292b54d9784efcab9e853d9"
+    },
+    {
+      "kind": "mixed",
+      "order": ["raw", "mcp", "script"],
+      "commits": ["6137d85", "007b4c9", "62647bd"],
+      "reports": "a75883c0b825ac03dcd6ec8f9c77089ce9ea63eaa5a4c91bd7803f43d4b5948c",
+      "target": "e9b77d4f53fada6f4273eacaae3f8647c498d81635f5430fdc4ba9925b8a1de0"
+    },
+    {
+      "kind": "continuing",
+      "order": ["mcp", "script", "raw"],
+      "commits": ["62647bd", "6137d85", "007b4c9"],
+      "reports": "6e15261be29cd301f78311a95ec424989604ad3db311c6ad04af568cb536f101",
+      "target": "0057def8a7bec48d25761a654b1570f15349bc51550374dac5d8b1a55c9d19a7"
+    },
+    {
+      "kind": "first",
+      "order": ["raw", "script", "mcp"],
+      "commits": ["007b4c9", "6137d85", "62647bd"],
+      "reports": "628c801360cb57b8daa57b1b50e4882ee291864edd785bc0278b545a0dba5057",
+      "target": "e0fd25462d2a1fa3613f3f6fa02c2efb288c432e005239e787cfba7cca88b8a0"
+    },
+    {
+      "kind": "returning",
+      "order": ["raw", "mcp", "script"],
+      "commits": ["3d57449", "6137d85", "62647bd"],
+      "reports": "47d914e5ffa178925a507bbd2179ca6df4e65c08f6dfcd5021282722de33ca9b",
+      "target": "cfe88d26ff3954f2440058f623f5c2c7875c12e2ff70b5eb2a95f4e97f0eb851"
+    },
+    {
+      "kind": "mixed",
+      "order": ["script", "raw", "mcp"],
+      "commits": ["62647bd", "6137d85", "3d57449"],
+      "reports": "dfc76f6cd54806982073ad38002854a9bda988fd71411d198e029a5da77ce23a",
+      "target": "6ea1107d4cf56abe4013b262ee0d1d503874225ffb10d50a559ed6df268a5973"
+    }
+  ],
+  "protocol": "All six arm orders once per pattern. Fresh chat per representation, no retries. Raw failing IDs per run, local grouped diff or MCP test_run_comparison JSON. Identical instructions. No commit names, expected answer, or task labels.",
+  "scoring": "Both ticket sets must match exactly. Ignore order. Count invalid JSON, wrong types, extra fields, duplicates and out of range IDs as invalid. Save normalized answers only. Check both deterministic routes against every test history.",
+  "timing": "Wall ms, runner CPU us and runner peak KiB per preparation and chat, excluding child CPU/RSS. Includes local CLI overhead. No speed claim.",
+  "systemHash": "5e4b01cc6b8b21849331755c1765a99e6fbdc4d169e4b9f9e07c4905b6bac840",
+  "arms": ["raw", "script", "mcp"],
+  "model": "prism-ml/Ternary-Bonsai-2.5-27B-mlx-2bit",
+  "engine": "omlx-mac-arm64-apple-metal-advsimd@0.12.0",
+  "contextLength": 16384,
+  "parallel": 1,
+  "reasoning": "off",
+  "seed": null,
+  "sampling": "LM Studio defaults",
+  "diskPromptCache": "off",
+  "node": "v26.14.0",
+  "cliSha256": "643005612f21a9121e6d649cbf02d84629e2e6b22d78d5a352c03bd62d5302b4",
+  "limits": {
+    "workers": 1,
+    "wallSeconds": 1200,
+    "cpuSecondsPerProcess": 240,
+    "runnerHeapMiB": 512,
+    "fileKiB": 8192,
+    "chatSeconds": 60,
+    "chatOutputBytes": 65536,
+    "transportRetries": 0,
+    "maxChats": 72
+  }
+}

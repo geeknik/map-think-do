@@ -1,0 +1,117 @@
+{
+  "names": [
+    "Orchestrator creation",
+    "Orchestrator with custom config",
+    "Process thought returns result",
+    "Interventions expose activation context",
+    "Process thought updates cognitive state",
+    "Process thought generates session id",
+    "Process multiple thoughts",
+    "Process thought with session context",
+    "Process thought builds hypothesis ledger",
+    "Reported evidence stays separate from the claim",
+    "Evidence retention, priority and invalidation",
+    "Revision thought updates hypothesis ledger",
+    "Recommendations prioritize top hypothesis",
+    "Action ranking prioritizes top hypothesis validation",
+    "Persona metadata alone does not justify a recommendation",
+    "Process revision thought",
+    "Process branching thought",
+    "Get cognitive state structure",
+    "Cognitive state immutability",
+    "Intervention cooldown",
+    "Session and feedback attribution over stdio",
+    "Get plugin performance",
+    "Get insight history",
+    "Thought processed event",
+    "Config updated event",
+    "Update config",
+    "Reset cognitive state",
+    "Provide feedback",
+    "Record reasoning outcome",
+    "Handle edge case input",
+    "Disposal",
+    "Destroy alias",
+    "Get unified state",
+    "Get system health",
+    "Get state stats",
+    "Complexity detection",
+    "Urgency handling",
+    "Phase 5 inactive on routine thoughts",
+    "Demanding thoughts do not trigger simulated analysis",
+    "Revision compares the referenced steps",
+    "Advice prioritizes the latest failing test results",
+    "Failure summaries bound check lists and require complete baselines for regressions",
+    "Repair feedback distinguishes regressions from persistent failures",
+    "Mismatch advice uses comparable checks and keeps inputs private",
+    "Passing integer examples suggest uncovered boundaries",
+    "Reasoning mode shifts to validation",
+    "Reasoning mode tracks revision",
+    "Reasoning mode converges at sequence end",
+    "Abstain on unrelated steps even with earlier claims",
+    "Distinguish related claims across steps from repeats",
+    "Repeated reasoning detection handles paraphrases",
+    "Repeat detection respects new details",
+    "Add plugin",
+    "Remove plugin"
+  ],
+  "builds": [
+    { "commit": "31b38e2a6f0e1a2f5189260a7eb5b50607f8b13d", "failures": [] },
+    { "commit": "8b3f27732f559c332e2e50776391275f61467e0d", "failures": [41, 42, 43] },
+    { "commit": "372d892c51d37951109d79c14c7ca844c9515a15", "failures": [41, 42, 43] },
+    {
+      "commit": "71e9b4f706bc86aeccf5049e9a92996df8f6c56e",
+      "failures": [4, 11, 13, 14, 15, 17, 21, 40, 41, 42, 43, 46, 48, 49, 50, 51]
+    },
+    {
+      "commit": "3e594c06c38d152ab9cdcee9cbf1b69f2b5b307f",
+      "failures": [4, 10, 11, 12, 13, 14, 15, 17, 21, 40, 41, 42, 43, 46, 48, 49, 50, 51]
+    },
+    {
+      "commit": "1ffb83371277fd997da90dd553854994d438938c",
+      "failures": [4, 10, 11, 12, 13, 14, 15, 17, 21, 40, 41, 42, 43, 46, 48, 49, 50, 51]
+    },
+    {
+      "commit": "6a8ac821b8304116aeb5b46e764e0521f0e11b4d",
+      "failures": [4, 9, 10, 11, 12, 13, 14, 15, 17, 21, 39, 40, 41, 42, 43, 46, 48, 49, 50, 51]
+    },
+    {
+      "commit": "007b4c9f63107268de35c42db691ab51a7329585",
+      "failures": [4, 9, 10, 11, 12, 13, 14, 15, 17, 20, 21, 39, 40, 41, 42, 43, 46, 48, 49, 50, 51]
+    },
+    {
+      "commit": "3ed9b6fcceca59dac979b9cd2663ca3ccc82a54a",
+      "failures": [4, 9, 10, 11, 12, 13, 14, 15, 17, 20, 21, 39, 40, 41, 42, 43, 46, 48, 49, 50, 51]
+    },
+    {
+      "commit": "6137d85cb07cc07ebe8d18a0358b0484b2d0a308",
+      "failures": [
+        4, 9, 10, 11, 12, 13, 14, 15, 17, 20, 21, 39, 40, 41, 42, 43, 44, 46, 48, 49, 50, 51
+      ]
+    },
+    {
+      "commit": "62647bd650050fd573d01e25254d187b27498056",
+      "failures": [
+        4, 9, 10, 11, 12, 13, 14, 15, 17, 20, 21, 39, 40, 41, 42, 43, 44, 45, 46, 48, 49, 50, 51
+      ]
+    },
+    {
+      "commit": "4b3e990fd55d4de00fb28f9f76b11d630803999a",
+      "failures": [
+        4, 9, 10, 11, 12, 13, 14, 15, 17, 20, 21, 39, 40, 41, 42, 43, 44, 45, 46, 48, 49, 50, 51
+      ]
+    },
+    {
+      "commit": "1559c64fcd9ac67f73a3ac1cf6c40bab66f10a36",
+      "failures": [
+        4, 9, 10, 11, 12, 13, 14, 15, 17, 20, 21, 39, 40, 41, 42, 43, 44, 45, 46, 48, 49, 50, 51
+      ]
+    },
+    {
+      "commit": "3d57449d0a54759c3eaa7d6d678476928315ecd8",
+      "failures": [
+        4, 9, 10, 11, 12, 13, 14, 15, 17, 20, 21, 39, 40, 41, 42, 43, 44, 45, 46, 48, 49, 50, 51, 52
+      ]
+    }
+  ]
+}
