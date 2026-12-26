@@ -2,7 +2,7 @@
 
 Map. Think. Do. is an experimental MCP server for working through a problem one step at a time. You can revise a step, explore a branch, and report how the solution worked out. When a similar problem comes up, the server can [recall past outcomes](#recall-past-outcomes) from local SQLite history and [check which fixes already failed](#check-before-retrying-a-fix).
 
-You can also [compare test reports from the terminal](#compare-from-the-terminal) to see which failures just appeared, came back or persisted. This works without an MCP client or a model.
+You can also compare test reports [in GitHub Actions](#compare-in-github-actions) or [from the terminal](#compare-from-the-terminal) to see which failures just appeared, came back or persisted. Both work without an MCP client or a model.
 
 **Privacy.** The server saves thoughts and feedback locally in an unencrypted database. It sends no telemetry to the maintainers. Read the [privacy policy](./PRIVACY.md) for what other clients can see and how to clear your history.
 
@@ -120,6 +120,36 @@ The command labels runs `run-1`, `run-2` and so on. An explicit ID list can supp
 |    2 | Usage error or unreadable, invalid or incompatible reports.                                               |
 
 In CI, preserve the test runner's exit status separately. A comparison can exit 0 even when tests failed. Review test names before sharing logs because they can include input data.
+
+### Compare in GitHub Actions
+
+Add this step to a pull request job after it generates or downloads both reports into the workspace. Use the base revision's report first and the proposed change's report last. Open the workflow run's **Summary** tab to see the breakdown. The [action](./action.yml) runs on the runner with no package install, token input or PR comment permissions.
+
+```yaml
+- name: Compare test reports
+  id: triage
+  if: ${{ !cancelled() }}
+  uses: geeknik/map-think-do@57ee2ebe3b71eead67346d880e6ce3926bab8000
+  with:
+    reports: |
+      reports/base.xml
+      reports/head.xml
+```
+
+The condition lets triage run after a failing test step. Keep the test step's own failure status. The action does not run tests or fetch a baseline. Supply 2–8 [supported files](#compare-from-the-terminal) of one format, oldest first, one workspace-relative path per line. Use regular files without symlinks or `..` components.
+
+- **By default** the action reports counts only. Missing files, malformed reports and invalid inputs fail the step.
+- Set `fail-on-regression: 'true'` under `with` to also fail when a test went from passing to failing. A new failing ID without a baseline result stays unclassified.
+- Set `show-test-names: 'true'` to include up to ten IDs per category. Test names can contain private inputs. GitHub retains the summary with the run, so enable this only when everyone who can see the run may see those names. The action omits report diagnostics and writes no MCP history.
+
+Later steps can read counts such as `${{ steps.triage.outputs.regressed }}`. The seven outputs are `regressed`, `recurring`, `still-failing`, `unclassified`, `fixed`, `skipped` and `missing`. Recurring failures are already included in `regressed`.
+
+<details>
+<summary>Maintaining the bundled CLI</summary>
+
+The action uses Node 24 and a self-contained copy of the comparison CLI. After changing the CLI, comparison engine or dependencies, run `npm ci` and use the esbuild command in [CI](./.github/workflows/ci.yml) with `--outfile=action/compare.cjs`. Check the license notices in the header when dependencies change. CI rebuilds the bundle with esbuild 0.28.2 and compares it byte for byte before exercising the action on sample reports.
+
+</details>
 
 ### Compare through MCP
 
