@@ -17,6 +17,33 @@ The server still accepts `code-reasoning` as an alias for `map-think-do` from ol
 
 [Installation](#installation) · [Triage results](#does-mcp-help-triage-failures) · [Compare test runs](#compare-test-runs) · [Repair advice](#does-repair-advice-help) · [New bugs](#do-saved-checks-help-on-new-bugs) · [Targeted retries](#does-replaying-a-failure-help) · [Failure recall](#does-failure-recall-prevent-repeat-mistakes) · [Choosing one test](#which-test-is-worth-running-first) · [Historical bugs](#historical-bug-benchmark) · [Multi-file debugging](#multi-file-debugging-benchmark) · [Bug repair](#bug-repair-benchmark) · [Repeat detection](#benchmark-for-spotting-repeated-work)
 
+## What happens when the test suite changes?
+
+**A simple diff flagged 47 newly failing tests in one Click comparison. Only 16 had passed before.** We held Click at 8.1.7 and switched from the 8.1.8 tests to the 8.2.0 tests. Of 49 failures, two continued, 16 went from pass to fail and 31 IDs were absent from the baseline. The [CLI](#compare-from-the-terminal) and [MCP tool](#compare-through-mcp) kept those 31 visible under `unclassified_failures`. A changed test can fail even when the library stays the same.
+
+We collected JUnit XML from selected pytest modules across four releases each of [Click](https://pypi.org/project/click/8.2.1/), [Jinja2](https://pypi.org/project/Jinja2/3.1.6/) and [more-itertools](https://pypi.org/project/more-itertools/10.5.0/). Each cell counts comparisons where the entire list of pass-to-fail IDs matched a separate pytest event log.
+
+| Method                                            | Fixed tests, changing library | Changing tests, fixed library | Total |
+| ------------------------------------------------- | ----------------------------: | ----------------------------: | ----: |
+| Current failures minus previous failures          |                         12/12 |                           0/9 | 12/21 |
+| Current failures intersected with previous passes |                         12/12 |                           9/9 | 21/21 |
+| Installed `map-think-do compare --json`           |                         12/12 |                           9/9 | 21/21 |
+
+Across the nine suite changes, the simple diff included **62 extra failure observations** with no baseline ID. A script that requires a previous pass matched the CLI. If you already have that script, these results give no accuracy reason to switch. The tool also reads reports, identifies recurring failures and returns missing and skipped tests in the same call.
+
+<details>
+<summary>How to replay the third-party comparisons</summary>
+
+For each project we ran the newest selected tests on four library versions in order, then reused the first report to simulate a rollback. Separately, we ran four versions of the tests on the oldest library. These are controlled compatibility checks with overlapping reports. They measure changes in observed outcomes. They cannot establish which code caused a failure, how often regressions happen in production or how much time triage saves.
+
+The [capture script](./test/upstream/capture.py) recorded pytest events separately from JUnit XML. We inspected the inputs before freezing the [manifest and scoring rules](./test/upstream/manifest.json). The [runner](./test/upstream/run.py) checked all JSON fields and exit codes on the original reports. All 21 matched. A separate check sent the same histories over MCP and matched all 21 CLI outputs. No model took part.
+
+After `npm ci`, run `python3.12 -B test/upstream/run.py verify ./dist/index.js`. This checks the [saved results](./test/upstream/v1/results.json) and replays comparisons using minimal XML reconstructed from the archived events. The archive omits raw reports, local paths and diagnostic messages. Each event string uses `p` for pass, `f` for fail, `s` for skip and `-` for absent, in manifest report order.
+
+To regenerate the inputs, use a disposable, offline environment with the pinned Python packages and verified PyPI source archives named `<project>-<version>.tgz`. For each two-digit report key, the first digit indexes the library version and the second indexes the test version, starting at zero in archive order. From an empty `work/<project>-<key>` directory two levels below the archives, run the capture script with the project name, library version and test version as arguments. Set `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1` and `PYTHONHASHSEED=0`. Compare the resulting `events.json` hashes with the manifest. New XML timestamps and timings will change the raw XML hashes.
+
+</details>
+
 ## Does MCP help triage failures?
 
 **Ternary Bonsai 27B routed 20 of 24 batches correctly with MCP, 16 with a local comparison script and 3 with raw failure lists.** When the client applied the routing rule directly, both the script and MCP got **24 of 24**. For automatic ticket routing, use the structured results directly.
